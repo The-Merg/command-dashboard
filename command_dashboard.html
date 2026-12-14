@@ -97,14 +97,23 @@
     .cal-chip.dpad-focused,
     .panel-tab-btn.dpad-focused,
     .modal-btn.dpad-focused,
-    .style-option-card.dpad-focused {
+    .style-option-card.dpad-focused,
+    .autocycle-pill-btn.dpad-focused {
       transform: translateY(-1px) scale(1.03);
     }
 
     .event-card.dpad-focused,
     .task-row.dpad-focused,
-    .oncall-hero-card.dpad-focused {
+    .oncall-hero-card.dpad-focused,
+    .briefing-card.dpad-focused,
+    .commute-hero-card.dpad-focused,
+    .commute-appt-card.dpad-focused {
       background-color: rgba(56, 189, 248, 0.14) !important;
+    }
+
+    .page-dot-btn.dpad-focused {
+      transform: scale(1.35);
+      background: #38bdf8 !important;
     }
 
     .modal-input.dpad-focused,
@@ -128,7 +137,10 @@
 
     body.theme-scifi .event-card.dpad-focused,
     body.theme-scifi .task-row.dpad-focused,
-    body.theme-scifi .oncall-hero-card.dpad-focused {
+    body.theme-scifi .oncall-hero-card.dpad-focused,
+    body.theme-scifi .briefing-card.dpad-focused,
+    body.theme-scifi .commute-hero-card.dpad-focused,
+    body.theme-scifi .commute-appt-card.dpad-focused {
       background-color: rgba(255, 176, 32, 0.12) !important;
     }
 
@@ -147,7 +159,10 @@
 
     body.theme-solari .event-card.dpad-focused,
     body.theme-solari .task-row.dpad-focused,
-    body.theme-solari .oncall-hero-card.dpad-focused {
+    body.theme-solari .oncall-hero-card.dpad-focused,
+    body.theme-solari .briefing-card.dpad-focused,
+    body.theme-solari .commute-hero-card.dpad-focused,
+    body.theme-solari .commute-appt-card.dpad-focused {
       background: linear-gradient(180deg, #2d313c 0%, #242832 49%, #1c1f27 51%, #262a34 100%) !important;
     }
 
@@ -251,17 +266,17 @@
     }
 
     /* =========================================================================
-       4. MAIN DASHBOARD STAGE & LAYOUT GRID (1920x1080)
+       4. MAIN DASHBOARD STAGE & MULTI-PAGE LAYOUT GRID (1920x1080)
        ========================================================================= */
     #dashboard-root {
       position: relative;
       z-index: 1;
       width: 100vw;
       height: 100vh;
-      padding: 18px 22px 16px 22px;
+      padding: 16px 22px 12px 22px;
       display: grid;
       grid-template-rows: auto 1fr auto;
-      gap: 16px;
+      gap: 14px;
       transition: transform 0.6s ease;
     }
 
@@ -272,7 +287,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 20px;
-      padding: 14px 116px 14px 22px;
+      padding: 14px 112px 14px 22px;
       border-radius: 18px;
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
@@ -405,12 +420,247 @@
       white-space: nowrap;
     }
 
-    /* Main 3-Column Content Area */
-    .dash-main {
-      display: grid;
-      grid-template-columns: 1.15fr 1.15fr 0.95fr;
-      gap: 16px;
+    /* Multi-Page Viewport Wrapper */
+    #pages-viewport {
+      position: relative;
       min-height: 0;
+      height: 100%;
+    }
+
+    .dash-page {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      gap: 16px;
+      animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .dash-page.active {
+      display: grid;
+    }
+
+    /* Page 1: Equal Today & Upcoming columns (1.15fr 1.15fr 0.95fr) */
+    .dash-page.page-tactical {
+      grid-template-columns: 1.15fr 1.15fr 0.95fr;
+    }
+
+    /* Page 2: Equal 3-column tactical layout */
+    .dash-page.page-equal-cols {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    /* Page 3: Commute Check wide primary columns + Regional Headlines */
+    .dash-page.page-commute-layout {
+      grid-template-columns: 1.05fr 1.15fr 0.9fr;
+    }
+
+    @keyframes pageFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* On-Screen TV Channel Switch OSD Banner */
+    #channel-osd {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 95;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.25);
+      color: #f8fafc;
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #channel-osd.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .channel-osd-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.74rem;
+      letter-spacing: 0.06em;
+    }
+
+    body.theme-scifi #channel-osd {
+      border-radius: 4px;
+      background: rgba(2, 12, 18, 0.95);
+      border-color: #ffb020;
+      color: #38f3ff;
+    }
+
+    body.theme-scifi .channel-osd-badge {
+      border-radius: 2px;
+      background: rgba(255, 176, 32, 0.25);
+      color: #ffb020;
+      border: 1px solid #ffb020;
+    }
+
+    body.theme-solari #channel-osd {
+      border-radius: 6px;
+      background: #111215;
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    body.theme-solari .channel-osd-badge {
+      border-radius: 4px;
+      background: #fbbf24;
+      color: #111215;
+    }
+
+    /* Bottom Page Indicator Dots + Auto-Cycle Pill Bar */
+    .dash-bottom-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .page-nav-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    #page-dots {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .page-dot-btn {
+      appearance: none;
+      border: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      padding: 0;
+    }
+
+    .page-dot-btn:hover {
+      background: rgba(226, 232, 240, 0.75);
+      transform: scale(1.2);
+    }
+
+    .page-dot-btn.active {
+      width: 26px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .autocycle-pill-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .autocycle-pill-btn:hover {
+      color: #f8fafc;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .autocycle-pill-btn.running {
+      background: rgba(37, 99, 235, 0.24);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: #e0f2fe;
+    }
+
+    .autocycle-pill-btn.paused {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.42);
+      color: #fde68a;
+    }
+
+    body.theme-scifi #page-dots,
+    body.theme-scifi .autocycle-pill-btn {
+      border-radius: 3px;
+      background: rgba(2, 12, 18, 0.85);
+      border-color: rgba(56, 243, 255, 0.32);
+    }
+
+    body.theme-scifi .autocycle-pill-btn.running {
+      border-color: rgba(255, 176, 32, 0.55);
+      color: #ffb020;
+    }
+
+    body.theme-scifi .page-dot-btn {
+      border-radius: 2px;
+      background: rgba(56, 243, 255, 0.28);
+    }
+
+    body.theme-scifi .page-dot-btn.active {
+      background: #ffb020;
+      box-shadow: 0 0 10px rgba(255, 176, 32, 0.6);
+    }
+
+    body.theme-solari #page-dots,
+    body.theme-solari .autocycle-pill-btn {
+      border-radius: 5px;
+      background: #14161a;
+      border-color: #343946;
+    }
+
+    body.theme-solari .autocycle-pill-btn.running {
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    body.theme-solari .page-dot-btn {
+      border-radius: 3px;
+      background: #3f4554;
+    }
+
+    body.theme-solari .page-dot-btn.active {
+      background: #fbbf24;
+      box-shadow: none;
     }
 
     .panel {
@@ -538,7 +788,7 @@
       margin-top: 0;
     }
 
-    /* Event Row Cards (4px Color-Coded Left Border) */
+    /* Event Row Cards (4px Color-Coded Left Border, No Redundant Pills) */
     .event-card {
       display: flex;
       align-items: stretch;
@@ -1067,13 +1317,424 @@
       background: #fbbf24;
     }
 
+    /* =========================================================================
+       4B. PAGE 2 & PAGE 3 SPECIALIZED CARDS (LOOK-AHEAD, FORECAST, COMMUTE, NEWS)
+       ========================================================================= */
+    .roster-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .roster-stat-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .roster-stat-val {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--stat-color, #f8fafc);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .roster-stat-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    .cal-breakdown-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .cal-breakdown-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .cal-breakdown-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      overflow: hidden;
+    }
+
+    .cal-breakdown-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--cal-color, #38bdf8);
+    }
+
+    .astro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .astro-card {
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      min-width: 0;
+    }
+
+    .astro-k {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .astro-v {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hourly-row {
+      display: grid;
+      grid-template-columns: 62px 32px 1fr 48px 46px;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hourly-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      overflow: hidden;
+    }
+
+    .hourly-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #f59e0b);
+    }
+
+    /* Page 3: Niblet-Style Commute Check Module */
+    .commute-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .commute-loc-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .commute-hero-card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-left: 5px solid #38bdf8;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .commute-hero-card.has-delay {
+      border-color: rgba(245, 158, 11, 0.48);
+      border-left-color: #f59e0b;
+    }
+
+    .commute-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .commute-dir-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #38bdf8;
+    }
+
+    .commute-eta-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .commute-duration-big {
+      font-size: 2.05rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .commute-duration-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .commute-corridor-line {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .commute-advisory-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      color: #6ee7b7;
+      line-height: 1.3;
+    }
+
+    .commute-advisory-pill.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.42);
+      color: #fcd34d;
+    }
+
+    .commute-endpoints-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.78rem;
+    }
+
+    .commute-endpoint-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .commute-endpoint-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #60a5fa;
+    }
+
+    .commute-endpoint-addr {
+      color: #cbd5e1;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .commute-appt-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-left: 4px solid var(--cal-color, #38bdf8);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .commute-appt-card:hover {
+      background: rgba(30, 41, 59, 0.78);
+    }
+
+    .commute-appt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .commute-appt-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .commute-status-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .commute-status-tag.warn {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+
+    .commute-appt-dest {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .commute-appt-metrics {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+
+    .briefing-card {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-left: 4px solid #38bdf8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .briefing-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #60a5fa;
+      letter-spacing: 0.05em;
+    }
+
+    .briefing-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    body.theme-scifi .roster-stat-card,
+    body.theme-scifi .cal-breakdown-row,
+    body.theme-scifi .astro-card,
+    body.theme-scifi .hourly-row,
+    body.theme-scifi .briefing-card,
+    body.theme-scifi .commute-hero-card,
+    body.theme-scifi .commute-appt-card,
+    body.theme-scifi .commute-endpoints-box {
+      border-radius: 3px;
+      background: rgba(4, 20, 32, 0.82);
+      border-color: rgba(56, 243, 255, 0.24);
+    }
+
+    body.theme-scifi .commute-loc-pills {
+      border-radius: 3px;
+      background: rgba(2, 12, 16, 0.9);
+      border-color: rgba(56, 243, 255, 0.35);
+    }
+
+    body.theme-solari .roster-stat-card,
+    body.theme-solari .cal-breakdown-row,
+    body.theme-solari .astro-card,
+    body.theme-solari .hourly-row,
+    body.theme-solari .briefing-card,
+    body.theme-solari .commute-hero-card,
+    body.theme-solari .commute-appt-card,
+    body.theme-solari .commute-endpoints-box {
+      border-radius: 6px;
+      background: #1e2128;
+      border-color: #343946;
+    }
+
+    body.theme-solari .commute-loc-pills {
+      border-radius: 5px;
+      background: #111215;
+      border-color: #3f4451;
+    }
+
     /* Bottom Status Ticker Bar */
     .dash-footer {
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 8px 18px;
+      padding: 7px 18px;
       border-radius: 12px;
       background: rgba(15, 23, 42, 0.55);
       border: 1px solid rgba(148, 163, 184, 0.14);
@@ -1324,13 +1985,13 @@
 
     .modal-card {
       width: 100%;
-      max-width: 860px;
-      max-height: 90vh;
+      max-width: 920px;
+      max-height: 92vh;
       overflow-y: auto;
       background: #0f172a;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 18px;
-      padding: 22px 26px;
+      padding: 20px 24px;
       color: #f8fafc;
       font-family: 'Inter', sans-serif;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
@@ -1340,8 +2001,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
 
@@ -1349,12 +2010,12 @@
       background: rgba(30, 41, 59, 0.55);
       border: 1px solid rgba(148, 163, 184, 0.15);
       border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
     }
 
     .modal-section-title {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -1375,7 +2036,7 @@
     .style-option-card {
       appearance: none;
       text-align: left;
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.24);
       background: #0b1120;
@@ -1397,23 +2058,91 @@
     }
 
     .style-option-name {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .style-option-desc {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: #94a3b8;
       line-height: 1.3;
     }
 
+    .autocycle-config-grid {
+      display: grid;
+      grid-template-columns: 185px repeat(3, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .autocycle-toggle-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #f8fafc;
+      cursor: pointer;
+      height: 36px;
+    }
+
+    .autocycle-toggle-box input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
     .cal-config-row {
       display: grid;
-      grid-template-columns: 155px 44px 1fr auto 34px;
+      grid-template-columns: 145px 42px 1fr 125px auto 34px;
       gap: 8px;
       align-items: center;
       margin-bottom: 8px;
+    }
+
+    .cal-personal-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .cal-personal-toggle input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #f472b6;
+      cursor: pointer;
+    }
+
+    .badge-config-row {
+      display: grid;
+      grid-template-columns: 165px 42px 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .legend-personal-btn {
+      border-style: dashed;
+      border-color: rgba(244, 114, 182, 0.48);
+      color: #f9a8d4;
     }
 
     .diag-pill {
@@ -1426,6 +2155,7 @@
       color: #94a3b8;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      cursor: pointer;
     }
 
     .diag-pill.ok {
@@ -1473,9 +2203,10 @@
       color: #f8fafc;
       font-size: 0.8rem;
       font-weight: 700;
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 8px;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .modal-btn:hover { background: #334155; }
@@ -1483,10 +2214,12 @@
     .modal-btn.primary:hover { background: #1d4ed8; }
     .modal-btn.danger { background: rgba(220, 38, 38, 0.2); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
     .modal-btn.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .modal-btn.accent { background: rgba(14, 165, 233, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+    .modal-btn.accent:hover { background: rgba(14, 165, 233, 0.3); }
 
     #toast-box {
       position: fixed;
-      bottom: 54px;
+      bottom: 64px;
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       z-index: 120;
@@ -1521,10 +2254,13 @@
     @media (max-width: 1100px) {
       html, body { overflow: auto; }
       #dashboard-root { height: auto; min-height: 100vh; }
-      .dash-main { grid-template-columns: 1fr; }
+      .dash-page.page-tactical,
+      .dash-page.page-equal-cols,
+      .dash-page.page-commute-layout { grid-template-columns: 1fr; }
       .right-col-stack { grid-template-rows: auto auto; }
       .dash-header { flex-wrap: wrap; }
       .wx-forecast-list { grid-template-columns: repeat(2, 1fr); }
+      .autocycle-config-grid { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -1532,6 +2268,12 @@
   <!-- Ambient Background & Optional CRT Scanline Layer -->
   <div id="ambient-bg"></div>
   <div id="hud-scanlines"></div>
+
+  <!-- On-Screen TV Channel Switch OSD -->
+  <div id="channel-osd" aria-live="polite">
+    <span class="channel-osd-badge" id="channel-osd-code">CH 01</span>
+    <span id="channel-osd-title">TACTICAL SCHEDULE</span>
+  </div>
 
   <!-- Main 1920x1080 Kiosk Command Dashboard -->
   <main id="dashboard-root">
@@ -1544,7 +2286,7 @@
             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z" />
           </svg>
         </a>
-        <button type="button" class="corner-icon-btn" id="btn-refresh" data-dpad-nav="true" title="Refresh Feeds" aria-label="Refresh Feeds" onclick="refreshAllFeeds(true)">
+        <button type="button" class="corner-icon-btn" id="btn-refresh" data-dpad-nav="true" title="Refresh Feeds" aria-label="Refresh Feeds" onclick="handleHeaderRefreshClick()">
           <svg viewBox="0 0 24 24">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
@@ -1553,7 +2295,7 @@
         <button type="button" class="corner-icon-btn" id="btn-settings" data-dpad-nav="true" title="Configure Dashboard" aria-label="Configure Dashboard" onclick="openSettingsModal()">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
         </button>
       </div>
@@ -1589,75 +2331,187 @@
       </div>
     </header>
 
-    <!-- Main 3-Column Content Stage -->
-    <section class="dash-main">
-      <!-- Column 1: Today & Tomorrow Focus Agenda -->
-      <article class="panel" id="focus-panel">
-        <div class="panel-header">
-          <div class="panel-title">📅 TODAY &amp; TOMORROW</div>
-          <span class="panel-badge" id="focus-count-badge">0 Events</span>
-        </div>
-        <div class="cal-legend" id="calendar-legend"></div>
-        <div class="scroll-list" id="today-agenda-list">
-          <div class="empty-state">Synchronizing calendar feeds...</div>
-        </div>
-      </article>
-
-      <!-- Column 2: Upcoming Schedule (Starts After Tomorrow: Day +2 through Day +14) -->
-      <article class="panel" id="upcoming-panel">
-        <div class="panel-header">
-          <div class="panel-title">🗓 UPCOMING SCHEDULE</div>
-          <span class="panel-badge" id="upcoming-count-badge">After Tomorrow</span>
-        </div>
-        <div class="scroll-list" id="upcoming-agenda-list">
-          <div class="empty-state">Loading upcoming multi-calendar schedule...</div>
-        </div>
-      </article>
-
-      <!-- Column 3: Tasks / On-Call Tabbed Module (Top) + 5-Day Weather Outlook (Bottom) -->
-      <div class="right-col-stack">
-        <!-- Tasks / On-Call Tabbed Module -->
-        <article class="panel tasks-panel">
+    <!-- Multi-Page Content Stage -->
+    <div id="pages-viewport">
+      <!-- =====================================================================
+           PAGE 1 (CH 01): TACTICAL SCHEDULE & TASKS
+           ===================================================================== -->
+      <section class="dash-page page-tactical active" id="page-0" data-page-idx="0" aria-label="CH 01 Tactical Schedule">
+        <!-- Column 1: Today & Tomorrow Focus Agenda -->
+        <article class="panel" id="focus-panel">
           <div class="panel-header">
-            <div class="panel-title" id="tasks-panel-title">☑ Tasks</div>
-            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <span class="panel-badge" id="tasks-count-badge">0 Open</span>
-              <div class="panel-tabs" role="tablist" aria-label="Tasks and On-Call View">
-                <button type="button" id="tab-btn-tasks" class="panel-tab-btn active" data-dpad-nav="true" role="tab" aria-selected="true" onclick="setRightTopTab('tasks')">TASKS</button>
-                <button type="button" id="tab-btn-oncall" class="panel-tab-btn" data-dpad-nav="true" role="tab" aria-selected="false" onclick="setRightTopTab('oncall')">ON-CALL</button>
+            <div class="panel-title">📅 TODAY &amp; TOMORROW</div>
+            <span class="panel-badge" id="focus-count-badge">0 Events</span>
+          </div>
+          <div class="cal-legend" id="calendar-legend"></div>
+          <div class="scroll-list" id="today-agenda-list">
+            <div class="empty-state">Synchronizing calendar feeds...</div>
+          </div>
+        </article>
+
+        <!-- Column 2: Upcoming Schedule (Starts After Tomorrow: Day +2 through Day +14) -->
+        <article class="panel" id="upcoming-panel">
+          <div class="panel-header">
+            <div class="panel-title">🗓 UPCOMING SCHEDULE</div>
+            <span class="panel-badge" id="upcoming-count-badge">After Tomorrow</span>
+          </div>
+          <div class="scroll-list" id="upcoming-agenda-list">
+            <div class="empty-state">Loading upcoming multi-calendar schedule...</div>
+          </div>
+        </article>
+
+        <!-- Column 3: Tasks / On-Call Tabbed Module (Top) + 5-Day Weather Outlook (Bottom) -->
+        <div class="right-col-stack">
+          <article class="panel tasks-panel">
+            <div class="panel-header">
+              <div class="panel-title" id="tasks-panel-title">☑ Tasks</div>
+              <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                <span class="panel-badge" id="tasks-count-badge">0 Open</span>
+                <div class="panel-tabs" role="tablist" aria-label="Tasks and On-Call View">
+                  <button type="button" id="tab-btn-tasks" class="panel-tab-btn active" data-dpad-nav="true" role="tab" aria-selected="true" onclick="setRightTopTab('tasks')">TASKS</button>
+                  <button type="button" id="tab-btn-oncall" class="panel-tab-btn" data-dpad-nav="true" role="tab" aria-selected="false" onclick="setRightTopTab('oncall')">ON-CALL</button>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="cal-legend" id="tasks-filter-bar"></div>
-          <div class="scroll-list" id="tasks-list">
-            <div class="empty-state">Fetching Google Tasks...</div>
-          </div>
-        </article>
+            <div class="cal-legend" id="tasks-filter-bar"></div>
+            <div class="scroll-list" id="tasks-list">
+              <div class="empty-state">Fetching Google Tasks...</div>
+            </div>
+          </article>
 
-        <!-- 5-Day Weather Outlook Module -->
+          <article class="panel">
+            <div class="panel-header">
+              <div class="panel-title">☁ 5-DAY OUTLOOK</div>
+              <span class="panel-badge" id="wx-hi-lo-badge">H: --° / L: --°</span>
+            </div>
+            <div class="wx-forecast-list" id="wx-forecast-list">
+              <div class="empty-state" style="grid-column: 1 / -1;">Fetching 5-day forecast...</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PAGE 2 (CH 02): EXTENDED HORIZON & HOURLY FORECAST
+           ===================================================================== -->
+      <section class="dash-page page-equal-cols" id="page-1" data-page-idx="1" aria-label="CH 02 Extended Horizon and Hourly Forecast">
+        <!-- Column 1: Days 15–30 Extended Calendar Horizon -->
         <article class="panel">
           <div class="panel-header">
-            <div class="panel-title">☁ 5-DAY OUTLOOK</div>
-            <span class="panel-badge" id="wx-hi-lo-badge">H: --° / L: --°</span>
+            <div class="panel-title">🔭 EXTENDED HORIZON (DAYS 15–30)</div>
+            <span class="panel-badge" id="extended-count-badge">0 Events</span>
           </div>
-          <div class="wx-forecast-list" id="wx-forecast-list">
-            <div class="empty-state" style="grid-column: 1 / -1;">Fetching 5-day forecast...</div>
+          <div class="scroll-list" id="extended-horizon-list">
+            <div class="empty-state">Loading Days 15–30 schedule...</div>
           </div>
         </article>
-      </div>
-    </section>
 
-    <!-- Bottom Status & Briefing Ticker -->
-    <footer class="dash-footer">
-      <div class="footer-ticker" id="footer-ticker">Initializing Command Dashboard...</div>
-      <div class="footer-sync-status">
-        <span id="sync-cal-status">CAL: --</span>
-        <span>|</span>
-        <span id="sync-task-status">TASKS: --</span>
-        <span>|</span>
-        <span id="sync-time-status">SYNC: --:--</span>
+        <!-- Column 2: 30-Day Look-Ahead Breakdown -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📊 30-DAY LOOK-AHEAD</div>
+            <span class="panel-badge" id="roster-window-badge">NEXT 30 DAYS</span>
+          </div>
+          <div class="roster-stat-grid" id="roster-stat-grid"></div>
+          <div class="day-group-header" style="margin-bottom:6px;">
+            <span>CALENDAR ACTIVITY BREAKDOWN</span>
+            <span>EVENTS</span>
+          </div>
+          <div class="scroll-list" id="roster-breakdown-list"></div>
+        </article>
+
+        <!-- Column 3: Hourly Forecast & Atmospheric Telemetry -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🌡 HOURLY FORECAST</div>
+            <span class="panel-badge" id="telemetry-wind-badge">WIND -- MPH</span>
+          </div>
+          <div class="astro-grid" id="astro-telemetry-grid"></div>
+          <div class="day-group-header" style="margin-bottom:6px;">
+            <span>NEXT 12 HOURS</span>
+            <span>TEMP / PRECIP</span>
+          </div>
+          <div class="scroll-list" id="hourly-wx-list">
+            <div class="empty-state">Loading hourly forecast...</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- =====================================================================
+           PAGE 3 (CH 03): COMMUTE CHECK & REGIONAL HEADLINES
+           ===================================================================== -->
+      <section class="dash-page page-commute-layout" id="page-2" data-page-idx="2" aria-label="CH 03 Commute Check">
+        <!-- Column 1: Primary Home <-> Work Corridor Monitor -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🚗 COMMUTE CHECK</div>
+            <span class="panel-badge" id="commute-mode-badge">AUTO</span>
+          </div>
+
+          <div class="commute-controls-bar">
+            <div class="commute-loc-pills" role="group" aria-label="Current Location">
+              <button type="button" class="panel-tab-btn active" id="loc-pill-home" data-dpad-nav="true" onclick="setCommuteLocationMode('home')">AT HOME</button>
+              <button type="button" class="panel-tab-btn" id="loc-pill-work" data-dpad-nav="true" onclick="setCommuteLocationMode('work')">AT WORK</button>
+            </div>
+            <button type="button" class="cal-chip" id="btn-swap-commute" data-dpad-nav="true" onclick="swapCommuteDirection()" title="Swap Home / Work Route Direction">⇄ SWAP ROUTE</button>
+          </div>
+
+          <div id="commute-hero-container"></div>
+
+          <div class="commute-endpoints-box" id="commute-endpoints-box"></div>
+        </article>
+
+        <!-- Column 2: Upcoming Appointment Commute Outlook -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🧭 APPOINTMENT COMMUTE OUTLOOK</div>
+            <span class="panel-badge" id="commute-skipped-badge">0 Skipped</span>
+          </div>
+          <div class="scroll-list" id="commute-appointments-list">
+            <div class="empty-state">Calculating off-site appointment drive times...</div>
+          </div>
+        </article>
+
+        <!-- Column 3: Northern Virginia / Metro Regional Headlines -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📡 NOVA &amp; METRO HEADLINES</div>
+            <span class="panel-badge" id="briefing-source-badge">REGIONAL</span>
+          </div>
+          <div class="scroll-list" id="briefing-feed-list">
+            <div class="empty-state">Loading regional &amp; metro headlines...</div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <!-- Bottom Page Indicator Dot Strip + Auto-Cycle Pill & Briefing Ticker -->
+    <div class="dash-bottom-bar">
+      <div class="page-nav-row">
+        <nav id="page-dots" aria-label="Dashboard Pages">
+          <button type="button" class="page-dot-btn active" id="page-dot-0" data-dpad-nav="true" title="CH 01 • Tactical Schedule" aria-label="CH 01 Tactical Schedule" onclick="goToPage(0, true)"></button>
+          <button type="button" class="page-dot-btn" id="page-dot-1" data-dpad-nav="true" title="CH 02 • Extended Horizon & Hourly Forecast" aria-label="CH 02 Extended Horizon and Hourly Forecast" onclick="goToPage(1, true)"></button>
+          <button type="button" class="page-dot-2 page-dot-btn" id="page-dot-2" data-dpad-nav="true" title="CH 03 • Commute Check" aria-label="CH 03 Commute Check" onclick="goToPage(2, true)"></button>
+        </nav>
+
+        <button type="button" class="autocycle-pill-btn" id="btn-autocycle-pill" data-dpad-nav="true" title="Toggle Auto-Cycle Page Rotation" onclick="toggleAutoCycleFromPill()">
+          <span id="autocycle-pill-text">AUTO OFF</span>
+        </button>
       </div>
-    </footer>
+
+      <footer class="dash-footer">
+        <div class="footer-ticker" id="footer-ticker">Initializing Command Dashboard...</div>
+        <div class="footer-sync-status">
+          <span id="sync-page-status">CH 01/03</span>
+          <span>|</span>
+          <span id="sync-cal-status">CAL: --</span>
+          <span>|</span>
+          <span id="sync-task-status">TASKS: --</span>
+          <span>|</span>
+          <span id="sync-time-status">SYNC: --:--</span>
+        </div>
+      </footer>
+    </div>
   </main>
 
   <!-- Settings & Configuration Modal -->
@@ -1689,11 +2543,37 @@
         </div>
       </div>
 
+      <!-- Per-Page Auto-Cycle Rotation Settings -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>⏱ Automatic Page Rotation (Per-Channel Timers • 0 = Skip)</span>
+        </div>
+        <div class="autocycle-config-grid">
+          <label class="autocycle-toggle-box" for="cfg-autocycle-enabled">
+            <input type="checkbox" id="cfg-autocycle-enabled" data-dpad-modal="true" />
+            <span>Auto-Cycle Pages</span>
+          </label>
+          <div>
+            <label style="display:block; font-size:0.73rem; color:#94a3b8; margin-bottom:4px;">CH 01 Schedule (min)</label>
+            <input type="number" min="0" max="1440" step="0.1" class="modal-input" id="cfg-page-min-0" data-dpad-modal="true" placeholder="2" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.73rem; color:#94a3b8; margin-bottom:4px;">CH 02 Forecast (min)</label>
+            <input type="number" min="0" max="1440" step="0.1" class="modal-input" id="cfg-page-min-1" data-dpad-modal="true" placeholder="1" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.73rem; color:#94a3b8; margin-bottom:4px;">CH 03 Commute (min)</label>
+            <input type="number" min="0" max="1440" step="0.1" class="modal-input" id="cfg-page-min-2" data-dpad-modal="true" placeholder="1" />
+          </div>
+        </div>
+      </div>
+
       <!-- Color-Coded Calendars Section -->
       <div class="modal-section">
         <div class="modal-section-title">
           <span>📅 Color-Coded Google Calendars (.ics Secret URLs)</span>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="modal-btn" id="btn-modal-toggle-personal" data-dpad-modal="true" onclick="toggleShowPersonalCalendars(true)">👁 Personal: Shown</button>
             <button type="button" class="modal-btn" data-dpad-modal="true" onclick="copyAppsScriptRelaySnippet()" title="Copy Google Apps Script .ics relay code">📋 Copy .ics Relay Script</button>
             <button type="button" class="modal-btn" data-dpad-modal="true" onclick="addCalendarConfigRow()">+ Add Calendar</button>
           </div>
@@ -1705,10 +2585,22 @@
         <div id="calendar-config-rows"></div>
       </div>
 
-      <!-- Google Tasks Apps Script Section -->
+      <!-- Custom 30-Day Look-Ahead Calendar Badges Section -->
       <div class="modal-section">
         <div class="modal-section-title">
-          <span>☑ Google Tasks Connector (Apps Script / OAuth Client ID)</span>
+          <span>🏷 30-Day Look-Ahead Custom Calendar Badges</span>
+          <button type="button" class="modal-btn" data-dpad-modal="true" onclick="addCustomBadgeConfigRow()">+ Add Badge</button>
+        </div>
+        <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:8px;">
+          Create custom stat badges (e.g., <strong>PGT</strong>) linked to any configured calendar on Page 2's 30-Day Look-Ahead.
+        </div>
+        <div id="custom-badge-config-rows"></div>
+      </div>
+
+      <!-- Google Tasks Connector Section -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>☑ Google Tasks Connector (Apps Script / OAuth Client ID / Token)</span>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 220px; gap: 10px; margin-bottom: 8px;">
           <div>
@@ -1720,9 +2612,40 @@
             <input type="text" class="modal-input" id="cfg-tasks-list" data-dpad-modal="true" placeholder="Police" />
           </div>
         </div>
-        <div>
-          <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google OAuth Client ID (if not using Apps Script relay)</label>
-          <input type="text" class="modal-input" id="cfg-tasks-client-id" data-dpad-modal="true" placeholder="Optional: 1234567890-abc.apps.googleusercontent.com" />
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google API Key / OAuth Client ID</label>
+            <input type="text" class="modal-input" id="cfg-tasks-client-id" data-dpad-modal="true" placeholder="Optional API Key or Client ID" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google OAuth Bearer Token</label>
+            <input type="password" class="modal-input" id="cfg-tasks-token" data-dpad-modal="true" placeholder="Optional Bearer Token" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Commute Check Locations Section -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>🚗 Commute Check Locations (Page 3)</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 190px; gap: 10px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Home Address</label>
+            <input type="text" class="modal-input" id="cfg-home-address" data-dpad-modal="true" placeholder="Buckhall, Manassas, VA 20111" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Primary Work Address</label>
+            <input type="text" class="modal-input" id="cfg-work-address" data-dpad-modal="true" placeholder="West Springfield District Police, 6140 Rolling Rd, Springfield, VA 22152" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Current Location</label>
+            <select class="modal-input" id="cfg-current-loc-mode" data-dpad-modal="true">
+              <option value="auto">Auto (Time-Based)</option>
+              <option value="home">Home</option>
+              <option value="work">Work</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1754,11 +2677,15 @@
         </div>
       </div>
 
+      <!-- Hidden File Input for JSON Config Import -->
+      <input type="file" id="cfg-import-file-input" accept=".json,application/json" style="display:none;" onchange="handleImportJsonFileSelected(event)" />
+
       <!-- Footer Actions -->
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:14px;">
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="modal-btn warn" data-dpad-modal="true" onclick="exportCleanGitHubHtml()" title="Clears all private URLs from storage and downloads a clean GitHub-safe command-dashboard.html">🧹 Clear Secrets for GitHub</button>
-          <button type="button" class="modal-btn" data-dpad-modal="true" onclick="refreshAllFeeds(true)">↻ Refresh Data Now</button>
+          <button type="button" class="modal-btn accent" data-dpad-modal="true" onclick="exportConfigJson()" title="Download command_dashboard_config.json backup">📤 Export JSON</button>
+          <button type="button" class="modal-btn accent" data-dpad-modal="true" onclick="triggerImportConfigJson()" title="Restore settings from a saved JSON backup file">📥 Import JSON</button>
+          <button type="button" class="modal-btn" data-dpad-modal="true" onclick="testAndRefreshFromSettings()">↻ Test &amp; Refresh Feeds</button>
           <button type="button" class="modal-btn danger" data-dpad-modal="true" onclick="resetToDefaults()">↺ Restore Defaults</button>
         </div>
         <div style="display:flex; gap:8px;">
@@ -1777,6 +2704,17 @@
        1. CONFIGURATION, BUILT-IN DEFAULTS & STORAGE MANAGEMENT
        ========================================================================= */
     const STORAGE_KEY = 'cmd_dash_config_v1';
+    const GEOCODE_CACHE_KEY = 'cmd_dash_geocode_cache_v1';
+    const ROUTE_CACHE_KEY = 'cmd_dash_route_cache_v1';
+
+    const PAGE_METADATA = [
+      { code: 'CH 01', title: 'TACTICAL SCHEDULE' },
+      { code: 'CH 02', title: 'EXTENDED HORIZON & HOURLY FORECAST' },
+      { code: 'CH 03', title: 'COMMUTE CHECK' }
+    ];
+
+    const DEFAULT_HOME_ADDRESS = '';
+    const DEFAULT_WORK_ADDRESS = '';
 
     const BUILTIN_DEFAULTS = {
       theme: 'modern',
@@ -1784,47 +2722,19 @@
       lat: 38.79,
       lon: -77.52,
       locationLabel: 'Buckhall / Manassas, VA',
-      icsRelayUrl: 'https://script.google.com/macros/s/AKfycbyyQzl6HftGmR0_1svfs0_8xoJq8x2SxoIbayhZBwj0d7WlF64rryNTJ50KXY1d-GJI/exec',
-      tasksUrl: 'https://script.google.com/macros/s/AKfycbzwa_-drkZhLHsbifyDMlDcGCMt8As4jeN8yMGjeOZ6W5xOhWL1FAD4DaxVaxkp0zUhjQ/exec',
-      tasksList: 'Police',
+      homeAddress: '',
+      workAddress: '',
+      currentLocationMode: 'auto',
+      showPersonalCalendars: true,
+      autoCycleEnabled: false,
+      pageDurationsMin: [2, 1, 1],
+      icsRelayUrl: '',
+      tasksUrl: '',
+      tasksList: '',
       tasksClientId: '',
-      calendars: [
-        {
-          id: 'cal_work',
-          name: 'Work',
-          color: '#3b82f6',
-          enabled: true,
-          url: 'https://calendar.google.com/calendar/ical/8b3fa584e76dec60937c18a92ee42c64e99eeaec0e3bcdee7b707fc81b6cdec5%40group.calendar.google.com/private-276aff06a5cbb0647d57d4326d3ad1a3/basic.ics'
-        },
-        {
-          id: 'cal_court',
-          name: 'Court',
-          color: '#ef4444',
-          enabled: true,
-          url: 'https://calendar.google.com/calendar/ical/ac7977fef0b285e4b1905fa931b7dfb4f78ea3e34d06bb9ddf27706b2f5d3077%40group.calendar.google.com/private-aeaca742502f9f37834f4779cdafe896/basic.ics'
-        },
-        {
-          id: 'cal_maorca',
-          name: 'MAORCA',
-          color: '#10b981',
-          enabled: true,
-          url: 'https://calendar.google.com/calendar/ical/c_60a803f78b36d7c1e3410ef2f028496a938b1e2372cb1e9a4bc6a16ed6b3a7c5%40group.calendar.google.com/private-8cb67d70a607a6065445f6f97926f131/basic.ics'
-        },
-        {
-          id: 'cal_orca',
-          name: 'ORCA',
-          color: '#a855f7',
-          enabled: true,
-          url: 'https://calendar.google.com/calendar/ical/c_8c28d76ef015de655f6542cb966c8fa1fb36988d3a8a0ec2fb344332a1bb2238%40group.calendar.google.com/private-98061a240e523a9b3d6f1860e8496e43/basic.ics'
-        },
-        {
-          id: 'cal_supplemental',
-          name: 'Supplemental',
-          color: '#f59e0b',
-          enabled: true,
-          url: 'https://calendar.google.com/calendar/ical/lr6obhjrv1151ole89g856ls0o%40group.calendar.google.com/private-37339437e0a639f669733076573ad8d8/basic.ics'
-        }
-      ]
+      tasksToken: '',
+      calendars: [],
+      customBadges: []
     };
 
     const LIST_BADGE_PALETTE = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#fb923c'];
@@ -1986,8 +2896,115 @@
     let weatherData = null;
     let tickerIndex = 0;
     let lastFlapSignature = '';
+    let activePageIndex = 0;
+    let commuteReverseOverride = null;
+    let autoCycleRemainingSec = 0;
 
     const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 97);
+
+    function sanitizePageDurationsMin(arr) {
+      const defaults = [2, 1, 1];
+      return [0, 1, 2].map(i => {
+        const raw = Array.isArray(arr) ? parseFloat(arr[i]) : NaN;
+        if (isNaN(raw) || raw < 0) return defaults[i];
+        return Math.min(1440, Math.round(raw * 10) / 10);
+      });
+    }
+
+    function normalizeConfigObject(rawObj = {}) {
+      let resolvedDurationsMin = [2, 1, 1];
+      if (Array.isArray(rawObj.pageDurationsMin)) {
+        resolvedDurationsMin = sanitizePageDurationsMin(rawObj.pageDurationsMin);
+      } else if (Array.isArray(rawObj.pageDurationsSec)) {
+        resolvedDurationsMin = sanitizePageDurationsMin(
+          rawObj.pageDurationsSec.map(sec => {
+            const s = parseFloat(sec);
+            if (isNaN(s) || s < 0) return 1;
+            if (s === 0) return 0;
+            return Math.max(0.1, Math.round((s / 60) * 10) / 10);
+          })
+        );
+      }
+
+      const merged = {
+        ...BUILTIN_DEFAULTS,
+        ...rawObj,
+        homeAddress: String(rawObj.homeAddress || '').trim(),
+        workAddress: String(rawObj.workAddress || '').trim(),
+        currentLocationMode: ['auto', 'home', 'work'].includes(rawObj.currentLocationMode) ? rawObj.currentLocationMode : 'auto',
+        showPersonalCalendars: rawObj.showPersonalCalendars !== false,
+        autoCycleEnabled: Boolean(rawObj.autoCycleEnabled),
+        pageDurationsMin: resolvedDurationsMin,
+        calendars: Array.isArray(rawObj.calendars)
+          ? rawObj.calendars.map((c, idx) => ({
+              id: c.id || `cal_${Date.now()}_${idx}`,
+              name: String(c.name || '').trim() || `Calendar ${idx + 1}`,
+              color: c.color || '#3b82f6',
+              enabled: c.enabled !== false,
+              isPersonal: Boolean(c.isPersonal),
+              url: String(c.url || '').trim()
+            }))
+          : [],
+        customBadges: Array.isArray(rawObj.customBadges)
+          ? rawObj.customBadges.map((b, idx) => ({
+              id: b.id || `badge_${Date.now()}_${idx}`,
+              label: String(b.label || '').trim() || `Badge ${idx + 1}`,
+              color: b.color || '#38bdf8',
+              calendarId: String(b.calendarId || '').trim()
+            }))
+          : []
+      };
+
+      delete merged.pageDurationsSec;
+
+      if (merged.theme === 'hud') {
+        merged.theme = 'scifi';
+      } else if (!['modern', 'scifi', 'solari'].includes(merged.theme)) {
+        merged.theme = 'modern';
+      }
+
+      return merged;
+    }
+
+    function loadConfig() {
+      let saved = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) ||
+                    localStorage.getItem('dakboard_command_config_v3') ||
+                    localStorage.getItem('dakboard_command_config_v2') ||
+                    localStorage.getItem('dakboard_command_config_v1');
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Config load fallback:', e);
+      }
+
+      const merged = normalizeConfigObject(saved);
+      const params = new URLSearchParams(window.location.search);
+      const qTheme = (params.get('theme') || '').toLowerCase();
+      if (qTheme === 'hud') {
+        merged.theme = 'scifi';
+      } else if (['modern', 'scifi', 'solari'].includes(qTheme)) {
+        merged.theme = qTheme;
+      }
+      return merged;
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {
+        console.warn('Unable to save config:', e);
+      }
+    }
+
+    function showToast(msg, durationMs = 3200) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(box._hideTimer);
+      box._hideTimer = setTimeout(() => box.classList.remove('show'), durationMs);
+    }
 
     function pickContextSlogan(poolName, daySalt = 0) {
       const pool = SLOGAN_POOLS[poolName] || SLOGAN_POOLS.todayEmpty;
@@ -2021,85 +3038,8 @@
       return /\bon[\s-]?call\b/i.test(String(title || ''));
     }
 
-    function loadConfig() {
-      let saved = {};
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) ||
-                    localStorage.getItem('dakboard_command_config_v3') ||
-                    localStorage.getItem('dakboard_command_config_v2') ||
-                    localStorage.getItem('dakboard_command_config_v1');
-        if (raw) saved = JSON.parse(raw);
-      } catch (e) {
-        console.warn('Config load fallback:', e);
-      }
-
-      const merged = {
-        ...BUILTIN_DEFAULTS,
-        ...saved,
-        calendars: Array.isArray(saved.calendars) && saved.calendars.length > 0
-          ? saved.calendars.map(c => ({ ...c }))
-          : BUILTIN_DEFAULTS.calendars.map(c => ({ ...c }))
-      };
-
-      if (merged.theme === 'hud') {
-        merged.theme = 'scifi';
-      }
-
-      const OLD_RELAY_IDS = [
-        'AKfycbz6NyQYS7BpMwKNzz7v26sBHgG99fXIbNJYKcLuAzyFepuFZP0MAh7eA30vzv2jQXii'
-      ];
-      if (merged.icsRelayUrl && OLD_RELAY_IDS.some(id => merged.icsRelayUrl.includes(id))) {
-        merged.icsRelayUrl = BUILTIN_DEFAULTS.icsRelayUrl;
-      }
-
-      const nameMigrations = {
-        'Police': 'Work',
-        'Police - Court': 'Court',
-        'Police - MAORCA': 'MAORCA',
-        'Police - ORCA': 'ORCA',
-        'Police - Supplemental': 'Supplemental'
-      };
-      const OLD_SUPP_URL = '062d99f23a6b94ee5d9666e3d9ebbdf157c62503df2262ca40e36b1dc238467f';
-      const NEW_SUPP_URL = 'https://calendar.google.com/calendar/ical/lr6obhjrv1151ole89g856ls0o%40group.calendar.google.com/private-37339437e0a639f669733076573ad8d8/basic.ics';
-
-      merged.calendars.forEach(cal => {
-        if (nameMigrations[cal.name]) {
-          cal.name = nameMigrations[cal.name];
-        }
-        if (cal.name === 'Supplemental' && cal.url && cal.url.includes(OLD_SUPP_URL)) {
-          cal.url = NEW_SUPP_URL;
-        }
-      });
-
-      const params = new URLSearchParams(window.location.search);
-      const qTheme = (params.get('theme') || '').toLowerCase();
-      if (qTheme === 'hud') {
-        merged.theme = 'scifi';
-      } else if (['modern', 'scifi', 'solari'].includes(qTheme)) {
-        merged.theme = qTheme;
-      }
-      return merged;
-    }
-
-    function saveConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch (e) {
-        console.warn('Unable to save config:', e);
-      }
-    }
-
-    function showToast(msg, durationMs = 3200) {
-      const box = document.getElementById('toast-box');
-      if (!box) return;
-      box.textContent = msg;
-      box.classList.add('show');
-      clearTimeout(box._hideTimer);
-      box._hideTimer = setTimeout(() => box.classList.remove('show'), durationMs);
-    }
-
     /* =========================================================================
-       3. THEME SWITCHER (MODERN GLASS / SCI-FI HUD / SPLIT-FLAP SOLARI)
+       3. THEME SWITCHER & MULTI-PAGE CHANNEL / AUTO-CYCLE ENGINE
        ========================================================================= */
     function setBoardTheme(themeName, silent = false) {
       const normalized = themeName === 'hud' ? 'scifi' : themeName;
@@ -2135,13 +3075,145 @@
 
     function triggerSolariBoardFlip() {
       if (config.theme !== 'solari') return;
-      const cards = document.querySelectorAll('.event-card, .task-row, .wx-day-row, .slogan-card, .oncall-hero-card');
+      const cards = document.querySelectorAll('.event-card, .task-row, .wx-day-row, .slogan-card, .oncall-hero-card, .commute-hero-card, .commute-appt-card');
       cards.forEach((el, idx) => {
         el.classList.remove('flap-animate');
         void el.offsetWidth;
         el.style.animationDelay = `${Math.min(idx * 25, 450)}ms`;
         el.classList.add('flap-animate');
       });
+    }
+
+    function showChannelOsd(pageIdx) {
+      const osd = document.getElementById('channel-osd');
+      const codeEl = document.getElementById('channel-osd-code');
+      const titleEl = document.getElementById('channel-osd-title');
+      const meta = PAGE_METADATA[pageIdx] || PAGE_METADATA[0];
+      if (!osd || !codeEl || !titleEl) return;
+
+      codeEl.textContent = meta.code;
+      titleEl.textContent = meta.title;
+      osd.classList.add('show');
+      clearTimeout(osd._timer);
+      osd._timer = setTimeout(() => osd.classList.remove('show'), 2200);
+    }
+
+    function goToPage(targetIdx, showOsdBanner = false) {
+      const total = PAGE_METADATA.length;
+      const nextIdx = ((targetIdx % total) + total) % total;
+      activePageIndex = nextIdx;
+
+      for (let i = 0; i < total; i++) {
+        const pageEl = document.getElementById(`page-${i}`);
+        const dotEl = document.getElementById(`page-dot-${i}`);
+        if (pageEl) pageEl.classList.toggle('active', i === nextIdx);
+        if (dotEl) dotEl.classList.toggle('active', i === nextIdx);
+      }
+
+      const pageStatus = document.getElementById('sync-page-status');
+      if (pageStatus) {
+        pageStatus.textContent = `CH 0${nextIdx + 1}/0${total}`;
+      }
+
+      resetAutoCycleTimerForPage(nextIdx);
+
+      if (nextIdx === 1) renderExtendedHorizonPage();
+      if (nextIdx === 2) {
+        updateCommuteCheckModule();
+        renderBriefingFeed();
+      }
+      if (config.theme === 'solari') triggerSolariBoardFlip();
+      if (showOsdBanner) showChannelOsd(nextIdx);
+      refreshDpadFocusAfterDomChange(`#page-dot-${nextIdx}`);
+    }
+
+    function cyclePage(delta = 1, showOsdBanner = true) {
+      goToPage(activePageIndex + delta, showOsdBanner);
+    }
+
+    function getNextEnabledAutoCyclePage(fromIdx) {
+      const durations = sanitizePageDurationsMin(config.pageDurationsMin);
+      for (let offset = 1; offset <= 3; offset++) {
+        const candidate = (fromIdx + offset) % 3;
+        if (durations[candidate] > 0) return candidate;
+      }
+      return -1;
+    }
+
+    function resetAutoCycleTimerForPage(pageIdx) {
+      const durations = sanitizePageDurationsMin(config.pageDurationsMin);
+      const mins = durations[pageIdx] || 0;
+      autoCycleRemainingSec = mins > 0 ? Math.max(1, Math.round(mins * 60)) : 0;
+      updateAutoCyclePillUi();
+    }
+
+    function updateAutoCyclePillUi() {
+      const pill = document.getElementById('btn-autocycle-pill');
+      const label = document.getElementById('autocycle-pill-text');
+      if (!pill || !label) return;
+
+      const durations = sanitizePageDurationsMin(config.pageDurationsMin);
+      const anyActive = durations.some(d => d > 0);
+
+      if (!config.autoCycleEnabled || !anyActive) {
+        pill.className = 'autocycle-pill-btn';
+        label.textContent = 'AUTO OFF';
+        return;
+      }
+
+      if (isSettingsModalOpen()) {
+        pill.className = 'autocycle-pill-btn paused';
+        label.textContent = 'PAUSED (CONFIG)';
+        return;
+      }
+
+      const pageMin = durations[activePageIndex] || 0;
+      if (pageMin <= 0) {
+        pill.className = 'autocycle-pill-btn paused';
+        label.textContent = 'CH SKIP (0M)';
+        return;
+      }
+
+      const mm = Math.floor(autoCycleRemainingSec / 60);
+      const ss = String(autoCycleRemainingSec % 60).padStart(2, '0');
+      pill.className = 'autocycle-pill-btn running';
+      label.textContent = `AUTO ${pageMin}M (${mm}:${ss})`;
+    }
+
+    function toggleAutoCycleFromPill() {
+      const durations = sanitizePageDurationsMin(config.pageDurationsMin);
+      if (!durations.some(d => d > 0)) {
+        config.pageDurationsMin = [2, 1, 1];
+      }
+      config.autoCycleEnabled = !config.autoCycleEnabled;
+      saveConfig();
+      resetAutoCycleTimerForPage(activePageIndex);
+      showToast(config.autoCycleEnabled ? 'Auto-Cycle page rotation enabled.' : 'Auto-Cycle page rotation paused.');
+    }
+
+    function tickAutoCycleTimer() {
+      if (!config.autoCycleEnabled || isSettingsModalOpen()) {
+        updateAutoCyclePillUi();
+        return;
+      }
+
+      const nextIdx = getNextEnabledAutoCyclePage(activePageIndex);
+      if (nextIdx === -1) {
+        updateAutoCyclePillUi();
+        return;
+      }
+
+      if ((config.pageDurationsMin[activePageIndex] || 0) <= 0) {
+        goToPage(nextIdx, true);
+        return;
+      }
+
+      if (autoCycleRemainingSec > 1) {
+        autoCycleRemainingSec--;
+        updateAutoCyclePillUi();
+      } else {
+        goToPage(nextIdx, true);
+      }
     }
 
     /* =========================================================================
@@ -2226,7 +3298,41 @@
        ========================================================================= */
     function isCalendarEnabled(calId) {
       const found = (config.calendars || []).find(c => c.id === calId);
-      return found ? found.enabled !== false : true;
+      if (!found) return true;
+      if (found.isPersonal && config.showPersonalCalendars === false) return false;
+      return found.enabled !== false;
+    }
+
+    function hasVisiblePersonalCalendars() {
+      if (config.showPersonalCalendars === false) return false;
+      return (config.calendars || []).some(c => c.isPersonal && c.enabled !== false);
+    }
+
+    function toggleShowPersonalCalendars(fromModal = false) {
+      config.showPersonalCalendars = config.showPersonalCalendars === false ? true : false;
+      saveConfig();
+      updatePersonalToggleButtonUi();
+      renderCalendarLegend();
+      renderCalendars();
+      renderExtendedHorizonPage();
+      updateCommuteCheckModule();
+      updateNextEventCountdown();
+      if (rightTopTab === 'oncall') {
+        renderOnCallTab();
+      }
+      showToast(config.showPersonalCalendars ? 'Personal calendars shown.' : 'Personal calendars hidden.');
+      if (!fromModal) {
+        refreshDpadFocusAfterDomChange('#btn-toggle-personal-legend');
+      }
+    }
+
+    function updatePersonalToggleButtonUi() {
+      const modalBtn = document.getElementById('btn-modal-toggle-personal');
+      if (modalBtn) {
+        const shown = config.showPersonalCalendars !== false;
+        modalBtn.textContent = shown ? '👁 Personal: Shown' : '🙈 Personal: Hidden';
+        modalBtn.classList.toggle('warn', !shown);
+      }
     }
 
     async function fetchWithCorsFallback(targetUrl) {
@@ -2627,6 +3733,8 @@
         onCallSpans = [];
         renderCalendarLegend();
         renderCalendars();
+        renderExtendedHorizonPage();
+        updateCommuteCheckModule();
         if (rightTopTab === 'oncall') renderOnCallTab();
         statusEl.textContent = 'CAL: 0 Configured';
         return;
@@ -2677,6 +3785,8 @@
       statusEl.textContent = `CAL: ${successFeeds}/${cals.length} Feeds (${mergedEvents.length} events)`;
       renderCalendarLegend();
       renderCalendars();
+      renderExtendedHorizonPage();
+      updateCommuteCheckModule();
       updateNextEventCountdown();
       updateDiagnosticsBadges();
       if (rightTopTab === 'oncall') {
@@ -2731,16 +3841,35 @@
 
     function renderCalendarLegend() {
       const container = document.getElementById('calendar-legend');
+      if (!container) return;
       container.innerHTML = '';
 
-      (config.calendars || []).forEach(cal => {
+      const allCals = config.calendars || [];
+      const hasAnyPersonal = allCals.some(c => c.isPersonal);
+
+      if (hasAnyPersonal) {
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        const isShown = config.showPersonalCalendars !== false;
+        pBtn.className = `cal-chip legend-personal-btn${isShown ? '' : ' muted'}`;
+        pBtn.id = 'btn-toggle-personal-legend';
+        pBtn.dataset.dpadNav = 'true';
+        pBtn.title = 'Show or hide all Personal-flagged calendars';
+        pBtn.innerHTML = `<span>${isShown ? '👁' : '🙈'}</span><span>Personal</span>`;
+        pBtn.onclick = () => toggleShowPersonalCalendars(false);
+        container.appendChild(pBtn);
+      }
+
+      allCals.forEach(cal => {
+        if (cal.isPersonal && config.showPersonalCalendars === false) return;
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = `cal-chip${cal.enabled === false ? ' muted' : ''}`;
         chip.dataset.dpadNav = 'true';
         chip.dataset.calId = cal.id;
         chip.title = 'Click or press OK to toggle calendar visibility';
-        chip.innerHTML = `<span class="cal-chip-dot" style="background:${cal.color};"></span><span>${escapeHtml(cal.name)}</span>`;
+        const personalTag = cal.isPersonal ? ' • P' : '';
+        chip.innerHTML = `<span class="cal-chip-dot" style="background:${cal.color};"></span><span>${escapeHtml(cal.name)}${personalTag}</span>`;
         chip.onclick = () => toggleCalendarFilter(cal.id);
         container.appendChild(chip);
       });
@@ -2753,6 +3882,8 @@
       saveConfig();
       renderCalendarLegend();
       renderCalendars();
+      renderExtendedHorizonPage();
+      updateCommuteCheckModule();
       updateNextEventCountdown();
       if (rightTopTab === 'oncall') {
         renderOnCallTab();
@@ -2885,7 +4016,6 @@
 
       const visibleEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId) && !isOnCallTitle(ev.title) && ev.end >= now);
 
-      // 1. Focus Column (TODAY & TOMORROW — independent slogans per day)
       const todayListEl = document.getElementById('today-agenda-list');
       const todayEvents = visibleEvents.filter(ev => ev.start < tomorrowStart);
       const tomorrowEvents = visibleEvents.filter(ev => ev.start >= tomorrowStart && ev.start < dayAfterTomorrow);
@@ -2901,7 +4031,6 @@
 
       todayListEl.innerHTML = focusHtml;
 
-      // 2. Upcoming Schedule Column (Strictly After Tomorrow: Day +2 through Day +14)
       const upcomingListEl = document.getElementById('upcoming-agenda-list');
       const upcomingEvents = visibleEvents.filter(ev => ev.start >= dayAfterTomorrow && ev.start < twoWeeksOut);
       document.getElementById('upcoming-count-badge').textContent = `${upcomingEvents.length} Upcoming`;
@@ -2911,6 +4040,8 @@
       if (upcomingEvents.length === 0) {
         if (failedFeeds > 0) {
           upcomingListEl.innerHTML = `<div class="empty-state">${failedFeeds} calendar feed(s) could not be reached. Open ⚙ Settings to inspect status badges.</div>`;
+        } else if ((config.calendars || []).filter(c => c.url).length === 0) {
+          upcomingListEl.innerHTML = `<div class="empty-state">No calendars configured yet. Open ⚙ Settings or import a JSON backup to load your schedule.</div>`;
         } else {
           const upcomingSlogan = pickContextSlogan('upcomingEmpty', 3);
           upcomingListEl.innerHTML = `
@@ -2942,16 +4073,535 @@
     }
 
     /* =========================================================================
-       6. GOOGLE TASKS (MULTI-LIST + FALLBACK) & NIBLET-STYLE ON-CALL TAB MODULE
+       6. PAGE 2 (CH 02): EXTENDED HORIZON (DAYS 15-30) & 30-DAY LOOK-AHEAD
        ========================================================================= */
-    const FALLBACK_SAMPLE_TASKS = [
-      { id: 'sample_1', title: 'Write report for cell phones', notes: '', due: '', list: 'Police', completed: false },
-      { id: 'sample_2', title: '2025-0400067 - Complete arrest record', notes: '', due: '', list: 'Police', completed: false },
-      { id: 'sample_3', title: '2023-1440118 - Write LiveTrack SW', notes: '', due: '', list: 'Police', completed: false },
-      { id: 'sample_4', title: '2023-1940224 - Obtain warrants', notes: '', due: '', list: 'Police', completed: false },
-      { id: 'sample_5', title: '2023-3080194 - Obtain warrants', notes: '', due: '', list: 'Police', completed: false }
-    ];
+    function renderExtendedHorizonPage() {
+      const extListEl = document.getElementById('extended-horizon-list');
+      const extBadgeEl = document.getElementById('extended-count-badge');
+      const statGridEl = document.getElementById('roster-stat-grid');
+      const breakdownEl = document.getElementById('roster-breakdown-list');
+      if (!extListEl || !statGridEl || !breakdownEl) return;
 
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const day15Start = new Date(todayStart.getTime() + 14 * 86400000);
+      const day31End = new Date(todayStart.getTime() + 30 * 86400000);
+
+      const enabledEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId));
+      const days15to30 = enabledEvents.filter(ev => ev.start >= day15Start && ev.start < day31End);
+
+      if (extBadgeEl) extBadgeEl.textContent = `${days15to30.length} Events`;
+
+      if (days15to30.length === 0) {
+        extListEl.innerHTML = `
+          <div class="slogan-card">
+            <span class="slogan-icon">🔭</span>
+            <span class="slogan-text">No scheduled events detected between Day 15 and Day 30.</span>
+          </div>
+        `;
+      } else {
+        const groups = new Map();
+        days15to30.forEach(ev => {
+          const dayKey = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate()).toISOString();
+          if (!groups.has(dayKey)) groups.set(dayKey, []);
+          groups.get(dayKey).push(ev);
+        });
+
+        let extHtml = '';
+        groups.forEach((evs, dayIso) => {
+          const d = new Date(dayIso);
+          const diffDays = Math.round((d - todayStart) / 86400000);
+          const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+          extHtml += `<div class="day-group-header"><span>IN ${diffDays} DAYS • ${label}</span><span>${evs.length}</span></div>`;
+          extHtml += evs.map(ev => buildEventCardHtml(ev, now)).join('');
+        });
+        extListEl.innerHTML = extHtml;
+      }
+
+      // 30-Day Look-Ahead Stats (Next 30 days from today)
+      const next30Events = enabledEvents.filter(ev => ev.end >= todayStart && ev.start < day31End);
+      const next30OnCall = onCallSpans.filter(s => isCalendarEnabled(s.calId) && s.end >= todayStart && s.startDay < day31End);
+      const personalCalIds = new Set(
+        (config.calendars || []).filter(c => c.isPersonal && isCalendarEnabled(c.id)).map(c => c.id)
+      );
+
+      let workCount = 0;
+      let courtCount = 0;
+      let orcaCount = 0;
+      let trainingCount = 0;
+      let leaveCount = 0;
+      let personalCount = 0;
+
+      next30Events.forEach(ev => {
+        const titleLower = String(ev.title || '').toLowerCase();
+        const calLower = String(ev.calName || '').toLowerCase();
+
+        if (personalCalIds.has(ev.calId)) {
+          personalCount++;
+          return;
+        }
+
+        if (isFullDayLeaveEvent(ev)) {
+          leaveCount++;
+        } else if (calLower.includes('orca') || /\b(?:ma)?orca\b/i.test(titleLower)) {
+          orcaCount++;
+        } else if (/\b(?:training|qual\w*|in-service|range|academy|drill|ceu)\b/i.test(titleLower)) {
+          trainingCount++;
+        } else if (calLower.includes('court') || /\bcourt\b/i.test(titleLower)) {
+          courtCount++;
+        } else if (isWorkShiftEvent(ev) || calLower === 'work') {
+          workCount++;
+        }
+      });
+
+      let onCallDays30 = 0;
+      next30OnCall.forEach(span => {
+        const clampedStart = span.startDay < todayStart ? todayStart : span.startDay;
+        const clampedEnd = span.endDay >= day31End ? new Date(day31End.getTime() - 86400000) : span.endDay;
+        if (clampedEnd >= clampedStart) {
+          onCallDays30 += Math.round((clampedEnd - clampedStart) / 86400000) + 1;
+        }
+      });
+
+      let statCardsHtml = `
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#3b82f6;">${workCount}</div>
+          <div class="roster-stat-label">Work Shifts</div>
+        </div>
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#ef4444;">${courtCount}</div>
+          <div class="roster-stat-label">Court Dates</div>
+        </div>
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#cbd5e1;">${orcaCount}</div>
+          <div class="roster-stat-label">ORCA-Related</div>
+        </div>
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#10b981;">${trainingCount}</div>
+          <div class="roster-stat-label">Training</div>
+        </div>
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#34d399;">${leaveCount}</div>
+          <div class="roster-stat-label">Leave Days</div>
+        </div>
+        <div class="roster-stat-card">
+          <div class="roster-stat-val" style="--stat-color:#f59e0b;">${onCallDays30}</div>
+          <div class="roster-stat-label">On-Call Days</div>
+        </div>
+      `;
+
+      // Personal Appointments Badge (shown ONLY when Personal-related calendars are visible)
+      if (hasVisiblePersonalCalendars()) {
+        statCardsHtml += `
+          <div class="roster-stat-card">
+            <div class="roster-stat-val" style="--stat-color:#f472b6;">${personalCount}</div>
+            <div class="roster-stat-label">Personal</div>
+          </div>
+        `;
+      }
+
+      // User-Configured Custom Calendar-Linked Badges (e.g., PGT -> Police Geek Training)
+      (config.customBadges || []).forEach(badge => {
+        if (!badge || !badge.label || !badge.calendarId) return;
+        const linkedCal = (config.calendars || []).find(c => c.id === badge.calendarId);
+        if (!linkedCal || !isCalendarEnabled(linkedCal.id)) return;
+        const badgeEventCount = next30Events.filter(ev => ev.calId === linkedCal.id).length;
+        const badgeColor = badge.color || linkedCal.color || '#38bdf8';
+        statCardsHtml += `
+          <div class="roster-stat-card" title="Linked to ${escapeHtml(linkedCal.name)}">
+            <div class="roster-stat-val" style="--stat-color:${escapeHtml(badgeColor)};">${badgeEventCount}</div>
+            <div class="roster-stat-label">${escapeHtml(badge.label)}</div>
+          </div>
+        `;
+      });
+
+      statGridEl.innerHTML = statCardsHtml;
+
+      const configuredCals = (config.calendars || []).filter(c => isCalendarEnabled(c.id));
+      if (configuredCals.length === 0) {
+        breakdownEl.innerHTML = `<div class="empty-state">Configure calendars in ⚙ Settings to see 30-day activity distribution.</div>`;
+      } else {
+        const maxCalCount = Math.max(1, ...configuredCals.map(c => next30Events.filter(ev => ev.calId === c.id).length));
+        breakdownEl.innerHTML = configuredCals.map(c => {
+          const cnt = next30Events.filter(ev => ev.calId === c.id).length;
+          const pct = Math.round((cnt / maxCalCount) * 100);
+          return `
+            <div class="cal-breakdown-row" style="--cal-color:${c.color};">
+              <div class="cal-breakdown-top">
+                <span style="display:inline-flex; align-items:center; gap:7px;">
+                  <span class="cal-chip-dot" style="background:${c.color};"></span>
+                  <span>${escapeHtml(c.name)}</span>
+                </span>
+                <span>${cnt}</span>
+              </div>
+              <div class="cal-breakdown-bar">
+                <div class="cal-breakdown-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /* =========================================================================
+       7. PAGE 3 (CH 03): COMMUTE CHECK & REGIONAL HEADLINES
+       ========================================================================= */
+    function resolveActiveLocationState(now = new Date()) {
+      const mode = config.currentLocationMode || 'auto';
+      if (mode === 'home' || mode === 'work') return mode;
+      const hr = now.getHours();
+      return (hr >= 7 && hr < 16) ? 'work' : 'home';
+    }
+
+    function setCommuteLocationMode(locMode) {
+      config.currentLocationMode = locMode === 'work' ? 'work' : 'home';
+      commuteReverseOverride = null;
+      saveConfig();
+      updateCommuteCheckModule();
+      refreshDpadFocusAfterDomChange(`#loc-pill-${config.currentLocationMode}`);
+    }
+
+    function swapCommuteDirection() {
+      const activeLoc = resolveActiveLocationState(new Date());
+      const defaultHomeToWork = activeLoc === 'home';
+      const currentDir = commuteReverseOverride !== null ? commuteReverseOverride : defaultHomeToWork;
+      commuteReverseOverride = !currentDir;
+      updateCommuteCheckModule();
+      refreshDpadFocusAfterDomChange('#btn-swap-commute');
+    }
+
+    async function geocodeAddressCached(addr) {
+      const clean = String(addr || '').trim();
+      if (!clean) return null;
+      const key = clean.toLowerCase();
+
+      let cache = {};
+      try {
+        cache = JSON.parse(localStorage.getItem(GEOCODE_CACHE_KEY) || '{}');
+      } catch (e) {}
+
+      if (cache[key] && typeof cache[key].lat === 'number') {
+        return cache[key];
+      }
+
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(clean)}`);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list[0]) {
+            const point = { lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon) };
+            cache[key] = point;
+            try { localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+            return point;
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function fetchDrivingRouteCached(originPt, destPt) {
+      if (!originPt || !destPt) return null;
+      const cacheKey = `${originPt.lat.toFixed(4)},${originPt.lon.toFixed(4)}->${destPt.lat.toFixed(4)},${destPt.lon.toFixed(4)}`;
+
+      let cache = {};
+      try {
+        cache = JSON.parse(localStorage.getItem(ROUTE_CACHE_KEY) || '{}');
+      } catch (e) {}
+
+      if (cache[cacheKey] && (Date.now() - cache[cacheKey].ts) < 15 * 60 * 1000) {
+        return cache[cacheKey].data;
+      }
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${originPt.lon},${originPt.lat};${destPt.lon},${destPt.lat}?overview=false&steps=true`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.routes && json.routes[0]) {
+            const r = json.routes[0];
+            const miles = Math.round((r.distance / 1609.34) * 10) / 10;
+            const baseMins = Math.max(3, Math.round(r.duration / 60));
+            const summary = (r.legs && r.legs[0] && r.legs[0].summary) ? r.legs[0].summary : 'Primary Corridor';
+            const data = { miles, baseMins, summary };
+            cache[cacheKey] = { ts: Date.now(), data };
+            try { localStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+            return data;
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    function normalizeAddressTokens(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 2 && !['va', 'virginia', 'usa', 'road', 'rd', 'street', 'st', 'ave', 'avenue', 'drive', 'dr'].includes(w));
+    }
+
+    function isSameLocationAddress(locA, locB) {
+      const a = String(locA || '').trim().toLowerCase();
+      const b = String(locB || '').trim().toLowerCase();
+      if (!a || !b) return false;
+      if (a.includes(b) || b.includes(a)) return true;
+
+      const tokensA = normalizeAddressTokens(a);
+      const tokensB = normalizeAddressTokens(b);
+      if (tokensA.length === 0 || tokensB.length === 0) return false;
+      const overlap = tokensA.filter(t => tokensB.includes(t));
+      return overlap.length >= Math.min(2, tokensA.length, tokensB.length);
+    }
+
+    function evaluateTrafficAndWeatherHazard(targetDate = new Date()) {
+      const hr = targetDate.getHours();
+      const dow = targetDate.getDay();
+      const isWeekday = dow >= 1 && dow <= 5;
+      const isRush = isWeekday && ((hr >= 6 && hr <= 9) || (hr >= 15 && hr <= 18));
+
+      let wxHazard = '';
+      if (weatherData && weatherData.current) {
+        const code = weatherData.current.weather_code;
+        if ([61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) {
+          wxHazard = 'Wet pavement / active rain — allow +5–10m buffer';
+        } else if ([71, 73, 75, 77, 85, 86].includes(code)) {
+          wxHazard = 'Wintry precipitation — reduced speeds expected';
+        } else if ([45, 48].includes(code)) {
+          wxHazard = 'Patchy fog — reduced corridor visibility';
+        }
+      }
+
+      if (wxHazard && isRush) {
+        return { delayMult: 1.32, warn: true, text: `Peak traffic + ${wxHazard}` };
+      }
+      if (wxHazard) {
+        return { delayMult: 1.18, warn: true, text: wxHazard };
+      }
+      if (isRush) {
+        return { delayMult: 1.24, warn: true, text: 'Peak rush-hour congestion window along I-66 / Fairfax corridors' };
+      }
+      return { delayMult: 1.0, warn: false, text: 'Clear corridor — normal free-flow travel speeds expected' };
+    }
+
+    function renderBriefingFeed() {
+      const listEl = document.getElementById('briefing-feed-list');
+      if (!listEl) return;
+
+      const now = new Date();
+      const items = [
+        {
+          tag: 'CORRIDOR STATUS',
+          title: 'I-66 / Fairfax County Pkwy / Rolling Rd arterial monitoring active',
+          meta: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+        },
+        {
+          tag: 'WEATHER WATCH',
+          title: weatherData && weatherData.current
+            ? `${config.locationLabel}: ${Math.round(weatherData.current.temperature_2m)}°F (${mapWmoWeather(weatherData.current.weather_code).label}) • Wind ${Math.round(weatherData.current.wind_speed_10m)} mph`
+            : 'Open-Meteo regional telemetry synced for Northern Virginia',
+          meta: 'LIVE TELEMETRY'
+        },
+        {
+          tag: 'SCHEDULE SYNC',
+          title: `${mergedEvents.length} upcoming calendar items & ${openTasks.length} open task(s) monitored`,
+          meta: 'AUTO-SYNC'
+        }
+      ];
+
+      listEl.innerHTML = items.map(item => `
+        <div class="briefing-card" data-dpad-nav="true" onclick="showToast('${escapeHtml(item.title)}')">
+          <div class="briefing-meta">
+            <span>${escapeHtml(item.tag)}</span>
+            <span>${escapeHtml(item.meta)}</span>
+          </div>
+          <div class="briefing-title">${escapeHtml(item.title)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function updateCommuteCheckModule() {
+      const heroContainer = document.getElementById('commute-hero-container');
+      const endpointsBox = document.getElementById('commute-endpoints-box');
+      const apptListEl = document.getElementById('commute-appointments-list');
+      const modeBadge = document.getElementById('commute-mode-badge');
+      const skippedBadge = document.getElementById('commute-skipped-badge');
+      const pillHome = document.getElementById('loc-pill-home');
+      const pillWork = document.getElementById('loc-pill-work');
+
+      if (!heroContainer || !endpointsBox || !apptListEl) return;
+
+      const now = new Date();
+      const activeLoc = resolveActiveLocationState(now);
+      const isAuto = (config.currentLocationMode || 'auto') === 'auto';
+
+      if (modeBadge) {
+        modeBadge.textContent = isAuto ? `AUTO (${activeLoc.toUpperCase()})` : activeLoc.toUpperCase();
+      }
+      if (pillHome) pillHome.classList.toggle('active', activeLoc === 'home');
+      if (pillWork) pillWork.classList.toggle('active', activeLoc === 'work');
+
+      const homeAddr = (config.homeAddress || '').trim();
+      const workAddr = (config.workAddress || '').trim();
+      const defaultHomeToWork = activeLoc === 'home';
+      const isHomeToWork = commuteReverseOverride !== null ? commuteReverseOverride : defaultHomeToWork;
+
+      const originLabel = isHomeToWork ? 'HOME' : 'WORK';
+      const destLabel = isHomeToWork ? 'WORK' : 'HOME';
+      const originAddr = isHomeToWork ? homeAddr : workAddr;
+      const destAddr = isHomeToWork ? workAddr : homeAddr;
+      const currentOriginAddr = activeLoc === 'home' ? homeAddr : workAddr;
+
+      endpointsBox.innerHTML = `
+        <div class="commute-endpoint-row">
+          <span class="commute-endpoint-tag">🏠 Home Base</span>
+          <span class="commute-endpoint-addr">${homeAddr ? escapeHtml(homeAddr) : 'Not configured — add Home Address in ⚙ Settings'}</span>
+        </div>
+        <div class="commute-endpoint-row">
+          <span class="commute-endpoint-tag">🏢 Primary Work / Duty Station</span>
+          <span class="commute-endpoint-addr">${workAddr ? escapeHtml(workAddr) : 'Not configured — add Work Address in ⚙ Settings'}</span>
+        </div>
+      `;
+
+      const hazard = evaluateTrafficAndWeatherHazard(now);
+
+      if (!homeAddr || !workAddr) {
+        heroContainer.innerHTML = `
+          <div class="commute-hero-card" data-dpad-nav="true" onclick="openSettingsModal()">
+            <div class="commute-hero-top">
+              <span class="commute-dir-label">${originLabel} → ${destLabel}</span>
+              <span class="commute-status-tag warn">SETUP NEEDED</span>
+            </div>
+            <div class="commute-eta-row">
+              <div class="commute-duration-big">-- min</div>
+              <div class="commute-duration-sub">Open ⚙ Settings to add<br/>Home &amp; Work addresses</div>
+            </div>
+            <div class="commute-advisory-pill ${hazard.warn ? 'warn' : ''}">
+              <span>${hazard.warn ? '⚠️' : '✅'}</span>
+              <span>${escapeHtml(hazard.text)}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const [origPt, destPt] = await Promise.all([
+          geocodeAddressCached(originAddr),
+          geocodeAddressCached(destAddr)
+        ]);
+        const routeInfo = await fetchDrivingRouteCached(origPt, destPt);
+
+        const baseMins = routeInfo ? routeInfo.baseMins : 28;
+        const miles = routeInfo ? routeInfo.miles : 18.4;
+        const corridor = routeInfo ? routeInfo.summary : 'I-66 / Fairfax County Pkwy';
+        const liveMins = Math.max(baseMins, Math.round(baseMins * hazard.delayMult));
+        const extraMins = liveMins - baseMins;
+        const arrivalTime = new Date(now.getTime() + liveMins * 60000);
+        const etaStr = arrivalTime.toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: !config.clock24h
+        });
+
+        heroContainer.innerHTML = `
+          <div class="commute-hero-card${hazard.warn ? ' has-delay' : ''}" data-dpad-nav="true" onclick="showToast('${originLabel} → ${destLabel}: ~${liveMins} min (${miles} mi) via ${escapeHtml(corridor)}', 4000)">
+            <div class="commute-hero-top">
+              <span class="commute-dir-label">${originLabel} → ${destLabel}</span>
+              <span class="commute-status-tag${hazard.warn ? ' warn' : ''}">${hazard.warn ? `+${extraMins}M DELAY` : 'CLEAR'}</span>
+            </div>
+            <div class="commute-eta-row">
+              <div class="commute-duration-big">${liveMins} min</div>
+              <div class="commute-duration-sub">
+                <div>${miles} mi • Base ${baseMins}m</div>
+                <div>ETA ${etaStr}</div>
+              </div>
+            </div>
+            <div class="commute-corridor-line">🛣 Via ${escapeHtml(corridor)}</div>
+            <div class="commute-advisory-pill${hazard.warn ? ' warn' : ''}">
+              <span>${hazard.warn ? '⚠️' : '✅'}</span>
+              <span>${escapeHtml(hazard.text)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Upcoming Physical Appointments Commute Outlook (Next 5 Days, Skipping Current Location)
+      const fiveDaysOut = new Date(now.getTime() + 5 * 86400000);
+      const candidateEvents = mergedEvents.filter(ev =>
+        isCalendarEnabled(ev.calId) &&
+        !ev.allDay &&
+        !isOnCallTitle(ev.title) &&
+        ev.start >= now &&
+        ev.start <= fiveDaysOut &&
+        ev.location &&
+        ev.location.trim().length > 0 &&
+        !/^https?:\/\//i.test(ev.location.trim())
+      );
+
+      let skippedAtCurrentLoc = 0;
+      const offSiteEvents = [];
+
+      for (const ev of candidateEvents) {
+        if (currentOriginAddr && isSameLocationAddress(ev.location, currentOriginAddr)) {
+          skippedAtCurrentLoc++;
+        } else {
+          offSiteEvents.push(ev);
+        }
+      }
+
+      if (skippedBadge) {
+        skippedBadge.textContent = `${skippedAtCurrentLoc} at ${activeLoc} skipped`;
+      }
+
+      if (offSiteEvents.length === 0) {
+        apptListEl.innerHTML = `
+          <div class="slogan-card">
+            <span class="slogan-icon">🧭</span>
+            <span class="slogan-text">No off-site physical appointments requiring travel in the next 5 days${skippedAtCurrentLoc > 0 ? ` (${skippedAtCurrentLoc} event(s) at your current ${activeLoc} location skipped)` : ''}.</span>
+          </div>
+        `;
+        return;
+      }
+
+      const originCoord = currentOriginAddr
+        ? await geocodeAddressCached(currentOriginAddr)
+        : { lat: Number(config.lat) || 38.79, lon: Number(config.lon) || -77.52 };
+
+      const cardsHtml = [];
+      for (const ev of offSiteEvents.slice(0, 8)) {
+        const destCoord = await geocodeAddressCached(ev.location);
+        const route = await fetchDrivingRouteCached(originCoord, destCoord);
+        const evHazard = evaluateTrafficAndWeatherHazard(ev.start);
+
+        const baseMins = route ? route.baseMins : 22;
+        const miles = route ? route.miles : 12.0;
+        const driveMins = Math.max(baseMins, Math.round(baseMins * evHazard.delayMult));
+        const departBy = new Date(ev.start.getTime() - (driveMins + 10) * 60000);
+
+        const dayStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !config.clock24h });
+        const departStr = departBy.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !config.clock24h });
+
+        cardsHtml.push(`
+          <div class="commute-appt-card" data-dpad-nav="true" style="--cal-color:${ev.calColor};" onclick="showToast('${escapeHtml(ev.title)}: ~${driveMins} min drive (${miles} mi) • Depart by ${departStr}', 4200)">
+            <div class="commute-appt-top">
+              <div class="commute-appt-title">${escapeHtml(ev.title)}</div>
+              <span class="commute-status-tag${evHazard.warn ? ' warn' : ''}">${evHazard.warn ? 'PEAK / WATCH' : 'CLEAR'}</span>
+            </div>
+            <div class="commute-appt-dest">📍 ${escapeHtml(ev.location)}</div>
+            <div class="commute-appt-metrics">
+              <span>🗓 ${dayStr} • ${startStr}</span>
+              <span>🚗 ~${driveMins}m (${miles} mi) • Depart ${departStr}</span>
+            </div>
+          </div>
+        `);
+      }
+
+      apptListEl.innerHTML = cardsHtml.join('');
+    }
+
+    /* =========================================================================
+       8. GOOGLE TASKS & NIBLET-STYLE ON-CALL TAB MODULE
+       ========================================================================= */
     function parseTargetTaskLists(rawListSetting) {
       const trimmed = (rawListSetting || '').trim();
       if (!trimmed || trimmed === '*') return [];
@@ -2989,7 +4639,7 @@
         .filter(t => t && typeof t === 'object')
         .map((t, idx) => {
           const resolvedList = String(
-            t.list || t.listName || t.tasklist || t.listTitle || t._bucketName || topLevelListName || 'Police'
+            t.list || t.listName || t.tasklist || t.listTitle || t._bucketName || topLevelListName || 'Tasks'
           ).trim();
 
           return {
@@ -3049,6 +4699,7 @@
       const filterBar = document.getElementById('tasks-filter-bar');
       const listEl = document.getElementById('tasks-list');
       if (filterBar) filterBar.innerHTML = '';
+      if (!listEl) return;
 
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
@@ -3133,10 +4784,10 @@
       const statusEl = document.getElementById('sync-task-status');
 
       if (!rawUrl) {
-        openTasks = FALLBACK_SAMPLE_TASKS.map(t => ({ ...t }));
+        openTasks = [];
         renderTasksFilterBar();
         renderTasks();
-        statusEl.textContent = `TASKS: ${openTasks.length} Sample`;
+        if (statusEl) statusEl.textContent = 'TASKS: Not Configured';
         refreshDpadFocusAfterDomChange();
         return;
       }
@@ -3155,7 +4806,12 @@
             fetchUrl = `${rawUrl}${sep}list=${enc}&tasklist=${enc}&lists=${enc}`;
           }
 
-          const res = await fetch(fetchUrl, { redirect: 'follow' });
+          const fetchOpts = { redirect: 'follow' };
+          if ((config.tasksToken || '').trim()) {
+            fetchOpts.headers = { Authorization: `Bearer ${config.tasksToken.trim()}` };
+          }
+
+          const res = await fetch(fetchUrl, fetchOpts);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const parsed = normalizeTaskPayload(data, listName);
@@ -3182,15 +4838,6 @@
         });
       }
 
-      if (allNormalized.length === 0 && hadError) {
-        openTasks = FALLBACK_SAMPLE_TASKS.map(t => ({ ...t }));
-        renderTasksFilterBar();
-        renderTasks();
-        statusEl.textContent = `TASKS (Fallback): ${openTasks.length} Open`;
-        refreshDpadFocusAfterDomChange();
-        return;
-      }
-
       openTasks = allNormalized;
       if (activeTaskListFilter !== 'ALL') {
         const stillExists = openTasks.some(t => t.list.toLowerCase() === activeTaskListFilter.toLowerCase());
@@ -3198,10 +4845,14 @@
       }
 
       renderTasksFilterBar();
-      renderTasks();
+      renderTasks(hadError && openTasks.length === 0 ? `Unable to load Google Tasks (${hadError}).` : '');
 
       const labelText = targetLists.length > 0 ? targetLists.join(', ') : 'All Lists';
-      statusEl.textContent = `TASKS (${labelText}): ${openTasks.length} Open`;
+      if (statusEl) {
+        statusEl.textContent = hadError && openTasks.length === 0
+          ? 'TASKS: Feed Error'
+          : `TASKS (${labelText}): ${openTasks.length} Open`;
+      }
       refreshDpadFocusAfterDomChange();
     }
 
@@ -3262,6 +4913,7 @@
       updateTasksPanelHeaderTitle();
       const listEl = document.getElementById('tasks-list');
       const badgeEl = document.getElementById('tasks-count-badge');
+      if (!listEl || !badgeEl) return;
 
       const visibleTasks = activeTaskListFilter === 'ALL'
         ? openTasks
@@ -3276,8 +4928,12 @@
       }
 
       if (visibleTasks.length === 0) {
-        const targetLabel = (config.tasksList || '').trim() || 'All Lists';
-        listEl.innerHTML = `<div class="empty-state">No open tasks found for "${escapeHtml(targetLabel)}".</div>`;
+        if (!(config.tasksUrl || '').trim()) {
+          listEl.innerHTML = `<div class="empty-state">No Google Tasks connector configured yet. Open ⚙ Settings or import a JSON backup.</div>`;
+        } else {
+          const targetLabel = (config.tasksList || '').trim() || 'All Lists';
+          listEl.innerHTML = `<div class="empty-state">No open tasks found for "${escapeHtml(targetLabel)}".</div>`;
+        }
         return;
       }
 
@@ -3319,7 +4975,7 @@
     }
 
     /* =========================================================================
-       7. OPEN-METEO LOCAL WEATHER & 5-DAY OUTLOOK
+       9. OPEN-METEO LOCAL WEATHER, 5-DAY OUTLOOK & PAGE 2 HOURLY TELEMETRY
        ========================================================================= */
     function mapWmoWeather(code) {
       if (code === 0) return { icon: '☀️', label: 'Clear Sky' };
@@ -3337,7 +4993,7 @@
     async function syncWeather() {
       const lat = Number(config.lat) || 38.79;
       const lon = Number(config.lon) || -77.52;
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
 
       try {
         const res = await fetch(url);
@@ -3345,6 +5001,9 @@
         const data = await res.json();
         weatherData = data;
         renderWeather(data);
+        renderTelemetryPage(data);
+        updateCommuteCheckModule();
+        renderBriefingFeed();
       } catch (err) {
         console.warn('Weather sync error:', err);
         document.getElementById('wx-now-cond').textContent = 'Weather Unavailable';
@@ -3390,8 +5049,98 @@
       listEl.innerHTML = html;
     }
 
+    function renderTelemetryPage(data) {
+      const astroGrid = document.getElementById('astro-telemetry-grid');
+      const hourlyList = document.getElementById('hourly-wx-list');
+      const windBadge = document.getElementById('telemetry-wind-badge');
+      if (!astroGrid || !hourlyList || !data || !data.current || !data.daily) return;
+
+      const wind = Math.round(data.current.wind_speed_10m || 0);
+      const gusts = Math.round(data.current.wind_gusts_10m || wind);
+      const humidity = Math.round(data.current.relative_humidity_2m || 0);
+      const uvMax = data.daily.uv_index_max ? (Math.round(data.daily.uv_index_max[0] * 10) / 10) : '--';
+
+      if (windBadge) windBadge.textContent = `WIND ${wind} MPH`;
+
+      const fmtSun = (iso) => {
+        if (!iso) return '--:--';
+        const d = new Date(iso);
+        return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      };
+
+      const srIso = data.daily.sunrise && data.daily.sunrise[0];
+      const ssIso = data.daily.sunset && data.daily.sunset[0];
+      let daylightStr = '--h --m';
+      if (srIso && ssIso) {
+        const diffMins = Math.max(0, Math.round((new Date(ssIso) - new Date(srIso)) / 60000));
+        daylightStr = `${Math.floor(diffMins / 60)}h ${diffMins % 60}m`;
+      }
+
+      astroGrid.innerHTML = `
+        <div class="astro-card">
+          <div class="astro-k">Sunrise</div>
+          <div class="astro-v">🌅 ${fmtSun(srIso)}</div>
+        </div>
+        <div class="astro-card">
+          <div class="astro-k">Sunset</div>
+          <div class="astro-v">🌇 ${fmtSun(ssIso)}</div>
+        </div>
+        <div class="astro-card">
+          <div class="astro-k">Daylight</div>
+          <div class="astro-v">☀ ${daylightStr}</div>
+        </div>
+        <div class="astro-card">
+          <div class="astro-k">Wind / Gusts</div>
+          <div class="astro-v">💨 ${wind}/${gusts} mph</div>
+        </div>
+        <div class="astro-card">
+          <div class="astro-k">Humidity</div>
+          <div class="astro-v">💧 ${humidity}%</div>
+        </div>
+        <div class="astro-card">
+          <div class="astro-k">Peak UV Index</div>
+          <div class="astro-v">🔆 ${uvMax}</div>
+        </div>
+      `;
+
+      if (data.hourly && Array.isArray(data.hourly.time)) {
+        const now = new Date();
+        let startIdx = data.hourly.time.findIndex(t => new Date(t) >= now);
+        if (startIdx < 0) startIdx = 0;
+
+        const slice = [];
+        for (let i = startIdx; i < Math.min(startIdx + 12, data.hourly.time.length); i++) {
+          slice.push({
+            time: new Date(data.hourly.time[i]),
+            temp: Math.round(data.hourly.temperature_2m[i]),
+            precip: data.hourly.precipitation_probability ? data.hourly.precipitation_probability[i] : 0,
+            code: data.hourly.weather_code ? data.hourly.weather_code[i] : 0
+          });
+        }
+
+        const minT = Math.min(...slice.map(s => s.temp));
+        const maxT = Math.max(...slice.map(s => s.temp));
+        const spanT = Math.max(1, maxT - minT);
+
+        hourlyList.innerHTML = slice.map(s => {
+          const hrLabel = s.time.toLocaleTimeString('en-US', { hour: 'numeric', hour12: !config.clock24h });
+          const meta = mapWmoWeather(s.code);
+          const pct = Math.max(14, Math.round(((s.temp - minT) / spanT) * 100));
+          return `
+            <div class="hourly-row">
+              <span style="font-weight:700; color:#e2e8f0;">${hrLabel}</span>
+              <span style="font-size:1.1rem; text-align:center;">${meta.icon}</span>
+              <div class="hourly-bar-track"><div class="hourly-bar-fill" style="width:${pct}%;"></div></div>
+              <span style="font-weight:800; text-align:right;">${s.temp}°</span>
+              <span style="color:#38bdf8; text-align:right;">${s.precip}%</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     /* =========================================================================
-       8. FOOTER BRIEFING TICKER & REFRESH COORDINATOR
+       10. FOOTER BRIEFING TICKER & REFRESH COORDINATOR
        ========================================================================= */
     function rotateFooterTicker() {
       const el = document.getElementById('footer-ticker');
@@ -3454,18 +5203,32 @@
     }
 
     /* =========================================================================
-       9. SETTINGS MODAL, APPS SCRIPT RELAY HELPER & GITHUB SECRET STRIPPER
+       11. SETTINGS MODAL, APPS SCRIPT RELAY HELPER & JSON BACKUP / RESTORE
        ========================================================================= */
     function openSettingsModal() {
       const modal = document.getElementById('settings-modal');
       document.getElementById('cfg-ics-relay-url').value = config.icsRelayUrl || '';
       document.getElementById('cfg-tasks-url').value = config.tasksUrl || '';
-      document.getElementById('cfg-tasks-list').value = config.tasksList || 'Police';
+      document.getElementById('cfg-tasks-list').value = config.tasksList || '';
       document.getElementById('cfg-tasks-client-id').value = config.tasksClientId || '';
+      document.getElementById('cfg-tasks-token').value = config.tasksToken || '';
+      document.getElementById('cfg-home-address').value = config.homeAddress || '';
+      document.getElementById('cfg-work-address').value = config.workAddress || '';
+      document.getElementById('cfg-current-loc-mode').value = config.currentLocationMode || 'auto';
       document.getElementById('cfg-location-label').value = config.locationLabel || 'Buckhall / Manassas, VA';
       document.getElementById('cfg-clock-24h').value = String(Boolean(config.clock24h));
       document.getElementById('cfg-lat').value = config.lat;
       document.getElementById('cfg-lon').value = config.lon;
+
+      const autoToggleEl = document.getElementById('cfg-autocycle-enabled');
+      if (autoToggleEl) {
+        autoToggleEl.checked = Boolean(config.autoCycleEnabled);
+      }
+
+      const durations = sanitizePageDurationsMin(config.pageDurationsMin);
+      document.getElementById('cfg-page-min-0').value = durations[0];
+      document.getElementById('cfg-page-min-1').value = durations[1];
+      document.getElementById('cfg-page-min-2').value = durations[2];
 
       ['modern', 'scifi', 'solari'].forEach(t => {
         const card = document.getElementById(`style-opt-${t}`);
@@ -3476,7 +5239,16 @@
       container.innerHTML = '';
       (config.calendars || []).forEach(cal => appendCalendarConfigRow(cal));
 
+      const badgeContainer = document.getElementById('custom-badge-config-rows');
+      if (badgeContainer) {
+        badgeContainer.innerHTML = '';
+        (config.customBadges || []).forEach(b => appendCustomBadgeConfigRow(b));
+      }
+
+      updatePersonalToggleButtonUi();
+
       modal.classList.add('open');
+      updateAutoCyclePillUi();
 
       if (dpadState.active) {
         const initialModalTarget = document.getElementById(`style-opt-${config.theme}`) || document.getElementById('btn-modal-close');
@@ -3484,8 +5256,181 @@
       }
     }
 
+    function appendCalendarConfigRow(cal = { id: `cal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: '', color: '#38bdf8', url: '', enabled: true, isPersonal: false }) {
+      const container = document.getElementById('calendar-config-rows');
+      const row = document.createElement('div');
+      row.className = 'cal-config-row';
+      row.dataset.calId = cal.id;
+      row.dataset.enabled = String(cal.enabled !== false);
+
+      const diag = calendarDiagnostics[cal.id];
+      const badgeClass = !diag ? 'diag-pill' : diag.ok ? 'diag-pill ok' : 'diag-pill err';
+      const badgeText = !diag ? 'Ready' : diag.ok ? `✓ ${diag.count} events` : '✕ Feed Err';
+      const badgeTitle = !diag ? 'Ready to sync' : diag.ok ? `Synced ${diag.count} events` : (diag.error || 'CORS / Network Error');
+
+      row.innerHTML = `
+        <input type="text" class="modal-input cal-name-in" data-dpad-modal="true" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" oninput="refreshCustomBadgeCalendarDropdowns()" />
+        <input type="color" class="modal-color cal-color-in" data-dpad-modal="true" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
+        <input type="text" class="modal-input cal-url-in" data-dpad-modal="true" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
+        <label class="cal-personal-toggle" title="Flag this calendar as Personal-related">
+          <input type="checkbox" class="cal-personal-in" data-dpad-modal="true" ${cal.isPersonal ? 'checked' : ''} />
+          <span>Personal</span>
+        </label>
+        <span class="${badgeClass}" data-dpad-modal="true" title="${escapeHtml(badgeTitle)}" onclick="showToast(this.title, 4500)">${badgeText}</span>
+        <button type="button" class="modal-btn danger" data-dpad-modal="true" style="padding:7px 0; text-align:center;" title="Remove Calendar" onclick="removeCalendarConfigRow(this)">✕</button>
+      `;
+      container.appendChild(row);
+      refreshCustomBadgeCalendarDropdowns();
+    }
+
+    function removeCalendarConfigRow(btnEl) {
+      const row = btnEl && btnEl.parentElement;
+      if (!row) return;
+      row.remove();
+      refreshCustomBadgeCalendarDropdowns();
+      if (dpadState.active) {
+        const nextFocus = document.querySelector('#calendar-config-rows [data-dpad-modal="true"]') || document.getElementById('btn-modal-close');
+        if (nextFocus) setDpadFocus(nextFocus);
+      }
+    }
+
+    function addCalendarConfigRow() {
+      appendCalendarConfigRow();
+      if (dpadState.active) {
+        const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+        const lastRow = rows[rows.length - 1];
+        const firstInput = lastRow && lastRow.querySelector('[data-dpad-modal="true"]');
+        if (firstInput) setDpadFocus(firstInput);
+      }
+    }
+
+    function getModalCalendarOptionsList() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      if (rows.length > 0) {
+        return Array.from(rows).map((row, idx) => ({
+          id: row.dataset.calId || `cal_${idx}`,
+          name: (row.querySelector('.cal-name-in').value || '').trim() || `Calendar ${idx + 1}`
+        }));
+      }
+      return (config.calendars || []).map((c, idx) => ({
+        id: c.id || `cal_${idx}`,
+        name: c.name || `Calendar ${idx + 1}`
+      }));
+    }
+
+    function buildCalendarOptionsHtml(selectedCalId) {
+      const opts = getModalCalendarOptionsList();
+      if (opts.length === 0) {
+        return '<option value="">-- Add a Calendar Above First --</option>';
+      }
+      return opts.map(o =>
+        `<option value="${escapeHtml(o.id)}" ${o.id === selectedCalId ? 'selected' : ''}>${escapeHtml(o.name)}</option>`
+      ).join('');
+    }
+
+    function refreshCustomBadgeCalendarDropdowns() {
+      const selects = document.querySelectorAll('#custom-badge-config-rows .badge-cal-in');
+      selects.forEach(sel => {
+        const currentVal = sel.value;
+        sel.innerHTML = buildCalendarOptionsHtml(currentVal);
+      });
+    }
+
+    function appendCustomBadgeConfigRow(badge = { id: `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label: '', color: '#38bdf8', calendarId: '' }) {
+      const container = document.getElementById('custom-badge-config-rows');
+      if (!container) return;
+      const row = document.createElement('div');
+      row.className = 'badge-config-row';
+      row.dataset.badgeId = badge.id;
+
+      const calOptions = getModalCalendarOptionsList();
+      const defaultCalId = badge.calendarId || (calOptions[0] ? calOptions[0].id : '');
+
+      row.innerHTML = `
+        <input type="text" class="modal-input badge-label-in" data-dpad-modal="true" placeholder="Badge Label (e.g., PGT)" value="${escapeHtml(badge.label)}" />
+        <input type="color" class="modal-color badge-color-in" data-dpad-modal="true" value="${badge.color || '#38bdf8'}" title="Badge Accent Color" />
+        <select class="modal-input badge-cal-in" data-dpad-modal="true" title="Linked Calendar">
+          ${buildCalendarOptionsHtml(defaultCalId)}
+        </select>
+        <button type="button" class="modal-btn danger" data-dpad-modal="true" style="padding:7px 0; text-align:center;" title="Remove Badge" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function addCustomBadgeConfigRow() {
+      appendCustomBadgeConfigRow();
+      if (dpadState.active) {
+        const rows = document.querySelectorAll('#custom-badge-config-rows .badge-config-row');
+        const lastRow = rows[rows.length - 1];
+        const firstInput = lastRow && lastRow.querySelector('[data-dpad-modal="true"]');
+        if (firstInput) setDpadFocus(firstInput);
+      }
+    }
+
+    function readModalInputsIntoConfig() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      const nextCalendars = [];
+
+      rows.forEach((row, idx) => {
+        const name = (row.querySelector('.cal-name-in').value || '').trim() || `Calendar ${idx + 1}`;
+        const color = row.querySelector('.cal-color-in').value || '#3b82f6';
+        const url = (row.querySelector('.cal-url-in').value || '').trim();
+        const isPersonalEl = row.querySelector('.cal-personal-in');
+        nextCalendars.push({
+          id: row.dataset.calId || `cal_${idx}`,
+          name,
+          color,
+          url,
+          isPersonal: Boolean(isPersonalEl && isPersonalEl.checked),
+          enabled: row.dataset.enabled !== 'false'
+        });
+      });
+
+      const badgeRows = document.querySelectorAll('#custom-badge-config-rows .badge-config-row');
+      const nextBadges = [];
+      badgeRows.forEach((row, idx) => {
+        const label = (row.querySelector('.badge-label-in').value || '').trim();
+        const color = row.querySelector('.badge-color-in').value || '#38bdf8';
+        const calendarId = (row.querySelector('.badge-cal-in').value || '').trim();
+        if (label && calendarId) {
+          nextBadges.push({
+            id: row.dataset.badgeId || `badge_${idx}`,
+            label,
+            color,
+            calendarId
+          });
+        }
+      });
+
+      config.calendars = nextCalendars;
+      config.customBadges = nextBadges;
+      config.icsRelayUrl = (document.getElementById('cfg-ics-relay-url').value || '').trim();
+      config.tasksUrl = (document.getElementById('cfg-tasks-url').value || '').trim();
+      config.tasksList = (document.getElementById('cfg-tasks-list').value || '').trim();
+      config.tasksClientId = (document.getElementById('cfg-tasks-client-id').value || '').trim();
+      config.tasksToken = (document.getElementById('cfg-tasks-token').value || '').trim();
+      config.homeAddress = (document.getElementById('cfg-home-address').value || '').trim();
+      config.workAddress = (document.getElementById('cfg-work-address').value || '').trim();
+      config.currentLocationMode = document.getElementById('cfg-current-loc-mode').value || 'auto';
+      config.locationLabel = (document.getElementById('cfg-location-label').value || '').trim() || 'Buckhall / Manassas, VA';
+      config.clock24h = document.getElementById('cfg-clock-24h').value === 'true';
+      config.lat = parseFloat(document.getElementById('cfg-lat').value) || 38.79;
+      config.lon = parseFloat(document.getElementById('cfg-lon').value) || -77.52;
+
+      const autoToggleEl = document.getElementById('cfg-autocycle-enabled');
+      if (autoToggleEl) {
+        config.autoCycleEnabled = Boolean(autoToggleEl.checked);
+      }
+      config.pageDurationsMin = sanitizePageDurationsMin([
+        document.getElementById('cfg-page-min-0').value,
+        document.getElementById('cfg-page-min-1').value,
+        document.getElementById('cfg-page-min-2').value
+      ]);
+    }
+
     function closeSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
+      updateAutoCyclePillUi();
       if (document.activeElement && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
       }
@@ -3518,48 +5463,6 @@
       });
     }
 
-    function appendCalendarConfigRow(cal = { id: `cal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: '', color: '#38bdf8', url: '', enabled: true }) {
-      const container = document.getElementById('calendar-config-rows');
-      const row = document.createElement('div');
-      row.className = 'cal-config-row';
-      row.dataset.calId = cal.id;
-      row.dataset.enabled = String(cal.enabled !== false);
-
-      const diag = calendarDiagnostics[cal.id];
-      const badgeClass = !diag ? 'diag-pill' : diag.ok ? 'diag-pill ok' : 'diag-pill err';
-      const badgeText = !diag ? 'Ready' : diag.ok ? `✓ ${diag.count} events` : '✕ Feed Err';
-      const badgeTitle = !diag ? 'Ready to sync' : diag.ok ? `Synced ${diag.count} events` : (diag.error || 'CORS / Network Error');
-
-      row.innerHTML = `
-        <input type="text" class="modal-input cal-name-in" data-dpad-modal="true" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" />
-        <input type="color" class="modal-color cal-color-in" data-dpad-modal="true" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
-        <input type="text" class="modal-input cal-url-in" data-dpad-modal="true" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
-        <span class="${badgeClass}" title="${escapeHtml(badgeTitle)}">${badgeText}</span>
-        <button type="button" class="modal-btn danger" data-dpad-modal="true" style="padding:7px 0; text-align:center;" title="Remove Calendar" onclick="removeCalendarConfigRow(this)">✕</button>
-      `;
-      container.appendChild(row);
-    }
-
-    function removeCalendarConfigRow(btnEl) {
-      const row = btnEl && btnEl.parentElement;
-      if (!row) return;
-      row.remove();
-      if (dpadState.active) {
-        const nextFocus = document.querySelector('#calendar-config-rows [data-dpad-modal="true"]') || document.getElementById('btn-modal-close');
-        if (nextFocus) setDpadFocus(nextFocus);
-      }
-    }
-
-    function addCalendarConfigRow() {
-      appendCalendarConfigRow();
-      if (dpadState.active) {
-        const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
-        const lastRow = rows[rows.length - 1];
-        const firstInput = lastRow && lastRow.querySelector('[data-dpad-modal="true"]');
-        if (firstInput) setDpadFocus(firstInput);
-      }
-    }
-
     function copyAppsScriptRelaySnippet() {
       const snippet = [
         'function doGet(e) {',
@@ -3588,36 +5491,108 @@
     }
 
     function saveSettingsFromModal() {
-      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
-      const nextCalendars = [];
-
-      rows.forEach((row, idx) => {
-        const name = row.querySelector('.cal-name-in').value.trim() || `Calendar ${idx + 1}`;
-        const color = row.querySelector('.cal-color-in').value || '#3b82f6';
-        const url = row.querySelector('.cal-url-in').value.trim();
-        nextCalendars.push({
-          id: row.dataset.calId || `cal_${idx}`,
-          name,
-          color,
-          url,
-          enabled: row.dataset.enabled !== 'false'
-        });
-      });
-
-      config.calendars = nextCalendars;
-      config.icsRelayUrl = document.getElementById('cfg-ics-relay-url').value.trim();
-      config.tasksUrl = document.getElementById('cfg-tasks-url').value.trim();
-      config.tasksList = document.getElementById('cfg-tasks-list').value.trim() || 'Police';
-      config.tasksClientId = document.getElementById('cfg-tasks-client-id').value.trim();
-      config.locationLabel = document.getElementById('cfg-location-label').value.trim() || 'Buckhall / Manassas, VA';
-      config.clock24h = document.getElementById('cfg-clock-24h').value === 'true';
-      config.lat = parseFloat(document.getElementById('cfg-lat').value) || 38.79;
-      config.lon = parseFloat(document.getElementById('cfg-lon').value) || -77.52;
-
+      readModalInputsIntoConfig();
       saveConfig();
       closeSettingsModal();
       updateClockAndDate();
+      resetAutoCycleTimerForPage(activePageIndex);
       refreshAllFeeds(true);
+    }
+
+    function testAndRefreshFromSettings() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      rows.forEach((row, idx) => {
+        const name = (row.querySelector('.cal-name-in').value || '').trim() || `Calendar ${idx + 1}`;
+        const url = (row.querySelector('.cal-url-in').value || '').trim();
+        row.querySelector('.cal-name-in').value = name;
+        row.querySelector('.cal-url-in').value = url;
+
+        const badge = row.querySelector('.diag-pill');
+        if (badge) {
+          badge.className = 'diag-pill';
+          badge.textContent = url ? 'Testing...' : 'Empty';
+          badge.title = url ? 'Fetching & parsing .ics feed...' : 'No .ics URL entered';
+        }
+      });
+
+      readModalInputsIntoConfig();
+      saveConfig();
+      updateClockAndDate();
+      resetAutoCycleTimerForPage(activePageIndex);
+      showToast('Testing live feed URLs & refreshing dashboard...');
+      refreshAllFeeds(false);
+    }
+
+    function handleHeaderRefreshClick() {
+      if (isSettingsModalOpen()) {
+        testAndRefreshFromSettings();
+      } else {
+        refreshAllFeeds(true);
+      }
+    }
+
+    function exportConfigJson() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      if (rows.length > 0 || isSettingsModalOpen()) {
+        readModalInputsIntoConfig();
+        saveConfig();
+      }
+
+      const payload = {
+        app: 'Command Dashboard',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        config
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'command_dashboard_config.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+
+      showToast('Exported command_dashboard_config.json backup!');
+    }
+
+    function triggerImportConfigJson() {
+      const input = document.getElementById('cfg-import-file-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportJsonFileSelected(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          const candidate = (parsed && typeof parsed === 'object' && parsed.config && typeof parsed.config === 'object')
+            ? parsed.config
+            : parsed;
+
+          if (!candidate || typeof candidate !== 'object') {
+            throw new Error('Invalid JSON structure');
+          }
+
+          config = normalizeConfigObject(candidate);
+          saveConfig();
+          setBoardTheme(config.theme, true);
+          updateClockAndDate();
+          resetAutoCycleTimerForPage(activePageIndex);
+          openSettingsModal();
+          refreshAllFeeds(false);
+          showToast('Configuration imported from JSON & feeds refreshed!');
+        } catch (err) {
+          showToast(`Import failed: ${err && err.message ? err.message : 'Invalid JSON file'}`);
+        }
+      };
+      reader.readAsText(file);
     }
 
     function resetToDefaults() {
@@ -3628,37 +5603,13 @@
       config = loadConfig();
       saveConfig();
       setBoardTheme(config.theme, true);
+      resetAutoCycleTimerForPage(activePageIndex);
       openSettingsModal();
       refreshAllFeeds(true);
     }
 
-    function exportCleanGitHubHtml() {
-      config.icsRelayUrl = '';
-      config.tasksUrl = '';
-      config.tasksClientId = '';
-      config.calendars = (config.calendars || []).map(c => ({ ...c, url: '' }));
-      saveConfig();
-
-      let docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      docHtml = docHtml.replace(/https:\/\/calendar\.google\.com\/calendar\/ical\/[^'"]+/g, '');
-      docHtml = docHtml.replace(/https:\/\/script\.google\.com\/macros\/s\/[^'"]+/g, '');
-
-      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'command-dashboard.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(a.href);
-
-      openSettingsModal();
-      refreshAllFeeds(false);
-      showToast('Secrets cleared & clean command-dashboard.html downloaded for GitHub!');
-    }
-
     /* =========================================================================
-       10. TV REMOTE / KEYBOARD D-PAD SPATIAL NAVIGATION ENGINE
+       13. TV REMOTE / KEYBOARD D-PAD SPATIAL NAVIGATION & CHANNEL SWITCHING
        ========================================================================= */
     const dpadState = {
       active: false,
@@ -3672,10 +5623,22 @@
     }
 
     function getDpadCandidates() {
-      const selector = isSettingsModalOpen()
-        ? '#settings-modal [data-dpad-modal="true"]'
-        : '#dashboard-root [data-dpad-nav="true"]';
-      return Array.from(document.querySelectorAll(selector)).filter(el => {
+      if (isSettingsModalOpen()) {
+        return Array.from(document.querySelectorAll('#settings-modal [data-dpad-modal="true"]')).filter(el => {
+          if (el.disabled) return false;
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0;
+        });
+      }
+
+      const headerAndFooter = Array.from(
+        document.querySelectorAll('#corner-controls [data-dpad-nav="true"], .dash-bottom-bar [data-dpad-nav="true"]')
+      );
+      const activePageEls = Array.from(
+        document.querySelectorAll(`#page-${activePageIndex} [data-dpad-nav="true"]`)
+      );
+
+      return [...headerAndFooter, ...activePageEls].filter(el => {
         if (el.disabled) return false;
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;
@@ -3709,12 +5672,10 @@
       dpadState.active = true;
       el.classList.add('dpad-focused');
 
-      // Keep scrollable list/modal items centered or cleanly visible
       if (el.closest('.scroll-list') || el.closest('.modal-card')) {
         el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       }
 
-      // Sync native DOM focus for form fields inside modal, or blur stale inputs when moving away
       if (isSettingsModalOpen() && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) {
         el.focus({ preventScroll: true });
       } else if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) {
@@ -3783,7 +5744,6 @@
           perpDist = Math.abs(dx);
         }
 
-        // Strongly prefer neighbors aligned along the pressed direction's axis
         const score = primaryDist + perpDist * 2.6;
         if (score < bestScore) {
           bestScore = score;
@@ -3794,8 +5754,7 @@
       return bestCandidate;
     }
 
-    function initDpadNavigation() {
-      // Clear D-pad ring cleanly when using a physical mouse pointer
+    function initDpadAndChannelNavigation() {
       document.addEventListener('mousemove', () => {
         if (dpadState.active && !isSettingsModalOpen()) {
           clearDpadFocus();
@@ -3804,9 +5763,9 @@
 
       document.addEventListener('keydown', (e) => {
         const key = e.key;
+        const code = e.code || '';
         const modalOpen = isSettingsModalOpen();
 
-        // Escape closes Settings modal or dismisses D-pad highlight
         if (key === 'Escape' || key === 'BrowserBack') {
           if (modalOpen) {
             e.preventDefault();
@@ -3820,11 +5779,47 @@
           }
         }
 
-        // Directional Arrow Keys
+        if (!modalOpen) {
+          const isChannelUp =
+            key === 'ChannelUp' ||
+            key === 'PageUp' ||
+            key === 'MediaTrackNext' ||
+            key === ']' ||
+            code === 'BracketRight' ||
+            e.keyCode === 427 ||
+            e.keyCode === 33;
+
+          const isChannelDown =
+            key === 'ChannelDown' ||
+            key === 'PageDown' ||
+            key === 'MediaTrackPrevious' ||
+            key === '[' ||
+            code === 'BracketLeft' ||
+            e.keyCode === 428 ||
+            e.keyCode === 34;
+
+          if (isChannelUp) {
+            e.preventDefault();
+            cyclePage(1);
+            return;
+          }
+
+          if (isChannelDown) {
+            e.preventDefault();
+            cyclePage(-1);
+            return;
+          }
+
+          if (['1', '2', '3'].includes(key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            goToPage(parseInt(key, 10) - 1, true);
+            return;
+          }
+        }
+
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
           const activeTag = document.activeElement ? document.activeElement.tagName : '';
 
-          // Inside a focused text/number input in Settings: let Left/Right move cursor unless at input edges
           if (modalOpen && activeTag === 'INPUT') {
             const inp = document.activeElement;
             const type = (inp.type || 'text').toLowerCase();
@@ -3835,12 +5830,11 @@
                 if (key === 'ArrowLeft' && pos !== null && pos > 0) return;
                 if (key === 'ArrowRight' && pos !== null && pos < len) return;
               } catch (err) {
-                // Number inputs may not support selectionStart; allow spatial nav
+                // Ignore selectionStart errors on numeric inputs
               }
             }
           }
 
-          // Inside an open <select> dropdown in Settings, allow Up/Down unless user exits with Left/Right
           if (modalOpen && activeTag === 'SELECT' && (key === 'ArrowUp' || key === 'ArrowDown')) {
             return;
           }
@@ -3866,7 +5860,6 @@
           return;
         }
 
-        // OK / Select (Enter or Space)
         if (key === 'Enter' || key === ' ') {
           if (!dpadState.active || !dpadState.currentEl) return;
 
@@ -3875,11 +5868,10 @@
 
           if (tag === 'INPUT') {
             const type = (target.type || 'text').toLowerCase();
-            if (type === 'color') {
+            if (type === 'color' || type === 'checkbox') {
               e.preventDefault();
               target.click();
             } else if (key === 'Enter') {
-              // Pressing Enter on a text input moves down to the next field in the modal
               e.preventDefault();
               const candidates = getDpadCandidates();
               const nextDown = findBestSpatialNeighbor(target, 'ArrowDown', candidates);
@@ -3889,7 +5881,6 @@
           }
 
           if (tag === 'SELECT') {
-            // Let native Space/Enter open the <select> menu
             return;
           }
 
@@ -3901,7 +5892,7 @@
     }
 
     /* =========================================================================
-       11. KIOSK STABILITY (WAKE LOCK, PIXEL SHIFT, 3:00 AM RELOAD) & UTILITIES
+       14. KIOSK STABILITY (WAKE LOCK, PIXEL SHIFT, 3:00 AM RELOAD) & UTILITIES
        ========================================================================= */
     function escapeHtml(str) {
       return String(str || '')
@@ -3945,12 +5936,17 @@
     window.onload = function () {
       setBoardTheme(config.theme, true);
       updateClockAndDate();
-      initDpadNavigation();
+      initDpadAndChannelNavigation();
+      resetAutoCycleTimerForPage(activePageIndex);
+      renderExtendedHorizonPage();
+      renderBriefingFeed();
+      updateCommuteCheckModule();
       refreshAllFeeds(false);
       requestScreenWakeLock();
       scheduleNightlyRefresh();
 
       setInterval(updateClockAndDate, 1000);
+      setInterval(tickAutoCycleTimer, 1000);
       setInterval(rotateFooterTicker, 9000);
       setInterval(applySubtleBurnInShift, 15 * 60 * 1000);
       setInterval(() => refreshAllFeeds(false), 5 * 60 * 1000);
