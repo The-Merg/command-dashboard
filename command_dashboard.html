@@ -1,0 +1,3592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. BASE RESET & THEME #1: MODERN GLASS (DEFAULT DARK-MODE DASHBOARD)
+       ========================================================================= */
+    :root {
+      --panel-bg: rgba(15, 23, 42, 0.72);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --card-bg: rgba(30, 41, 59, 0.58);
+      --card-border: rgba(148, 163, 184, 0.12);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060913;
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 12%, #162238 0%, #0b1120 55%, #060913 100%);
+    }
+
+    body.theme-modern #ambient-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 45%),
+        radial-gradient(circle at 25% 85%, rgba(59, 130, 246, 0.08), transparent 50%);
+    }
+
+    #hud-scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(56, 243, 255, 0.04) 2px,
+        rgba(56, 243, 255, 0.04) 4px
+      );
+      transition: opacity 0.25s ease;
+    }
+
+    /* =========================================================================
+       2. TOP-RIGHT CORNER ICON PILL (CRISP INLINE SVGS INSIDE HEADER BORDER)
+       ========================================================================= */
+    #corner-controls {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 40;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .corner-icon-btn {
+      appearance: none;
+      text-decoration: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      opacity: 0.72;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .corner-icon-btn:hover {
+      opacity: 1;
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .corner-icon-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+
+    .corner-icon-btn.spinning svg {
+      animation: spinOnce 0.75s linear infinite;
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    body.theme-scifi #corner-controls {
+      border-radius: 4px;
+      background: rgba(2, 14, 18, 0.85);
+      border-color: rgba(56, 243, 255, 0.38);
+    }
+
+    body.theme-scifi .corner-icon-btn {
+      border-radius: 3px;
+      color: #38f3ff;
+    }
+
+    body.theme-scifi .corner-icon-btn:hover {
+      background: rgba(56, 243, 255, 0.18);
+      border-color: rgba(56, 243, 255, 0.55);
+      color: #ffffff;
+    }
+
+    body.theme-solari #corner-controls {
+      border-radius: 6px;
+      background: #111215;
+      border-color: #3a404e;
+    }
+
+    body.theme-solari .corner-icon-btn {
+      border-radius: 4px;
+      color: #fbbf24;
+    }
+
+    body.theme-solari .corner-icon-btn:hover {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       3. MAIN DASHBOARD STAGE & LAYOUT GRID (1920x1080)
+       ========================================================================= */
+    #dashboard-root {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+      padding: 18px 22px 16px 22px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      transition: transform 0.6s ease;
+    }
+
+    /* Header Bar: Clock, Date, Next-Up Countdown, Current Weather */
+    .dash-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px 116px 14px 22px;
+      border-radius: 18px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    .clock-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .clock-time-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      flex-shrink: 0;
+    }
+
+    .clock-time {
+      display: inline-block;
+      font-size: clamp(2.25rem, 3.2vw, 3.15rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .clock-ampm {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-left: 5px;
+      letter-spacing: 0.04em;
+    }
+
+    .date-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .date-main {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .date-sub {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .next-up-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      min-width: 0;
+      flex: 1;
+      max-width: 34vw;
+    }
+
+    .next-up-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .next-up-text {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-weather {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      flex-shrink: 0;
+      margin-right: 6px;
+    }
+
+    .wx-now-temp {
+      font-size: 2.5rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .wx-now-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .wx-now-cond {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .wx-now-loc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Main 3-Column Content Area */
+    .dash-main {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.95fr;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-radius: 18px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 16px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.75);
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Calendar Filter Legend Chips */
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .cal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cal-chip.muted {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+
+    .cal-chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Scrollable Lists Inside Panels */
+    .scroll-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 4px;
+    }
+
+    .scroll-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .scroll-list::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Day Group Headers */
+    .day-group-header {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #60a5fa;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .day-group-header:first-child {
+      margin-top: 0;
+    }
+
+    /* Event Row Cards (4px Color-Coded Left Border) */
+    .event-card {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-left: 4px solid var(--cal-color, #3b82f6);
+      transition: transform 0.15s ease;
+    }
+
+    .event-card.is-now {
+      background: rgba(37, 99, 235, 0.18);
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+
+    .event-card.is-all-day {
+      background: linear-gradient(90deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.72) 100%);
+      border-left-width: 6px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .all-day-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: var(--cal-color, #3b82f6);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .task-list-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--list-color, rgba(148, 163, 184, 0.35));
+      color: var(--list-color, #93c5fd);
+    }
+
+    .event-time-col {
+      min-width: 84px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .event-time-start {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .event-time-end {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+
+    .event-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .event-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .event-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .event-meta {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .event-cal-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    /* Aligned Wrapped Multi-Line Location Text */
+    .event-loc-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+      line-height: 1.32;
+    }
+
+    .event-loc-bullet {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .event-loc-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    /* Context-Aware Witty Slogan & Shift/Leave Quip Banners */
+    .slogan-card {
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.68) 0%, rgba(15, 23, 42, 0.76) 100%);
+      border: 1px dashed rgba(96, 165, 250, 0.34);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #cbd5e1;
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    .slogan-card.leave-mode {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(15, 23, 42, 0.8) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #a7f3d0;
+    }
+
+    .slogan-card.work-only-mode {
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px dashed rgba(148, 163, 184, 0.26);
+      padding: 9px 13px;
+      font-size: 0.81rem;
+      color: #94a3b8;
+    }
+
+    .slogan-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .slogan-text {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    body.theme-scifi .slogan-card {
+      border-radius: 3px;
+      background: rgba(3, 20, 26, 0.84);
+      border-color: rgba(56, 243, 255, 0.35);
+      color: #7dd3fc;
+    }
+
+    body.theme-scifi .slogan-card.leave-mode {
+      border-color: rgba(255, 176, 32, 0.55);
+      color: #ffb020;
+    }
+
+    body.theme-solari .slogan-card {
+      border-radius: 6px;
+      background: #1b1f27;
+      border-color: #3f4656;
+      color: #e2e8f0;
+    }
+
+    /* Right Column Stack: Tasks (Top) + Weather Forecast (Bottom) */
+    .right-col-stack {
+      display: grid;
+      grid-template-rows: 1.42fr 0.58fr;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* Task Items */
+    .task-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      cursor: pointer;
+      transition: opacity 0.18s ease, background-color 0.15s ease;
+    }
+
+    .task-row:hover {
+      background: rgba(30, 41, 59, 0.78);
+    }
+
+    .task-row.checked-local {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .task-checkbox {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border-radius: 5px;
+      border: 2px solid #60a5fa;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .task-row.checked-local .task-checkbox {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      line-height: 1.3;
+    }
+
+    .task-notes {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-due {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+
+    .task-due.overdue {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    /* Weather Forecast 5-Day Horizontal Cards */
+    .wx-forecast-list {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    .wx-day-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      padding: 12px 6px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      min-width: 0;
+    }
+
+    .wx-day-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .wx-day-icon {
+      font-size: 1.65rem;
+      line-height: 1;
+      margin: 4px 0;
+    }
+
+    .wx-day-desc {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #94a3b8;
+      line-height: 1.2;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wx-day-temps {
+      font-size: 0.84rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .wx-hi { color: #f8fafc; }
+    .wx-lo { color: #64748b; margin-left: 4px; }
+
+    /* Tasks / On-Call Tab Switcher & Niblet-Style On-Call Card */
+    .panel-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .panel-tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .panel-tab-btn:hover {
+      color: #f8fafc;
+    }
+
+    .panel-tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+    }
+
+    body.theme-scifi .panel-tabs {
+      background: rgba(2, 12, 16, 0.9);
+      border-color: rgba(56, 243, 255, 0.35);
+      border-radius: 3px;
+    }
+
+    body.theme-scifi .panel-tab-btn {
+      color: #5eead4;
+      border-radius: 2px;
+    }
+
+    body.theme-scifi .panel-tab-btn.active {
+      background: rgba(255, 176, 32, 0.22);
+      color: #ffb020;
+      box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.65);
+    }
+
+    body.theme-solari .panel-tabs {
+      background: #111215;
+      border-color: #3f4451;
+      border-radius: 5px;
+    }
+
+    body.theme-solari .panel-tab-btn.active {
+      background: #fbbf24;
+      color: #111215;
+      box-shadow: none;
+    }
+
+    .oncall-hero-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      padding: 15px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(15, 23, 42, 0.85) 100%);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      border-left: 6px solid var(--cal-color, #3b82f6);
+    }
+
+    .oncall-hero-card.upcoming {
+      background: rgba(30, 41, 59, 0.56);
+      border-color: rgba(148, 163, 184, 0.22);
+      padding: 11px 14px;
+      gap: 7px;
+    }
+
+    body.theme-scifi .oncall-hero-card {
+      background: linear-gradient(135deg, rgba(255, 176, 32, 0.14) 0%, rgba(3, 17, 22, 0.92) 100%);
+      border-color: rgba(255, 176, 32, 0.5);
+      border-radius: 4px;
+    }
+
+    body.theme-solari .oncall-hero-card {
+      background: linear-gradient(180deg, #232730 0%, #171a21 49%, #12141a 51%, #1c1f26 100%);
+      border-color: #fbbf24;
+      border-radius: 6px;
+    }
+
+    .oncall-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .oncall-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      color: #86efac;
+    }
+
+    .oncall-status-pill.standby {
+      background: rgba(51, 65, 85, 0.75);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+
+    .oncall-day-counter {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.theme-scifi .oncall-day-counter { color: #ffb020; }
+    body.theme-solari .oncall-day-counter { color: #fbbf24; }
+
+    .oncall-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .oncall-hero-card.upcoming .oncall-title {
+      font-size: 0.94rem;
+    }
+
+    .oncall-span-dates {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .oncall-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .oncall-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #38bdf8);
+      transition: width 0.4s ease;
+    }
+
+    body.theme-scifi .oncall-progress-fill {
+      background: linear-gradient(90deg, #06b6d4, #ffb020);
+    }
+
+    body.theme-solari .oncall-progress-fill {
+      background: #fbbf24;
+    }
+
+    /* Bottom Status Ticker Bar */
+    .dash-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 18px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .footer-ticker {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .footer-sync-status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       4. THEME #2: SCI-FI HUD (OBSIDIAN + CYAN VECTOR TELEMETRY)
+       ========================================================================= */
+    body.theme-scifi {
+      font-family: 'Share Tech Mono', 'JetBrains Mono', monospace;
+      background-color: #03080f;
+      color: #38f3ff;
+    }
+
+    body.theme-scifi #ambient-bg {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(56, 243, 255, 0.09), transparent 65%),
+        linear-gradient(180deg, #02050a 0%, #03080f 100%);
+    }
+
+    body.theme-scifi #hud-scanlines {
+      opacity: 1;
+    }
+
+    body.theme-scifi .dash-header,
+    body.theme-scifi .panel,
+    body.theme-scifi .dash-footer {
+      background: rgba(3, 12, 22, 0.88);
+      border: 1px solid rgba(56, 243, 255, 0.32);
+      border-radius: 4px;
+      box-shadow: 0 0 22px rgba(56, 243, 255, 0.08), inset 0 0 18px rgba(56, 243, 255, 0.05);
+      backdrop-filter: none;
+    }
+
+    body.theme-scifi .clock-time {
+      color: #38f3ff;
+      text-shadow: 0 0 14px rgba(56, 243, 255, 0.65);
+      letter-spacing: 0.04em;
+    }
+
+    body.theme-scifi .clock-ampm,
+    body.theme-scifi .day-group-header,
+    body.theme-scifi .panel-title {
+      color: #ffb020;
+      text-shadow: 0 0 10px rgba(255, 176, 32, 0.45);
+    }
+
+    body.theme-scifi .next-up-pill {
+      border-radius: 3px;
+      background: rgba(255, 176, 32, 0.08);
+      border-color: rgba(255, 176, 32, 0.45);
+    }
+
+    body.theme-scifi .next-up-dot {
+      background: #ffb020;
+      box-shadow: 0 0 10px #ffb020;
+      border-radius: 0;
+    }
+
+    body.theme-scifi .event-card,
+    body.theme-scifi .task-row,
+    body.theme-scifi .wx-day-row {
+      border-radius: 3px;
+      background: rgba(4, 20, 32, 0.82);
+      border-color: rgba(56, 243, 255, 0.24);
+    }
+
+    body.theme-scifi .event-title,
+    body.theme-scifi .task-title,
+    body.theme-scifi .wx-now-temp {
+      color: #e0faff;
+    }
+
+    body.theme-scifi .panel-badge,
+    body.theme-scifi .cal-chip {
+      border-radius: 3px;
+      background: rgba(6, 28, 42, 0.92);
+      border-color: rgba(56, 243, 255, 0.35);
+      color: #38f3ff;
+    }
+
+    body.theme-scifi .task-checkbox {
+      border-radius: 0;
+      border-color: #ffb020;
+    }
+
+    /* =========================================================================
+       5. THEME #3: MECHANICAL SPLIT-FLAP (SOLARI DEPARTURE BOARD)
+       ========================================================================= */
+    body.theme-solari {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #111215;
+      color: #fef3c7;
+    }
+
+    body.theme-solari #ambient-bg {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          #14161a 0px,
+          #14161a 3px,
+          #101114 3px,
+          #101114 6px
+        );
+    }
+
+    body.theme-solari .dash-header,
+    body.theme-solari .panel,
+    body.theme-solari .dash-footer {
+      background: #181a1f;
+      border: 2px solid #2c303a;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: none;
+    }
+
+    body.theme-solari .clock-time {
+      display: inline-block;
+      background: #0d0e11;
+      font-size: 2.35rem;
+      line-height: 1.05;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid #333844;
+      color: #fbbf24;
+      letter-spacing: 0.05em;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    body.theme-solari .date-main {
+      font-size: 1.05rem;
+      color: #fef3c7;
+    }
+
+    body.theme-solari .clock-time::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.88);
+    }
+
+    body.theme-solari .clock-ampm,
+    body.theme-solari .day-group-header,
+    body.theme-solari .panel-title {
+      color: #fbbf24;
+      letter-spacing: 0.08em;
+    }
+
+    body.theme-solari .event-card,
+    body.theme-solari .task-row,
+    body.theme-solari .wx-day-row {
+      position: relative;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #23262e 0%, #1b1e24 49%, #15171d 51%, #1e2128 100%);
+      border: 1px solid #343946;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    body.theme-solari .event-card::after,
+    body.theme-solari .task-row::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    body.theme-solari .event-title,
+    body.theme-solari .task-title {
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-size: 0.9rem;
+      color: #fef3c7;
+    }
+
+    body.theme-solari .panel-badge,
+    body.theme-solari .cal-chip {
+      border-radius: 4px;
+      background: #0d0e11;
+      border-color: #3f4554;
+      color: #fbbf24;
+    }
+
+    @keyframes solariFlipIn {
+      0% {
+        transform: perspective(600px) rotateX(-75deg);
+        opacity: 0.35;
+      }
+      60% {
+        transform: perspective(600px) rotateX(12deg);
+        opacity: 1;
+      }
+      100% {
+        transform: perspective(600px) rotateX(0deg);
+        opacity: 1;
+      }
+    }
+
+    body.theme-solari .flap-animate {
+      animation: solariFlipIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* =========================================================================
+       6. SETTINGS MODAL & TOAST MESSAGE BOX
+       ========================================================================= */
+    #settings-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(10px);
+    }
+
+    #settings-modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      padding: 22px 26px;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .modal-section {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .modal-section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #60a5fa;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .style-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .style-option-card {
+      appearance: none;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #0b1120;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .style-option-card:hover {
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .style-option-card.selected {
+      background: rgba(37, 99, 235, 0.24);
+      border-color: #3b82f6;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px #3b82f6;
+    }
+
+    .style-option-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .style-option-desc {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      line-height: 1.3;
+    }
+
+    .cal-config-row {
+      display: grid;
+      grid-template-columns: 155px 44px 1fr auto 34px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .diag-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #94a3b8;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diag-pill.ok {
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      background: rgba(20, 83, 45, 0.35);
+    }
+
+    .diag-pill.err {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.35);
+    }
+
+    .modal-input {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .modal-color {
+      width: 44px;
+      height: 34px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #0b1120;
+      cursor: pointer;
+    }
+
+    .modal-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .modal-btn:hover { background: #334155; }
+    .modal-btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .modal-btn.primary:hover { background: #1d4ed8; }
+    .modal-btn.danger { background: rgba(220, 38, 38, 0.2); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+    .modal-btn.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+
+    #toast-box {
+      position: fixed;
+      bottom: 54px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 120;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      color: #f8fafc;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    #toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      padding: 18px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.86rem;
+      border: 1px dashed rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1100px) {
+      html, body { overflow: auto; }
+      #dashboard-root { height: auto; min-height: 100vh; }
+      .dash-main { grid-template-columns: 1fr; }
+      .right-col-stack { grid-template-rows: auto auto; }
+      .dash-header { flex-wrap: wrap; }
+      .wx-forecast-list { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body class="theme-modern">
+  <!-- Ambient Background & Optional CRT Scanline Layer -->
+  <div id="ambient-bg"></div>
+  <div id="hud-scanlines"></div>
+
+  <!-- Main 1920x1080 Kiosk Command Dashboard -->
+  <main id="dashboard-root">
+    <!-- Top Header: Clock, Date, Next-Up Event Countdown, Current Weather -->
+    <header class="dash-header">
+      <!-- Top-Right Corner Icon Pill (Home, Refresh, Settings) -->
+      <div id="corner-controls">
+        <a href="https://the-merg.github.io/project-menu/" class="corner-icon-btn" id="btn-home" title="Home — Project Menu" aria-label="Home — Project Menu">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z" />
+          </svg>
+        </a>
+        <button type="button" class="corner-icon-btn" id="btn-refresh" title="Refresh Feeds" aria-label="Refresh Feeds" onclick="refreshAllFeeds(true)">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+        <button type="button" class="corner-icon-btn" id="btn-settings" title="Configure Dashboard" aria-label="Configure Dashboard" onclick="openSettingsModal()">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="clock-block">
+        <div class="clock-time-wrap">
+          <span class="clock-time" id="clock-time">12:00</span><span class="clock-ampm" id="clock-ampm">AM</span>
+        </div>
+        <div class="date-stack">
+          <div class="date-main" id="date-display">Loading Date...</div>
+          <div class="date-sub">
+            <span id="date-week">Week --</span>
+            <span>•</span>
+            <span id="date-julian">Julian ---</span>
+            <span>•</span>
+            <span id="day-progress-label">Day 0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="next-up-pill" id="next-up-pill">
+        <span class="next-up-dot" id="next-event-dot"></span>
+        <span class="next-up-text" id="next-event-text">Scanning merged calendars...</span>
+      </div>
+
+      <div class="header-weather" id="header-weather">
+        <div style="font-size: 2.35rem; line-height: 1;" id="wx-now-icon">⛅</div>
+        <div class="wx-now-temp" id="wx-now-temp">--°</div>
+        <div class="wx-now-meta">
+          <div class="wx-now-cond" id="wx-now-cond">Loading Weather</div>
+          <div class="wx-now-loc" id="wx-now-loc">Buckhall / Manassas, VA</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Content Stage -->
+    <section class="dash-main">
+      <!-- Column 1: Today & Tomorrow Focus Agenda -->
+      <article class="panel" id="focus-panel">
+        <div class="panel-header">
+          <div class="panel-title">📅 TODAY &amp; TOMORROW</div>
+          <span class="panel-badge" id="focus-count-badge">0 Events</span>
+        </div>
+        <div class="cal-legend" id="calendar-legend"></div>
+        <div class="scroll-list" id="today-agenda-list">
+          <div class="empty-state">Synchronizing calendar feeds...</div>
+        </div>
+      </article>
+
+      <!-- Column 2: Upcoming Schedule (Starts After Tomorrow: Day +2 through Day +14) -->
+      <article class="panel" id="upcoming-panel">
+        <div class="panel-header">
+          <div class="panel-title">🗓 UPCOMING SCHEDULE</div>
+          <span class="panel-badge" id="upcoming-count-badge">After Tomorrow</span>
+        </div>
+        <div class="scroll-list" id="upcoming-agenda-list">
+          <div class="empty-state">Loading upcoming multi-calendar schedule...</div>
+        </div>
+      </article>
+
+      <!-- Column 3: Tasks / On-Call Tabbed Module (Top) + 5-Day Weather Outlook (Bottom) -->
+      <div class="right-col-stack">
+        <!-- Tasks / On-Call Tabbed Module -->
+        <article class="panel tasks-panel">
+          <div class="panel-header">
+            <div class="panel-title" id="tasks-panel-title">☑ Tasks</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="panel-badge" id="tasks-count-badge">0 Open</span>
+              <div class="panel-tabs" role="tablist" aria-label="Tasks and On-Call View">
+                <button type="button" id="tab-btn-tasks" class="panel-tab-btn active" role="tab" aria-selected="true" onclick="setRightTopTab('tasks')">TASKS</button>
+                <button type="button" id="tab-btn-oncall" class="panel-tab-btn" role="tab" aria-selected="false" onclick="setRightTopTab('oncall')">ON-CALL</button>
+              </div>
+            </div>
+          </div>
+          <div class="cal-legend" id="tasks-filter-bar"></div>
+          <div class="scroll-list" id="tasks-list">
+            <div class="empty-state">Fetching Google Tasks...</div>
+          </div>
+        </article>
+
+        <!-- 5-Day Weather Outlook Module -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">☁ 5-DAY OUTLOOK</div>
+            <span class="panel-badge" id="wx-hi-lo-badge">H: --° / L: --°</span>
+          </div>
+          <div class="wx-forecast-list" id="wx-forecast-list">
+            <div class="empty-state" style="grid-column: 1 / -1;">Fetching 5-day forecast...</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bottom Status & Briefing Ticker -->
+    <footer class="dash-footer">
+      <div class="footer-ticker" id="footer-ticker">Initializing Command Dashboard...</div>
+      <div class="footer-sync-status">
+        <span id="sync-cal-status">CAL: --</span>
+        <span>|</span>
+        <span id="sync-task-status">TASKS: --</span>
+        <span>|</span>
+        <span id="sync-time-status">SYNC: --:--</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Settings & Configuration Modal -->
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" style="font-size: 1.15rem; font-weight: 800;">⚙ Command Dashboard Configuration</h2>
+        <button type="button" class="modal-btn" onclick="closeSettingsModal()">✕ Close</button>
+      </div>
+
+      <!-- Board Style Selector Inside Settings -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>🎨 Board Style &amp; Layout Theme</span>
+        </div>
+        <div class="style-selector-grid">
+          <button type="button" class="style-option-card" id="style-opt-modern" onclick="selectBoardThemeFromModal('modern')">
+            <div class="style-option-name">Modern Glass</div>
+            <div class="style-option-desc">Frosted midnight-navy panels, ambient glow &amp; crisp high-contrast typography.</div>
+          </button>
+          <button type="button" class="style-option-card" id="style-opt-scifi" onclick="selectBoardThemeFromModal('scifi')">
+            <div class="style-option-name">Sci-Fi HUD</div>
+            <div class="style-option-desc">Obsidian command console with cyan vector borders, CRT scanlines &amp; amber accents.</div>
+          </button>
+          <button type="button" class="style-option-card" id="style-opt-solari" onclick="selectBoardThemeFromModal('solari')">
+            <div class="style-option-name">Split-Flap Solari</div>
+            <div class="style-option-desc">Matte charcoal departure board tiles with split-flap amber clock &amp; card animations.</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Color-Coded Calendars Section -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>📅 Color-Coded Google Calendars (.ics Secret URLs)</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="modal-btn" onclick="copyAppsScriptRelaySnippet()" title="Copy Google Apps Script .ics relay code">📋 Copy .ics Relay Script</button>
+            <button type="button" class="modal-btn" onclick="addCalendarConfigRow()">+ Add Calendar</button>
+          </div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Google Apps Script .ics Relay URL</label>
+          <input type="text" class="modal-input" id="cfg-ics-relay-url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div id="calendar-config-rows"></div>
+      </div>
+
+      <!-- Google Tasks Apps Script Section -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>☑ Google Tasks Connector (Apps Script / OAuth Client ID)</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 220px; gap: 10px; margin-bottom: 8px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Apps Script Web App URL (/exec)</label>
+            <input type="text" class="modal-input" id="cfg-tasks-url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Task List Names (or * for ALL)</label>
+            <input type="text" class="modal-input" id="cfg-tasks-list" placeholder="Police" />
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google OAuth Client ID (if not using Apps Script relay)</label>
+          <input type="text" class="modal-input" id="cfg-tasks-client-id" placeholder="Optional: 1234567890-abc.apps.googleusercontent.com" />
+        </div>
+      </div>
+
+      <!-- Location & Clock Preferences -->
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>🌤 Clock &amp; Weather Location</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr; gap: 10px;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Location Label</label>
+            <input type="text" class="modal-input" id="cfg-location-label" placeholder="Buckhall / Manassas, VA" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Clock Format</label>
+            <select class="modal-input" id="cfg-clock-24h">
+              <option value="false">12-Hour (AM/PM)</option>
+              <option value="true">24-Hour Military</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Latitude</label>
+            <input type="number" step="0.01" class="modal-input" id="cfg-lat" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Longitude</label>
+            <input type="number" step="0.01" class="modal-input" id="cfg-lon" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:14px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="modal-btn warn" onclick="exportCleanGitHubHtml()" title="Clears all private URLs from storage and downloads a clean GitHub-safe command-dashboard.html">🧹 Clear Secrets for GitHub</button>
+          <button type="button" class="modal-btn" onclick="refreshAllFeeds(true)">↻ Refresh Data Now</button>
+          <button type="button" class="modal-btn danger" onclick="resetToDefaults()">↺ Restore Defaults</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="modal-btn" onclick="closeSettingsModal()">Cancel</button>
+          <button type="button" class="modal-btn primary" onclick="saveSettingsFromModal()">💾 Save &amp; Refresh</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Blocking Toast Notification -->
+  <div id="toast-box"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONFIGURATION, BUILT-IN DEFAULTS & STORAGE MANAGEMENT
+       ========================================================================= */
+    const STORAGE_KEY = 'cmd_dash_config_v1';
+
+    const BUILTIN_DEFAULTS = {
+      theme: 'modern',
+      clock24h: false,
+      lat: 38.79,
+      lon: -77.52,
+      locationLabel: 'Buckhall / Manassas, VA',
+      icsRelayUrl: 'https://script.google.com/macros/s/AKfycbyyQzl6HftGmR0_1svfs0_8xoJq8x2SxoIbayhZBwj0d7WlF64rryNTJ50KXY1d-GJI/exec',
+      tasksUrl: 'https://script.google.com/macros/s/AKfycbzwa_-drkZhLHsbifyDMlDcGCMt8As4jeN8yMGjeOZ6W5xOhWL1FAD4DaxVaxkp0zUhjQ/exec',
+      tasksList: 'Police',
+      tasksClientId: '',
+      calendars: [
+        {
+          id: 'cal_work',
+          name: 'Work',
+          color: '#3b82f6',
+          enabled: true,
+          url: 'https://calendar.google.com/calendar/ical/8b3fa584e76dec60937c18a92ee42c64e99eeaec0e3bcdee7b707fc81b6cdec5%40group.calendar.google.com/private-276aff06a5cbb0647d57d4326d3ad1a3/basic.ics'
+        },
+        {
+          id: 'cal_court',
+          name: 'Court',
+          color: '#ef4444',
+          enabled: true,
+          url: 'https://calendar.google.com/calendar/ical/ac7977fef0b285e4b1905fa931b7dfb4f78ea3e34d06bb9ddf27706b2f5d3077%40group.calendar.google.com/private-aeaca742502f9f37834f4779cdafe896/basic.ics'
+        },
+        {
+          id: 'cal_maorca',
+          name: 'MAORCA',
+          color: '#10b981',
+          enabled: true,
+          url: 'https://calendar.google.com/calendar/ical/c_60a803f78b36d7c1e3410ef2f028496a938b1e2372cb1e9a4bc6a16ed6b3a7c5%40group.calendar.google.com/private-8cb67d70a607a6065445f6f97926f131/basic.ics'
+        },
+        {
+          id: 'cal_orca',
+          name: 'ORCA',
+          color: '#a855f7',
+          enabled: true,
+          url: 'https://calendar.google.com/calendar/ical/c_8c28d76ef015de655f6542cb966c8fa1fb36988d3a8a0ec2fb344332a1bb2238%40group.calendar.google.com/private-98061a240e523a9b3d6f1860e8496e43/basic.ics'
+        },
+        {
+          id: 'cal_supplemental',
+          name: 'Supplemental',
+          color: '#f59e0b',
+          enabled: true,
+          url: 'https://calendar.google.com/calendar/ical/lr6obhjrv1151ole89g856ls0o%40group.calendar.google.com/private-37339437e0a639f669733076573ad8d8/basic.ics'
+        }
+      ]
+    };
+
+    const LIST_BADGE_PALETTE = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#fb923c'];
+
+    /* =========================================================================
+       2. ROTATING WITTY SLOGANS (EMPTY DAYS, WORK-ONLY SHIFTS & LEAVE DAYS)
+       ========================================================================= */
+    const SLOGAN_POOLS = {
+      todayEmpty: [
+        "Wide open today — zero meetings, zero obligations, 100% yours.",
+        "Nothing on the radar for today. Enjoy the calm before the next dispatch.",
+        "Clean slate today. Coffee is optional, relaxation is mandatory.",
+        "Today's schedule is completely blank — a rare sighting in the wild.",
+        "No appointments left today. DEFCON 5 peacetime status achieved.",
+        "Zero events on the books for today. Recharge the batteries.",
+        "Your calendar called — it took the rest of today off.",
+        "Unscheduled territory ahead for today. Proceed at your own pace.",
+        "No briefings, no court, no clock-watching for the rest of today.",
+        "Today is wide open. Even WOPR agrees the best move is to relax.",
+        "Clear skies on today's agenda — not a single time block in sight.",
+        "Freedom! Nothing scheduled for the remainder of today.",
+        "Today's agenda: whatever you want it to be.",
+        "All quiet on the calendar front today.",
+        "Zero meetings today. Your inbox might still talk, though.",
+        "Nothing pinned to today's board — enjoy the unscripted hours.",
+        "Today is officially a free-roam day.",
+        "No bells, no alarms, no appointments left today.",
+        "A completely open runway for the rest of today.",
+        "Today's itinerary is gloriously empty.",
+        "No calendar collisions today — smooth sailing all day long.",
+        "Rest day energy: nothing scheduled for today.",
+        "You have zero scheduled commitments left today.",
+        "Today's schedule has been cleared for takeoff — or a nap.",
+        "Nothing on deck for today. Keep it easy.",
+        "Blank canvas today. Paint it however you like."
+      ],
+      tomorrowEmpty: [
+        "Tomorrow is wide open — sleep in without an early calendar alarm.",
+        "Nothing on the books for tomorrow yet. Enjoy the breathing room.",
+        "Tomorrow's forecast: 100% chance of zero meetings.",
+        "Clean slate waiting for you tomorrow.",
+        "No appointments scheduled for tomorrow — enjoy the quiet.",
+        "Tomorrow is completely unscheduled so far. Guard it fiercely.",
+        "Zero events on deck for tomorrow. Smooth sailing ahead.",
+        "Tomorrow's calendar is looking refreshingly empty.",
+        "No court, no briefings, no appointments on tomorrow's board.",
+        "Tomorrow is an open sandbox — no time blocks anywhere.",
+        "Nothing planned for tomorrow yet. Keep your options open.",
+        "Tomorrow's agenda is currently a blank page.",
+        "All clear for tomorrow — no early rushes on the schedule.",
+        "Tomorrow has zero events logged. Enjoy the peace and quiet.",
+        "Free day ahead tomorrow — no calendar invites in sight.",
+        "Tomorrow is looking wide open from morning till night.",
+        "No scheduled obligations tomorrow. Take a deep breath.",
+        "Tomorrow's itinerary: wide open spaces.",
+        "Zero calendar entries for tomorrow — a rare luxury.",
+        "Nothing queued up for tomorrow yet.",
+        "Tomorrow is completely clear of appointments.",
+        "No meetings on tomorrow's horizon.",
+        "Tomorrow's schedule is lighter than air.",
+        "You've got a completely open day lined up for tomorrow.",
+        "Tomorrow is an unscheduled oasis.",
+        "Nothing on the docket for tomorrow."
+      ],
+      upcomingEmpty: [
+        "Two full weeks of wide-open horizon — not a single event after tomorrow.",
+        "Clear radar for the next 14 days. Enjoy the uninterrupted runway.",
+        "Zero upcoming events logged after tomorrow. Peaceful times ahead.",
+        "The next two weeks are a blank canvas — no appointments on the board.",
+        "All quiet across all calendars for the next 14 days.",
+        "Nothing on the 14-day horizon after tomorrow. Smooth sailing!",
+        "Your upcoming two-week schedule is completely clear.",
+        "No court dates, briefings, or events queued up for the next 14 days.",
+        "Extended peacetime: zero events scheduled after tomorrow.",
+        "The upcoming 14-day docket is spotless.",
+        "Nothing lurking in the next two weeks — enjoy the calm.",
+        "A completely open two-week stretch ahead after tomorrow.",
+        "Zero future collisions detected across your calendars.",
+        "No upcoming events on deck for the next fortnight.",
+        "The next 14 days are wide open and waiting.",
+        "Calendar radar is completely clear beyond tomorrow.",
+        "Not a single appointment scheduled in the upcoming 14-day window.",
+        "Two weeks of open schedule ahead — enjoy the breather.",
+        "Nothing queued on the multi-calendar horizon after tomorrow.",
+        "Clear skies for the next two weeks — zero upcoming entries.",
+        "Your 14-day outlook is completely meeting-free.",
+        "No future events on the board past tomorrow.",
+        "Uncharted free time for the next two weeks.",
+        "The next 14 days are completely clear of scheduled events.",
+        "Zero upcoming commitments in the two-week window.",
+        "Smooth, empty highway for the next 14 days."
+      ],
+      workOnlyNoMeetings: [
+        "No meetings on the books — just regular shift.",
+        "Just your regular shift — zero extra meetings or court on the board.",
+        "Straight shift day: no briefings, no calls, no calendar clutter.",
+        "Clock in, handle business, clock out — zero meetings scheduled.",
+        "No meetings on the docket, just regular duty.",
+        "Pure shift day — your calendar is free of extra appointments.",
+        "Just standard shift hours; no meetings to interrupt the flow.",
+        "Zero side-quests or meetings — just a straight shift.",
+        "No court or extra briefings, just your regular shift.",
+        "Clean shift ahead — not a single meeting on the books.",
+        "Just regular work on the board; zero meetings cluttering the day.",
+        "No conference rooms or virtual links — just the shift.",
+        "Straightforward shift day with zero extra calendar events.",
+        "Meetings: 0. Regular shift: 1. Keep it simple.",
+        "Nothing extra scheduled — just your standard shift.",
+        "Zero meetings interrupting your shift.",
+        "Just work on the schedule — no extra briefings or appointments.",
+        "A quiet calendar day: just your shift and nothing else.",
+        "No extra events on deck — just show up and run the shift.",
+        "Meeting-free shift day ahead.",
+        "Just the regular shift on the board — no surprise appointments.",
+        "Zero meetings; focus solely on the shift.",
+        "Plain and simple: just your work shift on the schedule.",
+        "No briefings or meetings — just a clean shift.",
+        "Only your regular shift is on the radar.",
+        "Straight shift, zero meetings. Can't beat that."
+      ],
+      leaveOffWork: [
+        "No work today — Leave is active. Kick back and enjoy the day off!",
+        "Off the clock! Full-day Leave active — zero work required.",
+        "Leave day in effect: no work, no shift, no stress.",
+        "Officially on Leave — step away from the desk and enjoy your time off.",
+        "No work on the docket — Leave status confirmed.",
+        "Enjoy the day off! Full-day Leave is active.",
+        "Out of office and off duty — Leave is in full effect.",
+        "Zero work today — your Leave day is officially underway.",
+        "Leave active: the only assignment today is relaxing.",
+        "No shift today — enjoy every hour of your Leave.",
+        "Full-day Leave on the board — work can wait until you're back.",
+        "Off duty on Leave! Recharge and enjoy the break.",
+        "Leave mode engaged — no work obligations today.",
+        "No work today — you're officially on Leave.",
+        "Full Leave day: leave the work radios and emails behind.",
+        "Enjoy your Leave day — zero work scheduled.",
+        "Leave active today. Take it slow and enjoy the time off.",
+        "Off the schedule for work — Leave is active all day.",
+        "No shift, no work — Leave day in progress.",
+        "On Leave today! Make the most of your well-earned break.",
+        "Full-day Leave confirmed — zero work on deck.",
+        "Leave is active — enjoy a well-deserved break from work.",
+        "Out on Leave: relax, recharge, and enjoy.",
+        "No work today — Leave is on the board.",
+        "Off duty on Leave — enjoy your freedom!",
+        "Leave active: today belongs entirely to you."
+      ]
+    };
+
+    let config = loadConfig();
+    let mergedEvents = [];
+    let onCallSpans = [];
+    let rightTopTab = 'tasks';
+    let openTasks = [];
+    let locallyCheckedTaskIds = new Set();
+    let activeTaskListFilter = 'ALL';
+    let calendarDiagnostics = {};
+    let weatherData = null;
+    let tickerIndex = 0;
+    let lastFlapSignature = '';
+
+    const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 97);
+
+    function pickContextSlogan(poolName, daySalt = 0) {
+      const pool = SLOGAN_POOLS[poolName] || SLOGAN_POOLS.todayEmpty;
+      const now = new Date();
+      const hourBucket = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate() * 24 + now.getHours();
+      const idx = Math.abs(hourBucket + SESSION_SLOGAN_OFFSET + daySalt * 13) % pool.length;
+      return pool[idx];
+    }
+
+    function shouldShowWorkOnlyQuip(daySalt = 0) {
+      const now = new Date();
+      const hourBucket = now.getFullYear() * 1000 + now.getDate() * 24 + now.getHours();
+      const roll = Math.abs((hourBucket * 7 + SESSION_SLOGAN_OFFSET + daySalt * 19) % 100);
+      return roll < 65;
+    }
+
+    function isFullDayLeaveEvent(ev) {
+      if (!ev || !ev.allDay) return false;
+      const t = String(ev.title || '').trim();
+      if (!/^leave\b/i.test(t)) return false;
+      const withoutDayTag = t.replace(/\(Day\s+\d+\/\d+\)/gi, '').trim();
+      const hasHoursInParens = /\([^)]*\d+(?:\.\d+)?\s*(?:h|hr|hrs|hour|hours)?[^)]*\)/i.test(withoutDayTag);
+      return !hasHoursInParens;
+    }
+
+    function isWorkShiftEvent(ev) {
+      return /^work\s*-\s*/i.test(String(ev && ev.title ? ev.title : '').trim());
+    }
+
+    function isOnCallTitle(title) {
+      return /\bon[\s-]?call\b/i.test(String(title || ''));
+    }
+
+    function loadConfig() {
+      let saved = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) ||
+                    localStorage.getItem('dakboard_command_config_v3') ||
+                    localStorage.getItem('dakboard_command_config_v2') ||
+                    localStorage.getItem('dakboard_command_config_v1');
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Config load fallback:', e);
+      }
+
+      const merged = {
+        ...BUILTIN_DEFAULTS,
+        ...saved,
+        calendars: Array.isArray(saved.calendars) && saved.calendars.length > 0
+          ? saved.calendars.map(c => ({ ...c }))
+          : BUILTIN_DEFAULTS.calendars.map(c => ({ ...c }))
+      };
+
+      // Normalize legacy theme name 'hud' -> 'scifi'
+      if (merged.theme === 'hud') {
+        merged.theme = 'scifi';
+      }
+
+      const OLD_RELAY_IDS = [
+        'AKfycbz6NyQYS7BpMwKNzz7v26sBHgG99fXIbNJYKcLuAzyFepuFZP0MAh7eA30vzv2jQXii'
+      ];
+      if (merged.icsRelayUrl && OLD_RELAY_IDS.some(id => merged.icsRelayUrl.includes(id))) {
+        merged.icsRelayUrl = BUILTIN_DEFAULTS.icsRelayUrl;
+      }
+
+      const nameMigrations = {
+        'Police': 'Work',
+        'Police - Court': 'Court',
+        'Police - MAORCA': 'MAORCA',
+        'Police - ORCA': 'ORCA',
+        'Police - Supplemental': 'Supplemental'
+      };
+      const OLD_SUPP_URL = '062d99f23a6b94ee5d9666e3d9ebbdf157c62503df2262ca40e36b1dc238467f';
+      const NEW_SUPP_URL = 'https://calendar.google.com/calendar/ical/lr6obhjrv1151ole89g856ls0o%40group.calendar.google.com/private-37339437e0a639f669733076573ad8d8/basic.ics';
+
+      merged.calendars.forEach(cal => {
+        if (nameMigrations[cal.name]) {
+          cal.name = nameMigrations[cal.name];
+        }
+        if (cal.name === 'Supplemental' && cal.url && cal.url.includes(OLD_SUPP_URL)) {
+          cal.url = NEW_SUPP_URL;
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const qTheme = (params.get('theme') || '').toLowerCase();
+      if (qTheme === 'hud') {
+        merged.theme = 'scifi';
+      } else if (['modern', 'scifi', 'solari'].includes(qTheme)) {
+        merged.theme = qTheme;
+      }
+      return merged;
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {
+        console.warn('Unable to save config:', e);
+      }
+    }
+
+    function showToast(msg, durationMs = 3200) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(box._hideTimer);
+      box._hideTimer = setTimeout(() => box.classList.remove('show'), durationMs);
+    }
+
+    /* =========================================================================
+       3. THEME SWITCHER (MODERN GLASS / SCI-FI HUD / SPLIT-FLAP SOLARI)
+       ========================================================================= */
+    function setBoardTheme(themeName, silent = false) {
+      const normalized = themeName === 'hud' ? 'scifi' : themeName;
+      const valid = ['modern', 'scifi', 'solari'].includes(normalized) ? normalized : 'modern';
+      config.theme = valid;
+      saveConfig();
+
+      document.body.classList.remove('theme-modern', 'theme-scifi', 'theme-solari');
+      document.body.classList.add(`theme-${valid}`);
+
+      ['modern', 'scifi', 'solari'].forEach(t => {
+        const card = document.getElementById(`style-opt-${t}`);
+        if (card) card.classList.toggle('selected', t === valid);
+      });
+
+      if (valid === 'solari') {
+        triggerSolariBoardFlip();
+      }
+
+      if (!silent) {
+        const labels = {
+          modern: 'Modern Glass',
+          scifi: 'Sci-Fi HUD',
+          solari: 'Split-Flap Solari'
+        };
+        showToast(`Theme switched to ${labels[valid]}`);
+      }
+    }
+
+    function selectBoardThemeFromModal(themeName) {
+      setBoardTheme(themeName, false);
+    }
+
+    function triggerSolariBoardFlip() {
+      if (config.theme !== 'solari') return;
+      const cards = document.querySelectorAll('.event-card, .task-row, .wx-day-row, .slogan-card, .oncall-hero-card');
+      cards.forEach((el, idx) => {
+        el.classList.remove('flap-animate');
+        void el.offsetWidth;
+        el.style.animationDelay = `${Math.min(idx * 25, 450)}ms`;
+        el.classList.add('flap-animate');
+      });
+    }
+
+    /* =========================================================================
+       4. LIVE CLOCK, DATE & NEXT-EVENT COUNTDOWN
+       ========================================================================= */
+    function updateClockAndDate() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+
+      const digitsEl = document.getElementById('clock-time');
+      const ampmEl = document.getElementById('clock-ampm');
+
+      if (config.clock24h) {
+        digitsEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}:${seconds}`;
+        ampmEl.textContent = '24H';
+      } else {
+        const suffix = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        digitsEl.textContent = `${hours}:${minutes}`;
+        ampmEl.textContent = suffix;
+      }
+
+      const dateOpts = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+      document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', dateOpts);
+
+      const startOfYear = new Date(now.getFullYear(), 0, 1);
+      const dayOfYear = Math.floor((now - startOfYear) / 86400000) + 1;
+      const weekNum = Math.ceil((dayOfYear + startOfYear.getDay()) / 7);
+      const julianDayStr = String(dayOfYear).padStart(3, '0');
+      const dayPct = Math.round(((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400) * 100);
+
+      document.getElementById('date-week').textContent = `Week ${weekNum}`;
+      document.getElementById('date-julian').textContent = `Julian ${julianDayStr}`;
+      document.getElementById('day-progress-label').textContent = `Day ${dayPct}%`;
+
+      updateNextEventCountdown();
+    }
+
+    function updateNextEventCountdown() {
+      const now = new Date();
+      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      const pillDot = document.getElementById('next-event-dot');
+      const pillText = document.getElementById('next-event-text');
+
+      // Live countdown strictly to the next non-All-Day, non-On-Call event today
+      const todayTimedEvents = mergedEvents.filter(
+        ev => !ev.allDay && !isOnCallTitle(ev.title) && isCalendarEnabled(ev.calId) && ev.end > now && ev.start <= todayEnd
+      );
+      const activeOrNext = todayTimedEvents[0];
+
+      if (!activeOrNext) {
+        pillDot.style.background = '#38bdf8';
+        pillDot.style.boxShadow = '0 0 10px #38bdf8';
+        pillText.textContent = 'ALL CLEAR FOR TODAY';
+        return;
+      }
+
+      pillDot.style.background = activeOrNext.calColor;
+      pillDot.style.boxShadow = `0 0 10px ${activeOrNext.calColor}`;
+
+      if (activeOrNext.start <= now && activeOrNext.end > now) {
+        const minsLeft = Math.max(1, Math.round((activeOrNext.end - now) / 60000));
+        pillText.textContent = `NOW (${activeOrNext.calName}): ${activeOrNext.title} • ${minsLeft}m left`;
+      } else {
+        const diffMs = activeOrNext.start - now;
+        const diffMins = Math.max(1, Math.round(diffMs / 60000));
+        let rel = '';
+        if (diffMins < 60) {
+          rel = `IN ${diffMins}M`;
+        } else {
+          const h = Math.floor(diffMins / 60);
+          const m = diffMins % 60;
+          rel = m > 0 ? `IN ${h}H ${m}M` : `IN ${h}H`;
+        }
+        pillText.textContent = `NEXT ${rel}: ${activeOrNext.title} (${activeOrNext.calName})`;
+      }
+    }
+
+    /* =========================================================================
+       5. MULTI-CALENDAR .ICS PARSER, RECURRING EXPANDER & ALL-DAY ENGINE
+       ========================================================================= */
+    function isCalendarEnabled(calId) {
+      const found = (config.calendars || []).find(c => c.id === calId);
+      return found ? found.enabled !== false : true;
+    }
+
+    async function fetchWithCorsFallback(targetUrl) {
+      const encoded = encodeURIComponent(targetUrl);
+      const strategies = [];
+
+      const dedicatedRelay = (config.icsRelayUrl || '').trim();
+      if (dedicatedRelay) {
+        const sep = dedicatedRelay.includes('?') ? '&' : '?';
+        strategies.push({
+          name: 'Dedicated Apps Script Relay (?url=)',
+          url: `${dedicatedRelay}${sep}url=${encoded}`
+        });
+        strategies.push({
+          name: 'Dedicated Apps Script Relay (?ics=)',
+          url: `${dedicatedRelay}${sep}ics=${encoded}`
+        });
+      }
+
+      strategies.push(
+        {
+          name: 'AllOrigins Raw',
+          url: `https://api.allorigins.win/raw?url=${encoded}`
+        },
+        {
+          name: 'AllOrigins JSON',
+          url: `https://api.allorigins.win/get?url=${encoded}`,
+          unwrapJson: true
+        },
+        {
+          name: 'CorsProxy.io',
+          url: `https://corsproxy.io/?url=${encoded}`
+        },
+        {
+          name: 'CodeTabs Proxy',
+          url: `https://api.codetabs.com/v1/proxy?quest=${encoded}`
+        }
+      );
+
+      let lastErr = 'No proxy responded with VCALENDAR';
+
+      for (const strat of strategies) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 14000);
+          const res = await fetch(strat.url, {
+            signal: controller.signal,
+            redirect: 'follow'
+          });
+          clearTimeout(timer);
+
+          if (!res.ok) {
+            lastErr = `${strat.name}: HTTP ${res.status}`;
+            continue;
+          }
+
+          let text = '';
+          if (strat.unwrapJson) {
+            const data = await res.json();
+            text = data && data.contents ? String(data.contents) : '';
+          } else {
+            text = await res.text();
+          }
+
+          const trimmed = text.trim();
+          if (trimmed.includes('BEGIN:VCALENDAR')) {
+            return trimmed;
+          }
+
+          if (/accounts\.google\.com|ServiceLogin|Sign in/i.test(trimmed)) {
+            lastErr = `${strat.name}: Redirected to Google Sign-In`;
+          } else if (/Exception:|TypeError:|ReferenceError:|Script function not found/i.test(trimmed)) {
+            lastErr = `${strat.name}: Apps Script error (${trimmed.slice(0, 70)})`;
+          } else {
+            lastErr = `${strat.name}: Response was not .ics data`;
+          }
+        } catch (err) {
+          lastErr = `${strat.name}: ${err && err.message ? err.message : 'Network/CORS blocked'}`;
+        }
+      }
+
+      throw new Error(lastErr);
+    }
+
+    function unfoldIcsLines(rawText) {
+      return rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n[ \t]/g, '');
+    }
+
+    function unescapeIcsText(str) {
+      if (!str) return '';
+      return str
+        .replace(/\\n/gi, ' ')
+        .replace(/\\,/g, ',')
+        .replace(/\\;/g, ';')
+        .replace(/\\\\/g, '\\')
+        .trim();
+    }
+
+    /**
+     * Converts a wall-clock date/time inside a named IANA/Windows TZID into local Date.
+     */
+    function buildZonedDate(year, month, day, hour, min, sec, tzidRaw) {
+      const cleanTz = String(tzidRaw || '').replace(/^["']|["']$/g, '').trim();
+      const tzAliasMap = {
+        'Eastern Standard Time': 'America/New_York',
+        'Central Standard Time': 'America/Chicago',
+        'Mountain Standard Time': 'America/Denver',
+        'Pacific Standard Time': 'America/Los_Angeles',
+        'US/Eastern': 'America/New_York',
+        'US/Central': 'America/Chicago',
+        'US/Mountain': 'America/Denver',
+        'US/Pacific': 'America/Los_Angeles'
+      };
+      const ianaTz = tzAliasMap[cleanTz] || cleanTz;
+
+      if (!ianaTz) {
+        return new Date(year, month, day, hour, min, sec);
+      }
+
+      try {
+        const utcGuess = new Date(Date.UTC(year, month, day, hour, min, sec));
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: ianaTz,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).formatToParts(utcGuess);
+
+        const getVal = (type) => parseInt((parts.find(p => p.type === type) || {}).value || '0', 10);
+        const tzHour = getVal('hour') === 24 ? 0 : getVal('hour');
+        const renderedUtc = Date.UTC(getVal('year'), getVal('month') - 1, getVal('day'), tzHour, getVal('minute'), getVal('second'));
+        const offsetMs = renderedUtc - utcGuess.getTime();
+        return new Date(utcGuess.getTime() - offsetMs);
+      } catch (e) {
+        return new Date(year, month, day, hour, min, sec);
+      }
+    }
+
+    function parseIcsDate(valStr, paramStr = '') {
+      if (!valStr) return null;
+      const clean = valStr.trim();
+      const isDateOnly = /VALUE=DATE\b/i.test(paramStr) || /^\d{8}$/.test(clean);
+      const tzMatch = paramStr.match(/TZID=([^;:]+)/i);
+      const tzid = tzMatch ? tzMatch[1] : '';
+
+      const m = clean.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+      if (!m) {
+        const fallback = new Date(clean);
+        return isNaN(fallback.getTime()) ? null : { date: fallback, allDay: isDateOnly };
+      }
+
+      const year = parseInt(m[1], 10);
+      const month = parseInt(m[2], 10) - 1;
+      const day = parseInt(m[3], 10);
+
+      if (isDateOnly || m[4] === undefined) {
+        return {
+          date: new Date(year, month, day, 0, 0, 0, 0),
+          allDay: true
+        };
+      }
+
+      const hour = parseInt(m[4], 10);
+      const min = parseInt(m[5], 10);
+      const sec = parseInt(m[6], 10);
+      const isUtc = m[7] === 'Z';
+
+      let date;
+      if (isUtc) {
+        date = new Date(Date.UTC(year, month, day, hour, min, sec));
+      } else if (tzid) {
+        date = buildZonedDate(year, month, day, hour, min, sec, tzid);
+      } else {
+        date = new Date(year, month, day, hour, min, sec);
+      }
+
+      return { date, allDay: false };
+    }
+
+    function expandEventOccurrences(baseEv, windowStart, windowEnd) {
+      const results = [];
+      const durationMs = Math.max(
+        baseEv.allDay ? 86400000 : 1800000,
+        baseEv.end - baseEv.start
+      );
+
+      const pushMaterialized = (occStart, occEnd) => {
+        if (occEnd <= windowStart || occStart >= windowEnd) return;
+
+        if (baseEv.allDay) {
+          const startDay = new Date(occStart.getFullYear(), occStart.getMonth(), occStart.getDate());
+          const exclusiveEndDay = new Date(occEnd.getFullYear(), occEnd.getMonth(), occEnd.getDate());
+          const spanDays = Math.max(1, Math.round((exclusiveEndDay - startDay) / 86400000));
+
+          for (let d = 0; d < spanDays; d++) {
+            const sliceStart = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + d, 0, 0, 0, 0);
+            const sliceEnd = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + d, 23, 59, 59, 999);
+            if (sliceEnd < windowStart || sliceStart > windowEnd) continue;
+
+            const multiSuffix = spanDays > 1 ? ` (Day ${d + 1}/${spanDays})` : '';
+            results.push({
+              ...baseEv,
+              title: `${baseEv.title}${multiSuffix}`,
+              start: sliceStart,
+              end: sliceEnd
+            });
+          }
+        } else {
+          results.push({
+            ...baseEv,
+            start: occStart,
+            end: occEnd
+          });
+        }
+      };
+
+      if (!baseEv.rrule) {
+        pushMaterialized(baseEv.start, new Date(baseEv.start.getTime() + durationMs));
+        return results;
+      }
+
+      const parts = {};
+      baseEv.rrule.split(';').forEach(pair => {
+        const [k, v] = pair.split('=');
+        if (k && v) parts[k.toUpperCase()] = v.toUpperCase();
+      });
+
+      const freq = parts.FREQ;
+      const interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10));
+      const countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : 400;
+      let untilDate = windowEnd;
+      if (parts.UNTIL) {
+        const parsedUntil = parseIcsDate(parts.UNTIL);
+        if (parsedUntil && parsedUntil.date < untilDate) {
+          untilDate = new Date(parsedUntil.date.getTime() + 86400000);
+        }
+      }
+
+      const byDayList = parts.BYDAY ? parts.BYDAY.split(',') : null;
+      const dayCodeMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
+      let cursor = new Date(baseEv.start);
+      let generatedCount = 0;
+      let safetySteps = 0;
+
+      while (cursor <= untilDate && generatedCount < countLimit && safetySteps < 2500) {
+        safetySteps++;
+
+        if (freq === 'WEEKLY' && byDayList && byDayList.length > 0) {
+          const weekStart = new Date(cursor);
+          weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+
+          for (const code of byDayList) {
+            const cleanCode = code.replace(/[^A-Z]/g, '');
+            const targetDow = dayCodeMap[cleanCode];
+            if (targetDow === undefined) continue;
+
+            const occStart = new Date(weekStart);
+            occStart.setDate(weekStart.getDate() + targetDow);
+            occStart.setHours(baseEv.start.getHours(), baseEv.start.getMinutes(), baseEv.start.getSeconds(), 0);
+
+            if (occStart < baseEv.start) continue;
+            if (occStart > untilDate || generatedCount >= countLimit) break;
+
+            generatedCount++;
+            const occEnd = new Date(occStart.getTime() + durationMs);
+            if (!baseEv.exdates.has(occStart.toDateString())) {
+              pushMaterialized(occStart, occEnd);
+            }
+          }
+          cursor.setDate(cursor.getDate() + 7 * interval);
+        } else {
+          generatedCount++;
+          const occStart = new Date(cursor);
+          const occEnd = new Date(occStart.getTime() + durationMs);
+          if (!baseEv.exdates.has(occStart.toDateString())) {
+            pushMaterialized(occStart, occEnd);
+          }
+
+          if (freq === 'DAILY') {
+            cursor.setDate(cursor.getDate() + interval);
+          } else if (freq === 'WEEKLY') {
+            cursor.setDate(cursor.getDate() + 7 * interval);
+          } else if (freq === 'MONTHLY') {
+            cursor.setMonth(cursor.getMonth() + interval);
+          } else if (freq === 'YEARLY') {
+            cursor.setFullYear(cursor.getFullYear() + interval);
+          } else {
+            break;
+          }
+        }
+      }
+
+      return results;
+    }
+
+    function parseIcsFeed(rawText, calMeta) {
+      const unfolded = unfoldIcsLines(rawText);
+      const lines = unfolded.split('\n');
+      const now = new Date();
+      const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 0, 0, 0);
+      const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 60, 23, 59, 59);
+
+      const parsedOccurrences = [];
+      let current = null;
+      let inVTimezone = false;
+
+      for (const line of lines) {
+        if (line === 'BEGIN:VTIMEZONE') {
+          inVTimezone = true;
+          continue;
+        }
+        if (line === 'END:VTIMEZONE') {
+          inVTimezone = false;
+          continue;
+        }
+        if (inVTimezone) continue;
+
+        if (line === 'BEGIN:VEVENT') {
+          current = { exdates: new Set() };
+          continue;
+        }
+        if (line === 'END:VEVENT' && current) {
+          if (current.start && current.summary && current.status !== 'CANCELLED') {
+            const end = current.end || new Date(current.start.getTime() + (current.allDay ? 86400000 : 3600000));
+            const baseEv = {
+              uid: current.uid || `${calMeta.id}_${current.summary}_${current.start.getTime()}`,
+              title: current.summary,
+              location: current.location || '',
+              start: current.start,
+              end,
+              allDay: Boolean(current.allDay),
+              rrule: current.rrule || '',
+              exdates: current.exdates,
+              calId: calMeta.id,
+              calName: calMeta.name,
+              calColor: calMeta.color
+            };
+            parsedOccurrences.push(...expandEventOccurrences(baseEv, windowStart, windowEnd));
+          }
+          current = null;
+          continue;
+        }
+
+        if (!current) continue;
+        const colonIdx = line.indexOf(':');
+        if (colonIdx === -1) continue;
+
+        const propPart = line.slice(0, colonIdx);
+        const valPart = line.slice(colonIdx + 1);
+        const semiIdx = propPart.indexOf(';');
+        const propName = (semiIdx === -1 ? propPart : propPart.slice(0, semiIdx)).toUpperCase();
+        const propParams = semiIdx === -1 ? '' : propPart.slice(semiIdx + 1);
+
+        if (propName === 'SUMMARY') {
+          current.summary = unescapeIcsText(valPart);
+        } else if (propName === 'LOCATION') {
+          current.location = unescapeIcsText(valPart);
+        } else if (propName === 'UID') {
+          current.uid = valPart.trim();
+        } else if (propName === 'STATUS') {
+          current.status = valPart.trim().toUpperCase();
+        } else if (propName === 'RRULE') {
+          current.rrule = valPart.trim();
+        } else if (propName === 'DTSTART') {
+          const parsed = parseIcsDate(valPart, propParams);
+          if (parsed) {
+            current.start = parsed.date;
+            current.allDay = parsed.allDay;
+          }
+        } else if (propName === 'DTEND') {
+          const parsed = parseIcsDate(valPart, propParams);
+          if (parsed) {
+            current.end = parsed.date;
+          }
+        } else if (propName === 'EXDATE') {
+          valPart.split(',').forEach(token => {
+            const ex = parseIcsDate(token.trim(), propParams);
+            if (ex) current.exdates.add(ex.date.toDateString());
+          });
+        }
+      }
+
+      return parsedOccurrences;
+    }
+
+    async function syncAllCalendars() {
+      const cals = (config.calendars || []).filter(c => c.url && c.url.trim().length > 0);
+      const statusEl = document.getElementById('sync-cal-status');
+      calendarDiagnostics = {};
+
+      if (cals.length === 0) {
+        mergedEvents = [];
+        onCallSpans = [];
+        renderCalendarLegend();
+        renderCalendars();
+        if (rightTopTab === 'oncall') renderOnCallTab();
+        statusEl.textContent = 'CAL: 0 Configured';
+        return;
+      }
+
+      const rawCacheByUrl = new Map();
+      let successFeeds = 0;
+      const allOccurrences = [];
+
+      for (const cal of cals) {
+        const trimmedUrl = cal.url.trim();
+        try {
+          let rawText = rawCacheByUrl.get(trimmedUrl);
+          if (!rawText) {
+            rawText = await fetchWithCorsFallback(trimmedUrl);
+            rawCacheByUrl.set(trimmedUrl, rawText);
+          }
+          const eventsForCal = parseIcsFeed(rawText, cal);
+          allOccurrences.push(...eventsForCal);
+          successFeeds++;
+          calendarDiagnostics[cal.id] = { ok: true, count: eventsForCal.length };
+        } catch (err) {
+          console.warn(`Calendar sync failed for ${cal.name}:`, err);
+          calendarDiagnostics[cal.id] = { ok: false, error: err && err.message ? err.message : 'CORS / Network Error' };
+        }
+      }
+
+      const dedupMap = new Map();
+      for (const ev of allOccurrences) {
+        const key = `${ev.calId}|${ev.title}|${ev.start.getTime()}`;
+        if (!dedupMap.has(key)) {
+          dedupMap.set(key, ev);
+        }
+      }
+
+      const deduped = Array.from(dedupMap.values());
+      deduped.sort((a, b) => {
+        const dayDiff = new Date(a.start.getFullYear(), a.start.getMonth(), a.start.getDate()) -
+                        new Date(b.start.getFullYear(), b.start.getMonth(), b.start.getDate());
+        if (dayDiff !== 0) return dayDiff;
+        if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+        return a.start - b.start || a.calName.localeCompare(b.calName);
+      });
+
+      onCallSpans = buildMergedOnCallSpans(deduped.filter(ev => isOnCallTitle(ev.title)));
+      mergedEvents = deduped.filter(ev => !isOnCallTitle(ev.title));
+
+      statusEl.textContent = `CAL: ${successFeeds}/${cals.length} Feeds (${mergedEvents.length} events)`;
+      renderCalendarLegend();
+      renderCalendars();
+      updateNextEventCountdown();
+      updateDiagnosticsBadges();
+      if (rightTopTab === 'oncall') {
+        renderOnCallTab();
+      }
+    }
+
+    function buildMergedOnCallSpans(rawOnCallEvents) {
+      if (!rawOnCallEvents || rawOnCallEvents.length === 0) return [];
+
+      const dayEntries = rawOnCallEvents
+        .filter(ev => isCalendarEnabled(ev.calId))
+        .map(ev => {
+          const s = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate(), 0, 0, 0, 0);
+          const e = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate(), 23, 59, 59, 999);
+          const cleanTitle = ev.title.replace(/\s*\(Day\s+\d+\/\d+\)\s*$/i, '').trim();
+          return {
+            title: cleanTitle,
+            calId: ev.calId,
+            calName: ev.calName,
+            calColor: ev.calColor,
+            location: ev.location || '',
+            start: s,
+            end: e
+          };
+        })
+        .sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
+
+      const merged = [];
+      for (const item of dayEntries) {
+        const last = merged[merged.length - 1];
+        if (
+          last &&
+          last.title.toLowerCase() === item.title.toLowerCase() &&
+          (item.start.getTime() - last.end.getTime()) <= 26 * 3600 * 1000
+        ) {
+          if (item.end > last.end) last.end = item.end;
+          if (!last.location && item.location) last.location = item.location;
+        } else {
+          merged.push({ ...item });
+        }
+      }
+
+      return merged.map(span => {
+        const startDay = new Date(span.start.getFullYear(), span.start.getMonth(), span.start.getDate());
+        const endDay = new Date(span.end.getFullYear(), span.end.getMonth(), span.end.getDate());
+        const totalDays = Math.max(1, Math.round((endDay - startDay) / 86400000) + 1);
+        return { ...span, startDay, endDay, totalDays };
+      });
+    }
+
+    function renderCalendarLegend() {
+      const container = document.getElementById('calendar-legend');
+      container.innerHTML = '';
+
+      (config.calendars || []).forEach(cal => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `cal-chip${cal.enabled === false ? ' muted' : ''}`;
+        chip.title = 'Click to toggle calendar visibility';
+        chip.innerHTML = `<span class="cal-chip-dot" style="background:${cal.color};"></span><span>${escapeHtml(cal.name)}</span>`;
+        chip.onclick = () => toggleCalendarFilter(cal.id);
+        container.appendChild(chip);
+      });
+    }
+
+    function toggleCalendarFilter(calId) {
+      const cal = (config.calendars || []).find(c => c.id === calId);
+      if (!cal) return;
+      cal.enabled = cal.enabled === false ? true : false;
+      saveConfig();
+      renderCalendarLegend();
+      renderCalendars();
+      updateNextEventCountdown();
+      if (rightTopTab === 'oncall') {
+        renderOnCallTab();
+      }
+    }
+
+    function formatEventTimeRange(ev) {
+      if (ev.allDay) {
+        return {
+          start: '<span class="all-day-pill">ALL DAY</span>',
+          end: ''
+        };
+      }
+      const opts = config.clock24h
+        ? { hour: '2-digit', minute: '2-digit', hour12: false }
+        : { hour: 'numeric', minute: '2-digit', hour12: true };
+      return {
+        start: ev.start.toLocaleTimeString('en-US', opts),
+        end: ev.end.toLocaleTimeString('en-US', opts)
+      };
+    }
+
+    function formatEventLocation(rawLoc) {
+      const trimmed = String(rawLoc || '').trim();
+      if (!trimmed) return '';
+
+      if (/^https?:\/\//i.test(trimmed)) {
+        const lower = trimmed.toLowerCase();
+        if (lower.includes('teams.microsoft.com') || lower.includes('teams.live.com')) {
+          return { bullet: '💻', text: 'Virtual Meeting (Teams)' };
+        }
+        if (lower.includes('zoom.us') || lower.includes('zoomgov.com')) {
+          return { bullet: '💻', text: 'Virtual Meeting (Zoom)' };
+        }
+        if (lower.includes('meet.google.com')) {
+          return { bullet: '💻', text: 'Virtual Meeting (Google Meet)' };
+        }
+        if (lower.includes('webex.com')) {
+          return { bullet: '💻', text: 'Virtual Meeting (Webex)' };
+        }
+        return { bullet: '💻', text: 'Virtual Meeting' };
+      }
+
+      return { bullet: '• 📍', text: trimmed };
+    }
+
+    function buildEventCardHtml(ev, now) {
+      const times = formatEventTimeRange(ev);
+      const isNow = !ev.allDay && ev.start <= now && ev.end > now;
+      const locObj = formatEventLocation(ev.location);
+      const locHtml = locObj
+        ? `<div class="event-meta"><span class="event-loc-wrap"><span class="event-loc-bullet">${locObj.bullet}</span><span class="event-loc-text">${escapeHtml(locObj.text)}</span></span></div>`
+        : '';
+      const timeEndHtml = times.end ? `<span class="event-time-end">${times.end}</span>` : '';
+
+      return `
+        <div class="event-card${isNow ? ' is-now' : ''}${ev.allDay ? ' is-all-day' : ''}" style="--cal-color:${ev.calColor};">
+          <div class="event-time-col">
+            <span class="event-time-start">${times.start}</span>
+            ${timeEndHtml}
+          </div>
+          <div class="event-body">
+            <div class="event-title-row">
+              <div class="event-title">${escapeHtml(ev.title)}</div>
+            </div>
+            ${locHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildFocusDaySectionHtml(dayEvents, now, daySalt, emptyPoolName) {
+      if (!dayEvents || dayEvents.length === 0) {
+        const slogan = pickContextSlogan(emptyPoolName, daySalt);
+        return `
+          <div class="slogan-card">
+            <span class="slogan-icon">✨</span>
+            <span class="slogan-text">${escapeHtml(slogan)}</span>
+          </div>
+        `;
+      }
+
+      let html = dayEvents.map(ev => buildEventCardHtml(ev, now)).join('');
+
+      const hasFullDayLeave = dayEvents.some(isFullDayLeaveEvent);
+      if (hasFullDayLeave) {
+        const leaveQuip = pickContextSlogan('leaveOffWork', daySalt);
+        html += `
+          <div class="slogan-card leave-mode">
+            <span class="slogan-icon">🌴</span>
+            <span class="slogan-text">${escapeHtml(leaveQuip)}</span>
+          </div>
+        `;
+        return html;
+      }
+
+      const allWorkShiftOnly = dayEvents.every(isWorkShiftEvent);
+      if (allWorkShiftOnly && shouldShowWorkOnlyQuip(daySalt)) {
+        const workQuip = pickContextSlogan('workOnlyNoMeetings', daySalt);
+        html += `
+          <div class="slogan-card work-only-mode">
+            <span class="slogan-icon">☕</span>
+            <span class="slogan-text">${escapeHtml(workQuip)}</span>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
+    function renderCalendars() {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+      const dayAfterTomorrow = new Date(todayStart.getTime() + 2 * 86400000);
+      const twoWeeksOut = new Date(todayStart.getTime() + 14 * 86400000);
+
+      const visibleEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId) && !isOnCallTitle(ev.title) && ev.end >= now);
+
+      // 1. Focus Column (TODAY & TOMORROW — independent slogans per day)
+      const todayListEl = document.getElementById('today-agenda-list');
+      const todayEvents = visibleEvents.filter(ev => ev.start < tomorrowStart);
+      const tomorrowEvents = visibleEvents.filter(ev => ev.start >= tomorrowStart && ev.start < dayAfterTomorrow);
+
+      document.getElementById('focus-count-badge').textContent = `${todayEvents.length + tomorrowEvents.length} Events`;
+
+      let focusHtml = '';
+      focusHtml += `<div class="day-group-header"><span>TODAY • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><span>${todayEvents.length}</span></div>`;
+      focusHtml += buildFocusDaySectionHtml(todayEvents, now, 1, 'todayEmpty');
+
+      focusHtml += `<div class="day-group-header" style="margin-top:12px;"><span>TOMORROW • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><span>${tomorrowEvents.length}</span></div>`;
+      focusHtml += buildFocusDaySectionHtml(tomorrowEvents, now, 2, 'tomorrowEmpty');
+
+      todayListEl.innerHTML = focusHtml;
+
+      // 2. Upcoming Schedule Column (Strictly After Tomorrow: Day +2 through Day +14)
+      const upcomingListEl = document.getElementById('upcoming-agenda-list');
+      const upcomingEvents = visibleEvents.filter(ev => ev.start >= dayAfterTomorrow && ev.start < twoWeeksOut);
+      document.getElementById('upcoming-count-badge').textContent = `${upcomingEvents.length} Upcoming`;
+
+      const failedFeeds = Object.values(calendarDiagnostics).filter(d => !d.ok).length;
+
+      if (upcomingEvents.length === 0) {
+        if (failedFeeds > 0) {
+          upcomingListEl.innerHTML = `<div class="empty-state">${failedFeeds} calendar feed(s) could not be reached. Open ⚙ Settings to inspect status badges.</div>`;
+        } else {
+          const upcomingSlogan = pickContextSlogan('upcomingEmpty', 3);
+          upcomingListEl.innerHTML = `
+            <div class="slogan-card">
+              <span class="slogan-icon">🧭</span>
+              <span class="slogan-text">${escapeHtml(upcomingSlogan)}</span>
+            </div>
+          `;
+        }
+      } else {
+        const groups = new Map();
+        upcomingEvents.forEach(ev => {
+          const dayKey = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate()).toISOString();
+          if (!groups.has(dayKey)) groups.set(dayKey, []);
+          groups.get(dayKey).push(ev);
+        });
+
+        let upHtml = '';
+        groups.forEach((evs, dayIso) => {
+          const d = new Date(dayIso);
+          const diffDays = Math.round((d - todayStart) / 86400000);
+          const relTag = diffDays === 2 ? 'IN 2 DAYS' : d.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+          const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
+          upHtml += `<div class="day-group-header"><span>${relTag} • ${dateLabel}</span><span>${evs.length}</span></div>`;
+          upHtml += evs.map(ev => buildEventCardHtml(ev, now)).join('');
+        });
+        upcomingListEl.innerHTML = upHtml;
+      }
+    }
+
+    /* =========================================================================
+       6. GOOGLE TASKS (MULTI-LIST + FALLBACK) & NIBLET-STYLE ON-CALL TAB MODULE
+       ========================================================================= */
+    const FALLBACK_SAMPLE_TASKS = [
+      { id: 'sample_1', title: 'Write report for cell phones', notes: '', due: '', list: 'Police', completed: false },
+      { id: 'sample_2', title: '2025-0400067 - Complete arrest record', notes: '', due: '', list: 'Police', completed: false },
+      { id: 'sample_3', title: '2023-1440118 - Write LiveTrack SW', notes: '', due: '', list: 'Police', completed: false },
+      { id: 'sample_4', title: '2023-1940224 - Obtain warrants', notes: '', due: '', list: 'Police', completed: false },
+      { id: 'sample_5', title: '2023-3080194 - Obtain warrants', notes: '', due: '', list: 'Police', completed: false }
+    ];
+
+    function parseTargetTaskLists(rawListSetting) {
+      const trimmed = (rawListSetting || '').trim();
+      if (!trimmed || trimmed === '*') return [];
+      return trimmed
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function normalizeTaskPayload(payload, requestedListName = '') {
+      let rawItems = [];
+      let topLevelListName = requestedListName || '';
+
+      if (Array.isArray(payload)) {
+        rawItems = payload;
+      } else if (payload && typeof payload === 'object') {
+        topLevelListName = payload.list || payload.listName || payload.tasklist || payload.title || topLevelListName;
+        if (Array.isArray(payload.tasks)) rawItems = payload.tasks;
+        else if (Array.isArray(payload.items)) rawItems = payload.items;
+        else if (Array.isArray(payload.data)) rawItems = payload.data;
+        else {
+          Object.entries(payload).forEach(([key, val]) => {
+            if (Array.isArray(val)) {
+              val.forEach(item => {
+                if (item && typeof item === 'object') {
+                  rawItems.push({ ...item, _bucketName: key });
+                }
+              });
+            }
+          });
+        }
+      }
+
+      return rawItems
+        .filter(t => t && typeof t === 'object')
+        .map((t, idx) => {
+          const resolvedList = String(
+            t.list || t.listName || t.tasklist || t.listTitle || t._bucketName || topLevelListName || 'Police'
+          ).trim();
+
+          return {
+            id: t.id || `task_${resolvedList}_${idx}_${t.title || ''}`,
+            title: String(t.title || t.task || t.name || t.text || '').trim(),
+            notes: String(t.notes || t.description || t.details || '').trim(),
+            due: t.due || t.dueDate || t.date || '',
+            list: resolvedList,
+            completed: Boolean(
+              t.completed === true ||
+              String(t.status || '').toLowerCase() === 'completed' ||
+              t.done === true
+            )
+          };
+        })
+        .filter(t => t.title.length > 0 && !t.completed);
+    }
+
+    function setRightTopTab(tabName) {
+      rightTopTab = tabName === 'oncall' ? 'oncall' : 'tasks';
+      const tasksBtn = document.getElementById('tab-btn-tasks');
+      const oncallBtn = document.getElementById('tab-btn-oncall');
+      if (tasksBtn) {
+        tasksBtn.classList.toggle('active', rightTopTab === 'tasks');
+        tasksBtn.setAttribute('aria-selected', String(rightTopTab === 'tasks'));
+      }
+      if (oncallBtn) {
+        oncallBtn.classList.toggle('active', rightTopTab === 'oncall');
+        oncallBtn.setAttribute('aria-selected', String(rightTopTab === 'oncall'));
+      }
+
+      if (rightTopTab === 'oncall') {
+        renderOnCallTab();
+      } else {
+        renderTasksFilterBar();
+        renderTasks();
+      }
+    }
+
+    function updateTasksPanelHeaderTitle() {
+      const titleEl = document.getElementById('tasks-panel-title');
+      const badgeEl = document.getElementById('tasks-count-badge');
+      if (!titleEl) return;
+      if (rightTopTab === 'oncall') {
+        titleEl.textContent = '📟 On-Call';
+        if (badgeEl) badgeEl.style.display = 'none';
+        return;
+      }
+      if (badgeEl) badgeEl.style.display = '';
+      titleEl.textContent = '☑ Tasks';
+    }
+
+    function renderOnCallTab() {
+      updateTasksPanelHeaderTitle();
+      const filterBar = document.getElementById('tasks-filter-bar');
+      const listEl = document.getElementById('tasks-list');
+      if (filterBar) filterBar.innerHTML = '';
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+      const activeSpans = onCallSpans.filter(s => isCalendarEnabled(s.calId) && s.end >= todayStart);
+      const currentSpan = activeSpans.find(s => s.startDay <= todayStart && s.end >= todayStart);
+      const upcomingSpans = activeSpans.filter(s => s.startDay > todayStart);
+
+      const fmtSpanDate = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      let html = '';
+
+      if (currentSpan) {
+        const currentDayNum = Math.min(
+          currentSpan.totalDays,
+          Math.max(1, Math.floor((todayStart - currentSpan.startDay) / 86400000) + 1)
+        );
+        const pct = Math.min(100, Math.max(8, Math.round((currentDayNum / currentSpan.totalDays) * 100)));
+        const remainingDays = Math.max(0, currentSpan.totalDays - currentDayNum);
+        const remLabel = remainingDays === 0 ? 'Final Day' : `${remainingDays} day${remainingDays === 1 ? '' : 's'} remaining`;
+
+        html += `
+          <div class="oncall-hero-card" style="--cal-color:${currentSpan.calColor};">
+            <div class="oncall-status-row">
+              <span class="oncall-status-pill">● ON-CALL ACTIVE</span>
+              <span class="oncall-day-counter">DAY ${currentDayNum} OF ${currentSpan.totalDays}</span>
+            </div>
+            <div class="oncall-title">${escapeHtml(currentSpan.title)}</div>
+            <div class="oncall-progress-track">
+              <div class="oncall-progress-fill" style="width:${pct}%;"></div>
+            </div>
+            <div class="oncall-span-dates">
+              <span>📅 ${fmtSpanDate(currentSpan.startDay)} → ${fmtSpanDate(currentSpan.endDay)}</span>
+              <span>${remLabel}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="oncall-hero-card upcoming" style="--cal-color:#64748b;">
+            <div class="oncall-status-row">
+              <span class="oncall-status-pill standby">○ STANDBY / OFF DUTY</span>
+              <span class="oncall-day-counter">OFF DUTY</span>
+            </div>
+            <div class="oncall-title">Not Currently On-Call</div>
+            <div class="oncall-span-dates">
+              <span>No active On-Call rotation scheduled for today.</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (upcomingSpans.length > 0) {
+        html += `<div class="day-group-header" style="margin-top:4px;"><span>UPCOMING ON-CALL ROTATIONS</span><span>${upcomingSpans.length}</span></div>`;
+        html += upcomingSpans.map(span => {
+          const daysUntil = Math.max(1, Math.round((span.startDay - todayStart) / 86400000));
+          const startsIn = daysUntil === 1 ? 'Starts Tomorrow' : `In ${daysUntil} days`;
+          return `
+            <div class="oncall-hero-card upcoming" style="--cal-color:${span.calColor};">
+              <div class="oncall-status-row">
+                <span class="event-cal-tag">
+                  <span class="cal-chip-dot" style="background:${span.calColor};"></span>
+                  ${escapeHtml(span.calName)}
+                </span>
+                <span class="oncall-day-counter">${span.totalDays} DAY${span.totalDays === 1 ? '' : 'S'} • ${startsIn}</span>
+              </div>
+              <div class="oncall-title">${escapeHtml(span.title)}</div>
+              <div class="oncall-span-dates">
+                <span>📅 ${fmtSpanDate(span.startDay)} → ${fmtSpanDate(span.endDay)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      listEl.innerHTML = html;
+    }
+
+    async function syncGoogleTasks() {
+      updateTasksPanelHeaderTitle();
+
+      const rawUrl = (config.tasksUrl || '').trim();
+      const statusEl = document.getElementById('sync-task-status');
+
+      if (!rawUrl) {
+        openTasks = FALLBACK_SAMPLE_TASKS.map(t => ({ ...t }));
+        renderTasksFilterBar();
+        renderTasks();
+        statusEl.textContent = `TASKS: ${openTasks.length} Sample`;
+        return;
+      }
+
+      const targetLists = parseTargetTaskLists(config.tasksList);
+      const listQueries = targetLists.length > 0 ? targetLists : [''];
+      const collected = [];
+      let hadError = '';
+
+      for (const listName of listQueries) {
+        try {
+          let fetchUrl = rawUrl;
+          if (listName) {
+            const sep = rawUrl.includes('?') ? '&' : '?';
+            const enc = encodeURIComponent(listName);
+            fetchUrl = `${rawUrl}${sep}list=${enc}&tasklist=${enc}&lists=${enc}`;
+          }
+
+          const res = await fetch(fetchUrl, { redirect: 'follow' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const parsed = normalizeTaskPayload(data, listName);
+          collected.push(...parsed);
+        } catch (err) {
+          hadError = err.message || 'Fetch error';
+        }
+      }
+
+      const dedupTasks = new Map();
+      for (const item of collected) {
+        const key = `${item.list.toLowerCase()}|${item.title.toLowerCase()}`;
+        if (!dedupTasks.has(key)) {
+          dedupTasks.set(key, item);
+        }
+      }
+      let allNormalized = Array.from(dedupTasks.values());
+
+      if (targetLists.length > 0) {
+        const wantedLower = targetLists.map(n => n.toLowerCase());
+        allNormalized = allNormalized.filter(t => {
+          const itemListLower = (t.list || '').toLowerCase();
+          return wantedLower.includes(itemListLower);
+        });
+      }
+
+      if (allNormalized.length === 0 && hadError) {
+        openTasks = FALLBACK_SAMPLE_TASKS.map(t => ({ ...t }));
+        renderTasksFilterBar();
+        renderTasks();
+        statusEl.textContent = `TASKS (Fallback): ${openTasks.length} Open`;
+        return;
+      }
+
+      openTasks = allNormalized;
+      if (activeTaskListFilter !== 'ALL') {
+        const stillExists = openTasks.some(t => t.list.toLowerCase() === activeTaskListFilter.toLowerCase());
+        if (!stillExists) activeTaskListFilter = 'ALL';
+      }
+
+      renderTasksFilterBar();
+      renderTasks();
+
+      const labelText = targetLists.length > 0 ? targetLists.join(', ') : 'All Lists';
+      statusEl.textContent = `TASKS (${labelText}): ${openTasks.length} Open`;
+    }
+
+    function getListColor(listName) {
+      const names = Array.from(new Set(openTasks.map(t => t.list)));
+      const idx = Math.max(0, names.indexOf(listName));
+      return LIST_BADGE_PALETTE[idx % LIST_BADGE_PALETTE.length];
+    }
+
+    function renderTasksFilterBar() {
+      if (rightTopTab === 'oncall') return;
+      const bar = document.getElementById('tasks-filter-bar');
+      if (!bar) return;
+
+      const distinctLists = Array.from(new Set(openTasks.map(t => t.list).filter(Boolean)));
+      if (distinctLists.length <= 1) {
+        bar.innerHTML = '';
+        return;
+      }
+
+      let html = `<button type="button" class="cal-chip${activeTaskListFilter === 'ALL' ? '' : ' muted'}" onclick="setTaskListFilter('ALL')">ALL (${openTasks.length})</button>`;
+      distinctLists.forEach((name, idx) => {
+        const color = LIST_BADGE_PALETTE[idx % LIST_BADGE_PALETTE.length];
+        const count = openTasks.filter(t => t.list === name).length;
+        const isActive = activeTaskListFilter === name;
+        html += `
+          <button type="button" class="cal-chip${isActive ? '' : ' muted'}" onclick="setTaskListFilter('${escapeHtml(name)}')">
+            <span class="cal-chip-dot" style="background:${color};"></span>
+            <span>${escapeHtml(name)} (${count})</span>
+          </button>
+        `;
+      });
+      bar.innerHTML = html;
+    }
+
+    function setTaskListFilter(filterName) {
+      activeTaskListFilter = filterName;
+      renderTasksFilterBar();
+      renderTasks();
+    }
+
+    function toggleLocalTaskCheck(taskId) {
+      if (locallyCheckedTaskIds.has(taskId)) {
+        locallyCheckedTaskIds.delete(taskId);
+      } else {
+        locallyCheckedTaskIds.add(taskId);
+      }
+      renderTasks();
+    }
+
+    function renderTasks(errorMsg = '') {
+      if (rightTopTab === 'oncall') {
+        renderOnCallTab();
+        return;
+      }
+      updateTasksPanelHeaderTitle();
+      const listEl = document.getElementById('tasks-list');
+      const badgeEl = document.getElementById('tasks-count-badge');
+
+      const visibleTasks = activeTaskListFilter === 'ALL'
+        ? openTasks
+        : openTasks.filter(t => t.list === activeTaskListFilter);
+
+      const remainingOpenCount = visibleTasks.filter(t => !locallyCheckedTaskIds.has(t.id)).length;
+      badgeEl.textContent = `${remainingOpenCount} Open`;
+
+      if (errorMsg && visibleTasks.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">${escapeHtml(errorMsg)}</div>`;
+        return;
+      }
+
+      if (visibleTasks.length === 0) {
+        const targetLabel = (config.tasksList || '').trim() || 'All Lists';
+        listEl.innerHTML = `<div class="empty-state">No open tasks found for "${escapeHtml(targetLabel)}".</div>`;
+        return;
+      }
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const showListTag = parseTargetTaskLists(config.tasksList).length !== 1;
+
+      listEl.innerHTML = visibleTasks.map(task => {
+        const isChecked = locallyCheckedTaskIds.has(task.id);
+        let dueHtml = '';
+        if (task.due) {
+          const d = new Date(task.due);
+          if (!isNaN(d.getTime())) {
+            const isOverdue = d < todayStart;
+            const dueStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            dueHtml = `<span class="task-due${isOverdue ? ' overdue' : ''}">Due ${dueStr}</span>`;
+          }
+        }
+        const notesHtml = task.notes ? `<div class="task-notes">${escapeHtml(task.notes)}</div>` : '';
+        const listColor = getListColor(task.list);
+        const listTagHtml = showListTag && task.list
+          ? `<span class="task-list-pill" style="--list-color:${listColor};">${escapeHtml(task.list)}</span>`
+          : '';
+        const metaRowHtml = (listTagHtml || dueHtml)
+          ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">${listTagHtml}${dueHtml}</div>`
+          : '';
+
+        return `
+          <div class="task-row${isChecked ? ' checked-local' : ''}" onclick="toggleLocalTaskCheck('${escapeHtml(task.id)}')">
+            <div class="task-checkbox">${isChecked ? '✓' : ''}</div>
+            <div class="task-content">
+              <div class="task-title">${escapeHtml(task.title)}</div>
+              ${notesHtml}
+              ${metaRowHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       7. OPEN-METEO LOCAL WEATHER & 5-DAY OUTLOOK
+       ========================================================================= */
+    function mapWmoWeather(code) {
+      if (code === 0) return { icon: '☀️', label: 'Clear Sky' };
+      if (code === 1) return { icon: '🌤', label: 'Mainly Clear' };
+      if (code === 2) return { icon: '⛅', label: 'Partly Cloudy' };
+      if (code === 3) return { icon: '☁️', label: 'Overcast' };
+      if (code === 45 || code === 48) return { icon: '🌫', label: 'Foggy' };
+      if ([51, 53, 55, 56, 57].includes(code)) return { icon: '🌦', label: 'Drizzle' };
+      if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: '🌧', label: 'Rain' };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: '❄️', label: 'Snow' };
+      if ([95, 96, 99].includes(code)) return { icon: '⛈', label: 'Thunderstorm' };
+      return { icon: '🌡', label: 'Conditions' };
+    }
+
+    async function syncWeather() {
+      const lat = Number(config.lat) || 38.79;
+      const lon = Number(config.lon) || -77.52;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        weatherData = data;
+        renderWeather(data);
+      } catch (err) {
+        console.warn('Weather sync error:', err);
+        document.getElementById('wx-now-cond').textContent = 'Weather Unavailable';
+      }
+    }
+
+    function renderWeather(data) {
+      if (!data || !data.current || !data.daily) return;
+      const curTemp = Math.round(data.current.temperature_2m);
+      const curMeta = mapWmoWeather(data.current.weather_code);
+
+      document.getElementById('wx-now-icon').textContent = curMeta.icon;
+      document.getElementById('wx-now-temp').textContent = `${curTemp}°`;
+      document.getElementById('wx-now-cond').textContent = curMeta.label;
+      document.getElementById('wx-now-loc').textContent = config.locationLabel || `${config.lat}, ${config.lon}`;
+
+      const hiToday = Math.round(data.daily.temperature_2m_max[0]);
+      const loToday = Math.round(data.daily.temperature_2m_min[0]);
+      document.getElementById('wx-hi-lo-badge').textContent = `H: ${hiToday}° / L: ${loToday}°`;
+
+      const listEl = document.getElementById('wx-forecast-list');
+      let html = '';
+
+      for (let i = 1; i <= 5 && i < data.daily.time.length; i++) {
+        const parts = data.daily.time[i].split('-').map(Number);
+        const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+        const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+        const meta = mapWmoWeather(data.daily.weather_code[i]);
+        const hi = Math.round(data.daily.temperature_2m_max[i]);
+        const lo = Math.round(data.daily.temperature_2m_min[i]);
+        const precip = data.daily.precipitation_probability_max ? data.daily.precipitation_probability_max[i] : 0;
+        const precipTag = precip >= 20 ? ` • ${precip}%` : '';
+
+        html += `
+          <div class="wx-day-row">
+            <span class="wx-day-name">${dayName}</span>
+            <span class="wx-day-icon">${meta.icon}</span>
+            <span class="wx-day-desc" title="${meta.label}${precipTag}">${meta.label}${precipTag}</span>
+            <span class="wx-day-temps"><span class="wx-hi">${hi}°</span><span class="wx-lo">${lo}°</span></span>
+          </div>
+        `;
+      }
+      listEl.innerHTML = html;
+    }
+
+    /* =========================================================================
+       8. FOOTER BRIEFING TICKER & REFRESH COORDINATOR
+       ========================================================================= */
+    function rotateFooterTicker() {
+      const el = document.getElementById('footer-ticker');
+      if (!el) return;
+
+      const messages = [];
+      const activeCals = (config.calendars || []).filter(c => c.enabled !== false && c.url);
+      messages.push(`Command Dashboard • Monitoring ${activeCals.length} color-coded calendars • ${mergedEvents.length} scheduled events loaded`);
+
+      const currentOnCall = onCallSpans.find(s => {
+        const now = new Date();
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return isCalendarEnabled(s.calId) && s.startDay <= t && s.end >= t;
+      });
+      if (currentOnCall) {
+        const now = new Date();
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const dayNum = Math.min(currentOnCall.totalDays, Math.max(1, Math.floor((t - currentOnCall.startDay) / 86400000) + 1));
+        messages.push(`ON-CALL ACTIVE: ${currentOnCall.title} (Day ${dayNum} of ${currentOnCall.totalDays})`);
+      }
+
+      if (openTasks.length > 0) {
+        const targetLabel = (config.tasksList || '').trim() || 'All Lists';
+        messages.push(`Tasks (${targetLabel}): ${openTasks.length} open item${openTasks.length === 1 ? '' : 's'} — Next: "${openTasks[0].title}"`);
+      }
+
+      if (weatherData && weatherData.current) {
+        const wind = Math.round(weatherData.current.wind_speed_10m);
+        const feels = Math.round(weatherData.current.apparent_temperature);
+        messages.push(`${config.locationLabel}: Feels like ${feels}°F • Wind ${wind} mph`);
+      }
+
+      el.textContent = messages[tickerIndex % messages.length];
+      tickerIndex++;
+    }
+
+    async function refreshAllFeeds(manual = false) {
+      const btn = document.getElementById('btn-refresh');
+      if (btn) btn.classList.add('spinning');
+
+      await Promise.allSettled([
+        syncAllCalendars(),
+        syncGoogleTasks(),
+        syncWeather()
+      ]);
+
+      const now = new Date();
+      const syncStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('sync-time-status').textContent = `SYNC: ${syncStr}`;
+      rotateFooterTicker();
+
+      const sig = `${mergedEvents.length}|${openTasks.length}|${config.theme}`;
+      if (sig !== lastFlapSignature) {
+        lastFlapSignature = sig;
+        triggerSolariBoardFlip();
+      }
+
+      if (btn) btn.classList.remove('spinning');
+      if (manual) showToast('Command Dashboard feeds refreshed.');
+    }
+
+    /* =========================================================================
+       9. SETTINGS MODAL, APPS SCRIPT RELAY HELPER & GITHUB SECRET STRIPPER
+       ========================================================================= */
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      document.getElementById('cfg-ics-relay-url').value = config.icsRelayUrl || '';
+      document.getElementById('cfg-tasks-url').value = config.tasksUrl || '';
+      document.getElementById('cfg-tasks-list').value = config.tasksList || 'Police';
+      document.getElementById('cfg-tasks-client-id').value = config.tasksClientId || '';
+      document.getElementById('cfg-location-label').value = config.locationLabel || 'Buckhall / Manassas, VA';
+      document.getElementById('cfg-clock-24h').value = String(Boolean(config.clock24h));
+      document.getElementById('cfg-lat').value = config.lat;
+      document.getElementById('cfg-lon').value = config.lon;
+
+      ['modern', 'scifi', 'solari'].forEach(t => {
+        const card = document.getElementById(`style-opt-${t}`);
+        if (card) card.classList.toggle('selected', t === config.theme);
+      });
+
+      const container = document.getElementById('calendar-config-rows');
+      container.innerHTML = '';
+      (config.calendars || []).forEach(cal => appendCalendarConfigRow(cal));
+
+      modal.classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function updateDiagnosticsBadges() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      rows.forEach(row => {
+        const calId = row.dataset.calId;
+        const badge = row.querySelector('.diag-pill');
+        if (!badge || !calId) return;
+        const diag = calendarDiagnostics[calId];
+        if (!diag) {
+          badge.className = 'diag-pill';
+          badge.textContent = 'Pending';
+          badge.title = 'Waiting for calendar sync';
+        } else if (diag.ok) {
+          badge.className = 'diag-pill ok';
+          badge.textContent = `✓ ${diag.count} events`;
+          badge.title = `Successfully synced ${diag.count} events`;
+        } else {
+          badge.className = 'diag-pill err';
+          badge.textContent = '✕ Feed Err';
+          badge.title = diag.error || 'CORS / Network Error';
+        }
+      });
+    }
+
+    function appendCalendarConfigRow(cal = { id: `cal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: '', color: '#38bdf8', url: '', enabled: true }) {
+      const container = document.getElementById('calendar-config-rows');
+      const row = document.createElement('div');
+      row.className = 'cal-config-row';
+      row.dataset.calId = cal.id;
+      row.dataset.enabled = String(cal.enabled !== false);
+
+      const diag = calendarDiagnostics[cal.id];
+      const badgeClass = !diag ? 'diag-pill' : diag.ok ? 'diag-pill ok' : 'diag-pill err';
+      const badgeText = !diag ? 'Ready' : diag.ok ? `✓ ${diag.count} events` : '✕ Feed Err';
+      const badgeTitle = !diag ? 'Ready to sync' : diag.ok ? `Synced ${diag.count} events` : (diag.error || 'CORS / Network Error');
+
+      row.innerHTML = `
+        <input type="text" class="modal-input cal-name-in" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" />
+        <input type="color" class="modal-color cal-color-in" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
+        <input type="text" class="modal-input cal-url-in" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
+        <span class="${badgeClass}" title="${escapeHtml(badgeTitle)}">${badgeText}</span>
+        <button type="button" class="modal-btn danger" style="padding:7px 0; text-align:center;" title="Remove Calendar" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function addCalendarConfigRow() {
+      appendCalendarConfigRow();
+    }
+
+    function copyAppsScriptRelaySnippet() {
+      const snippet = [
+        'function doGet(e) {',
+        '  var target = (e && e.parameter) ? (e.parameter.url || e.parameter.ics || "") : "";',
+        '  if (!target) {',
+        '    return ContentService.createTextOutput("Missing ?url= parameter").setMimeType(ContentService.MimeType.TEXT);',
+        '  }',
+        '  var ics = UrlFetchApp.fetch(target, { muteHttpExceptions: true }).getContentText();',
+        '  return ContentService.createTextOutput(ics).setMimeType(ContentService.MimeType.TEXT);',
+        '}'
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = snippet;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied Google Apps Script .ics relay code to clipboard!');
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveSettingsFromModal() {
+      const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      const nextCalendars = [];
+
+      rows.forEach((row, idx) => {
+        const name = row.querySelector('.cal-name-in').value.trim() || `Calendar ${idx + 1}`;
+        const color = row.querySelector('.cal-color-in').value || '#3b82f6';
+        const url = row.querySelector('.cal-url-in').value.trim();
+        nextCalendars.push({
+          id: row.dataset.calId || `cal_${idx}`,
+          name,
+          color,
+          url,
+          enabled: row.dataset.enabled !== 'false'
+        });
+      });
+
+      config.calendars = nextCalendars;
+      config.icsRelayUrl = document.getElementById('cfg-ics-relay-url').value.trim();
+      config.tasksUrl = document.getElementById('cfg-tasks-url').value.trim();
+      config.tasksList = document.getElementById('cfg-tasks-list').value.trim() || 'Police';
+      config.tasksClientId = document.getElementById('cfg-tasks-client-id').value.trim();
+      config.locationLabel = document.getElementById('cfg-location-label').value.trim() || 'Buckhall / Manassas, VA';
+      config.clock24h = document.getElementById('cfg-clock-24h').value === 'true';
+      config.lat = parseFloat(document.getElementById('cfg-lat').value) || 38.79;
+      config.lon = parseFloat(document.getElementById('cfg-lon').value) || -77.52;
+
+      saveConfig();
+      closeSettingsModal();
+      updateClockAndDate();
+      refreshAllFeeds(true);
+    }
+
+    function resetToDefaults() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('dakboard_command_config_v3');
+      localStorage.removeItem('dakboard_command_config_v2');
+      localStorage.removeItem('dakboard_command_config_v1');
+      config = loadConfig();
+      saveConfig();
+      setBoardTheme(config.theme, true);
+      openSettingsModal();
+      refreshAllFeeds(true);
+    }
+
+    function exportCleanGitHubHtml() {
+      config.icsRelayUrl = '';
+      config.tasksUrl = '';
+      config.tasksClientId = '';
+      config.calendars = (config.calendars || []).map(c => ({ ...c, url: '' }));
+      saveConfig();
+
+      let docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      docHtml = docHtml.replace(/https:\/\/calendar\.google\.com\/calendar\/ical\/[^'"]+/g, '');
+      docHtml = docHtml.replace(/https:\/\/script\.google\.com\/macros\/s\/[^'"]+/g, '');
+
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'command-dashboard.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+
+      openSettingsModal();
+      refreshAllFeeds(false);
+      showToast('Secrets cleared & clean command-dashboard.html downloaded for GitHub!');
+    }
+
+    /* =========================================================================
+       10. KIOSK STABILITY (WAKE LOCK, PIXEL SHIFT, 3:00 AM RELOAD) & UTILITIES
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function requestScreenWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {
+        // Ignore if blocked by browser policy
+      }
+    }
+
+    function scheduleNightlyRefresh() {
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 3, 0, 0);
+      if (target <= now) target.setDate(target.getDate() + 1);
+      const msUntil = target - now;
+      setTimeout(() => {
+        if (window.location.protocol.startsWith('http')) {
+          window.location.reload();
+        }
+      }, msUntil);
+    }
+
+    function applySubtleBurnInShift() {
+      const root = document.getElementById('dashboard-root');
+      if (!root) return;
+      const dx = (Math.floor(Math.random() * 5) - 2);
+      const dy = (Math.floor(Math.random() * 5) - 2);
+      root.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    window.onload = function () {
+      setBoardTheme(config.theme, true);
+      updateClockAndDate();
+      refreshAllFeeds(false);
+      requestScreenWakeLock();
+      scheduleNightlyRefresh();
+
+      setInterval(updateClockAndDate, 1000);
+      setInterval(rotateFooterTicker, 9000);
+      setInterval(applySubtleBurnInShift, 15 * 60 * 1000);
+      setInterval(() => refreshAllFeeds(false), 5 * 60 * 1000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          requestScreenWakeLock();
+        }
+      });
+    };
+  </script>
+</body>
+</html>
