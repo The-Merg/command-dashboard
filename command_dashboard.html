@@ -74,7 +74,85 @@
     }
 
     /* =========================================================================
-       2. TOP-RIGHT CORNER ICON PILL (CRISP INLINE SVGS INSIDE HEADER BORDER)
+       2. TV REMOTE / KEYBOARD D-PAD SPATIAL FOCUS RING (THEME-AWARE)
+       ========================================================================= */
+    .dpad-focused {
+      outline: none !important;
+      position: relative;
+      z-index: 15;
+      box-shadow:
+        0 0 0 2.5px #38bdf8,
+        0 0 18px rgba(56, 189, 248, 0.55),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
+      transition: box-shadow 0.14s ease, transform 0.14s ease, background-color 0.14s ease;
+    }
+
+    .corner-icon-btn.dpad-focused {
+      opacity: 1 !important;
+      color: #ffffff !important;
+      background: rgba(56, 189, 248, 0.28) !important;
+      transform: scale(1.12);
+    }
+
+    .cal-chip.dpad-focused,
+    .panel-tab-btn.dpad-focused,
+    .modal-btn.dpad-focused,
+    .style-option-card.dpad-focused {
+      transform: translateY(-1px) scale(1.03);
+    }
+
+    .event-card.dpad-focused,
+    .task-row.dpad-focused,
+    .oncall-hero-card.dpad-focused {
+      background-color: rgba(56, 189, 248, 0.14) !important;
+    }
+
+    .modal-input.dpad-focused,
+    .modal-color.dpad-focused {
+      border-color: #38bdf8 !important;
+      background: #0f172a !important;
+    }
+
+    /* Sci-Fi HUD D-Pad Focus Ring */
+    body.theme-scifi .dpad-focused {
+      box-shadow:
+        0 0 0 2px #ffb020,
+        0 0 18px rgba(255, 176, 32, 0.65),
+        inset 0 0 10px rgba(255, 176, 32, 0.24) !important;
+    }
+
+    body.theme-scifi .corner-icon-btn.dpad-focused {
+      background: rgba(255, 176, 32, 0.24) !important;
+      color: #ffb020 !important;
+    }
+
+    body.theme-scifi .event-card.dpad-focused,
+    body.theme-scifi .task-row.dpad-focused,
+    body.theme-scifi .oncall-hero-card.dpad-focused {
+      background-color: rgba(255, 176, 32, 0.12) !important;
+    }
+
+    /* Split-Flap Solari D-Pad Focus Ring */
+    body.theme-solari .dpad-focused {
+      box-shadow:
+        0 0 0 2.5px #fbbf24,
+        0 0 18px rgba(251, 191, 36, 0.6),
+        inset 0 0 0 1px rgba(254, 243, 199, 0.28) !important;
+    }
+
+    body.theme-solari .corner-icon-btn.dpad-focused {
+      background: rgba(251, 191, 36, 0.26) !important;
+      color: #ffffff !important;
+    }
+
+    body.theme-solari .event-card.dpad-focused,
+    body.theme-solari .task-row.dpad-focused,
+    body.theme-solari .oncall-hero-card.dpad-focused {
+      background: linear-gradient(180deg, #2d313c 0%, #242832 49%, #1c1f27 51%, #262a34 100%) !important;
+    }
+
+    /* =========================================================================
+       3. TOP-RIGHT CORNER ICON PILL (CRISP INLINE SVGS INSIDE HEADER BORDER)
        ========================================================================= */
     #corner-controls {
       position: absolute;
@@ -106,7 +184,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
     }
 
     .corner-icon-btn:hover {
@@ -173,7 +251,7 @@
     }
 
     /* =========================================================================
-       3. MAIN DASHBOARD STAGE & LAYOUT GRID (1920x1080)
+       4. MAIN DASHBOARD STAGE & LAYOUT GRID (1920x1080)
        ========================================================================= */
     #dashboard-root {
       position: relative;
@@ -430,7 +508,7 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
-      padding-right: 4px;
+      padding: 2px 4px 2px 2px;
     }
 
     .scroll-list::-webkit-scrollbar {
@@ -470,7 +548,12 @@
       background: rgba(30, 41, 59, 0.56);
       border: 1px solid rgba(148, 163, 184, 0.12);
       border-left: 4px solid var(--cal-color, #3b82f6);
-      transition: transform 0.15s ease;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .event-card:hover {
+      background: rgba(30, 41, 59, 0.74);
     }
 
     .event-card.is-now {
@@ -877,6 +960,7 @@
       background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(15, 23, 42, 0.85) 100%);
       border: 1px solid rgba(96, 165, 250, 0.38);
       border-left: 6px solid var(--cal-color, #3b82f6);
+      cursor: pointer;
     }
 
     .oncall-hero-card.upcoming {
@@ -1015,7 +1099,7 @@
     }
 
     /* =========================================================================
-       4. THEME #2: SCI-FI HUD (OBSIDIAN + CYAN VECTOR TELEMETRY)
+       5. THEME #2: SCI-FI HUD (OBSIDIAN + CYAN VECTOR TELEMETRY)
        ========================================================================= */
     body.theme-scifi {
       font-family: 'Share Tech Mono', 'JetBrains Mono', monospace;
@@ -1096,7 +1180,7 @@
     }
 
     /* =========================================================================
-       5. THEME #3: MECHANICAL SPLIT-FLAP (SOLARI DEPARTURE BOARD)
+       6. THEME #3: MECHANICAL SPLIT-FLAP (SOLARI DEPARTURE BOARD)
        ========================================================================= */
     body.theme-solari {
       font-family: 'JetBrains Mono', monospace;
@@ -1220,7 +1304,7 @@
     }
 
     /* =========================================================================
-       6. SETTINGS MODAL & TOAST MESSAGE BOX
+       7. SETTINGS MODAL & TOAST MESSAGE BOX
        ========================================================================= */
     #settings-modal {
       position: fixed;
@@ -1455,18 +1539,18 @@
     <header class="dash-header">
       <!-- Top-Right Corner Icon Pill (Home, Refresh, Settings) -->
       <div id="corner-controls">
-        <a href="https://the-merg.github.io/project-menu/" class="corner-icon-btn" id="btn-home" title="Home — Project Menu" aria-label="Home — Project Menu">
+        <a href="https://the-merg.github.io/project-menu/" class="corner-icon-btn" id="btn-home" data-dpad-nav="true" title="Home — Project Menu" aria-label="Home — Project Menu">
           <svg viewBox="0 0 24 24">
             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z" />
           </svg>
         </a>
-        <button type="button" class="corner-icon-btn" id="btn-refresh" title="Refresh Feeds" aria-label="Refresh Feeds" onclick="refreshAllFeeds(true)">
+        <button type="button" class="corner-icon-btn" id="btn-refresh" data-dpad-nav="true" title="Refresh Feeds" aria-label="Refresh Feeds" onclick="refreshAllFeeds(true)">
           <svg viewBox="0 0 24 24">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
         </button>
-        <button type="button" class="corner-icon-btn" id="btn-settings" title="Configure Dashboard" aria-label="Configure Dashboard" onclick="openSettingsModal()">
+        <button type="button" class="corner-icon-btn" id="btn-settings" data-dpad-nav="true" title="Configure Dashboard" aria-label="Configure Dashboard" onclick="openSettingsModal()">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -1539,8 +1623,8 @@
             <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <span class="panel-badge" id="tasks-count-badge">0 Open</span>
               <div class="panel-tabs" role="tablist" aria-label="Tasks and On-Call View">
-                <button type="button" id="tab-btn-tasks" class="panel-tab-btn active" role="tab" aria-selected="true" onclick="setRightTopTab('tasks')">TASKS</button>
-                <button type="button" id="tab-btn-oncall" class="panel-tab-btn" role="tab" aria-selected="false" onclick="setRightTopTab('oncall')">ON-CALL</button>
+                <button type="button" id="tab-btn-tasks" class="panel-tab-btn active" data-dpad-nav="true" role="tab" aria-selected="true" onclick="setRightTopTab('tasks')">TASKS</button>
+                <button type="button" id="tab-btn-oncall" class="panel-tab-btn" data-dpad-nav="true" role="tab" aria-selected="false" onclick="setRightTopTab('oncall')">ON-CALL</button>
               </div>
             </div>
           </div>
@@ -1581,7 +1665,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="settings-modal-title" style="font-size: 1.15rem; font-weight: 800;">⚙ Command Dashboard Configuration</h2>
-        <button type="button" class="modal-btn" onclick="closeSettingsModal()">✕ Close</button>
+        <button type="button" class="modal-btn" id="btn-modal-close" data-dpad-modal="true" onclick="closeSettingsModal()">✕ Close</button>
       </div>
 
       <!-- Board Style Selector Inside Settings -->
@@ -1590,15 +1674,15 @@
           <span>🎨 Board Style &amp; Layout Theme</span>
         </div>
         <div class="style-selector-grid">
-          <button type="button" class="style-option-card" id="style-opt-modern" onclick="selectBoardThemeFromModal('modern')">
+          <button type="button" class="style-option-card" id="style-opt-modern" data-dpad-modal="true" onclick="selectBoardThemeFromModal('modern')">
             <div class="style-option-name">Modern Glass</div>
             <div class="style-option-desc">Frosted midnight-navy panels, ambient glow &amp; crisp high-contrast typography.</div>
           </button>
-          <button type="button" class="style-option-card" id="style-opt-scifi" onclick="selectBoardThemeFromModal('scifi')">
+          <button type="button" class="style-option-card" id="style-opt-scifi" data-dpad-modal="true" onclick="selectBoardThemeFromModal('scifi')">
             <div class="style-option-name">Sci-Fi HUD</div>
             <div class="style-option-desc">Obsidian command console with cyan vector borders, CRT scanlines &amp; amber accents.</div>
           </button>
-          <button type="button" class="style-option-card" id="style-opt-solari" onclick="selectBoardThemeFromModal('solari')">
+          <button type="button" class="style-option-card" id="style-opt-solari" data-dpad-modal="true" onclick="selectBoardThemeFromModal('solari')">
             <div class="style-option-name">Split-Flap Solari</div>
             <div class="style-option-desc">Matte charcoal departure board tiles with split-flap amber clock &amp; card animations.</div>
           </button>
@@ -1610,13 +1694,13 @@
         <div class="modal-section-title">
           <span>📅 Color-Coded Google Calendars (.ics Secret URLs)</span>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="modal-btn" onclick="copyAppsScriptRelaySnippet()" title="Copy Google Apps Script .ics relay code">📋 Copy .ics Relay Script</button>
-            <button type="button" class="modal-btn" onclick="addCalendarConfigRow()">+ Add Calendar</button>
+            <button type="button" class="modal-btn" data-dpad-modal="true" onclick="copyAppsScriptRelaySnippet()" title="Copy Google Apps Script .ics relay code">📋 Copy .ics Relay Script</button>
+            <button type="button" class="modal-btn" data-dpad-modal="true" onclick="addCalendarConfigRow()">+ Add Calendar</button>
           </div>
         </div>
         <div style="margin-bottom: 10px;">
           <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Google Apps Script .ics Relay URL</label>
-          <input type="text" class="modal-input" id="cfg-ics-relay-url" placeholder="https://script.google.com/macros/s/.../exec" />
+          <input type="text" class="modal-input" id="cfg-ics-relay-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
         </div>
         <div id="calendar-config-rows"></div>
       </div>
@@ -1629,16 +1713,16 @@
         <div style="display: grid; grid-template-columns: 1fr 220px; gap: 10px; margin-bottom: 8px;">
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Apps Script Web App URL (/exec)</label>
-            <input type="text" class="modal-input" id="cfg-tasks-url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <input type="text" class="modal-input" id="cfg-tasks-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Task List Names (or * for ALL)</label>
-            <input type="text" class="modal-input" id="cfg-tasks-list" placeholder="Police" />
+            <input type="text" class="modal-input" id="cfg-tasks-list" data-dpad-modal="true" placeholder="Police" />
           </div>
         </div>
         <div>
           <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google OAuth Client ID (if not using Apps Script relay)</label>
-          <input type="text" class="modal-input" id="cfg-tasks-client-id" placeholder="Optional: 1234567890-abc.apps.googleusercontent.com" />
+          <input type="text" class="modal-input" id="cfg-tasks-client-id" data-dpad-modal="true" placeholder="Optional: 1234567890-abc.apps.googleusercontent.com" />
         </div>
       </div>
 
@@ -1650,22 +1734,22 @@
         <div style="display: grid; grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr; gap: 10px;">
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Location Label</label>
-            <input type="text" class="modal-input" id="cfg-location-label" placeholder="Buckhall / Manassas, VA" />
+            <input type="text" class="modal-input" id="cfg-location-label" data-dpad-modal="true" placeholder="Buckhall / Manassas, VA" />
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Clock Format</label>
-            <select class="modal-input" id="cfg-clock-24h">
+            <select class="modal-input" id="cfg-clock-24h" data-dpad-modal="true">
               <option value="false">12-Hour (AM/PM)</option>
               <option value="true">24-Hour Military</option>
             </select>
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Latitude</label>
-            <input type="number" step="0.01" class="modal-input" id="cfg-lat" />
+            <input type="number" step="0.01" class="modal-input" id="cfg-lat" data-dpad-modal="true" />
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Longitude</label>
-            <input type="number" step="0.01" class="modal-input" id="cfg-lon" />
+            <input type="number" step="0.01" class="modal-input" id="cfg-lon" data-dpad-modal="true" />
           </div>
         </div>
       </div>
@@ -1673,13 +1757,13 @@
       <!-- Footer Actions -->
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:14px;">
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="modal-btn warn" onclick="exportCleanGitHubHtml()" title="Clears all private URLs from storage and downloads a clean GitHub-safe command-dashboard.html">🧹 Clear Secrets for GitHub</button>
-          <button type="button" class="modal-btn" onclick="refreshAllFeeds(true)">↻ Refresh Data Now</button>
-          <button type="button" class="modal-btn danger" onclick="resetToDefaults()">↺ Restore Defaults</button>
+          <button type="button" class="modal-btn warn" data-dpad-modal="true" onclick="exportCleanGitHubHtml()" title="Clears all private URLs from storage and downloads a clean GitHub-safe command-dashboard.html">🧹 Clear Secrets for GitHub</button>
+          <button type="button" class="modal-btn" data-dpad-modal="true" onclick="refreshAllFeeds(true)">↻ Refresh Data Now</button>
+          <button type="button" class="modal-btn danger" data-dpad-modal="true" onclick="resetToDefaults()">↺ Restore Defaults</button>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="modal-btn" onclick="closeSettingsModal()">Cancel</button>
-          <button type="button" class="modal-btn primary" onclick="saveSettingsFromModal()">💾 Save &amp; Refresh</button>
+          <button type="button" class="modal-btn" data-dpad-modal="true" onclick="closeSettingsModal()">Cancel</button>
+          <button type="button" class="modal-btn primary" data-dpad-modal="true" onclick="saveSettingsFromModal()">💾 Save &amp; Apply</button>
         </div>
       </div>
     </div>
@@ -1957,7 +2041,6 @@
           : BUILTIN_DEFAULTS.calendars.map(c => ({ ...c }))
       };
 
-      // Normalize legacy theme name 'hud' -> 'scifi'
       if (merged.theme === 'hud') {
         merged.theme = 'scifi';
       }
@@ -2105,7 +2188,6 @@
       const pillDot = document.getElementById('next-event-dot');
       const pillText = document.getElementById('next-event-text');
 
-      // Live countdown strictly to the next non-All-Day, non-On-Call event today
       const todayTimedEvents = mergedEvents.filter(
         ev => !ev.allDay && !isOnCallTitle(ev.title) && isCalendarEnabled(ev.calId) && ev.end > now && ev.start <= todayEnd
       );
@@ -2246,9 +2328,6 @@
         .trim();
     }
 
-    /**
-     * Converts a wall-clock date/time inside a named IANA/Windows TZID into local Date.
-     */
     function buildZonedDate(year, month, day, hour, min, sec, tzidRaw) {
       const cleanTz = String(tzidRaw || '').replace(/^["']|["']$/g, '').trim();
       const tzAliasMap = {
@@ -2603,6 +2682,7 @@
       if (rightTopTab === 'oncall') {
         renderOnCallTab();
       }
+      refreshDpadFocusAfterDomChange();
     }
 
     function buildMergedOnCallSpans(rawOnCallEvents) {
@@ -2657,7 +2737,9 @@
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = `cal-chip${cal.enabled === false ? ' muted' : ''}`;
-        chip.title = 'Click to toggle calendar visibility';
+        chip.dataset.dpadNav = 'true';
+        chip.dataset.calId = cal.id;
+        chip.title = 'Click or press OK to toggle calendar visibility';
         chip.innerHTML = `<span class="cal-chip-dot" style="background:${cal.color};"></span><span>${escapeHtml(cal.name)}</span>`;
         chip.onclick = () => toggleCalendarFilter(cal.id);
         container.appendChild(chip);
@@ -2675,6 +2757,7 @@
       if (rightTopTab === 'oncall') {
         renderOnCallTab();
       }
+      refreshDpadFocusAfterDomChange(`[data-cal-id="${calId}"]`);
     }
 
     function formatEventTimeRange(ev) {
@@ -2717,6 +2800,13 @@
       return { bullet: '• 📍', text: trimmed };
     }
 
+    function inspectEventToast(calName, title, timeLabel, locText) {
+      const parts = [`[${calName}] ${title}`];
+      if (timeLabel) parts.push(timeLabel);
+      if (locText) parts.push(locText);
+      showToast(parts.join(' • '), 4200);
+    }
+
     function buildEventCardHtml(ev, now) {
       const times = formatEventTimeRange(ev);
       const isNow = !ev.allDay && ev.start <= now && ev.end > now;
@@ -2725,9 +2815,14 @@
         ? `<div class="event-meta"><span class="event-loc-wrap"><span class="event-loc-bullet">${locObj.bullet}</span><span class="event-loc-text">${escapeHtml(locObj.text)}</span></span></div>`
         : '';
       const timeEndHtml = times.end ? `<span class="event-time-end">${times.end}</span>` : '';
+      const plainTime = ev.allDay ? 'All Day' : `${times.start}${times.end ? ' – ' + times.end : ''}`;
+      const plainLoc = locObj ? locObj.text : '';
 
       return `
-        <div class="event-card${isNow ? ' is-now' : ''}${ev.allDay ? ' is-all-day' : ''}" style="--cal-color:${ev.calColor};">
+        <div class="event-card${isNow ? ' is-now' : ''}${ev.allDay ? ' is-all-day' : ''}"
+             data-dpad-nav="true"
+             style="--cal-color:${ev.calColor};"
+             onclick="inspectEventToast('${escapeHtml(ev.calName)}', '${escapeHtml(ev.title)}', '${escapeHtml(plainTime)}', '${escapeHtml(plainLoc)}')">
           <div class="event-time-col">
             <span class="event-time-start">${times.start}</span>
             ${timeEndHtml}
@@ -2928,9 +3023,11 @@
 
       if (rightTopTab === 'oncall') {
         renderOnCallTab();
+        refreshDpadFocusAfterDomChange('#tab-btn-oncall');
       } else {
         renderTasksFilterBar();
         renderTasks();
+        refreshDpadFocusAfterDomChange('#tab-btn-tasks');
       }
     }
 
@@ -2973,7 +3070,7 @@
         const remLabel = remainingDays === 0 ? 'Final Day' : `${remainingDays} day${remainingDays === 1 ? '' : 's'} remaining`;
 
         html += `
-          <div class="oncall-hero-card" style="--cal-color:${currentSpan.calColor};">
+          <div class="oncall-hero-card" data-dpad-nav="true" style="--cal-color:${currentSpan.calColor};" onclick="showToast('${escapeHtml(currentSpan.title)}: Day ${currentDayNum} of ${currentSpan.totalDays} (${remLabel})', 3800)">
             <div class="oncall-status-row">
               <span class="oncall-status-pill">● ON-CALL ACTIVE</span>
               <span class="oncall-day-counter">DAY ${currentDayNum} OF ${currentSpan.totalDays}</span>
@@ -2990,7 +3087,7 @@
         `;
       } else {
         html += `
-          <div class="oncall-hero-card upcoming" style="--cal-color:#64748b;">
+          <div class="oncall-hero-card upcoming" data-dpad-nav="true" style="--cal-color:#64748b;" onclick="showToast('Status: Standby / Off Duty Today')">
             <div class="oncall-status-row">
               <span class="oncall-status-pill standby">○ STANDBY / OFF DUTY</span>
               <span class="oncall-day-counter">OFF DUTY</span>
@@ -3009,7 +3106,7 @@
           const daysUntil = Math.max(1, Math.round((span.startDay - todayStart) / 86400000));
           const startsIn = daysUntil === 1 ? 'Starts Tomorrow' : `In ${daysUntil} days`;
           return `
-            <div class="oncall-hero-card upcoming" style="--cal-color:${span.calColor};">
+            <div class="oncall-hero-card upcoming" data-dpad-nav="true" style="--cal-color:${span.calColor};" onclick="showToast('${escapeHtml(span.title)}: ${span.totalDays} days (${startsIn})', 3800)">
               <div class="oncall-status-row">
                 <span class="event-cal-tag">
                   <span class="cal-chip-dot" style="background:${span.calColor};"></span>
@@ -3040,6 +3137,7 @@
         renderTasksFilterBar();
         renderTasks();
         statusEl.textContent = `TASKS: ${openTasks.length} Sample`;
+        refreshDpadFocusAfterDomChange();
         return;
       }
 
@@ -3089,6 +3187,7 @@
         renderTasksFilterBar();
         renderTasks();
         statusEl.textContent = `TASKS (Fallback): ${openTasks.length} Open`;
+        refreshDpadFocusAfterDomChange();
         return;
       }
 
@@ -3103,6 +3202,7 @@
 
       const labelText = targetLists.length > 0 ? targetLists.join(', ') : 'All Lists';
       statusEl.textContent = `TASKS (${labelText}): ${openTasks.length} Open`;
+      refreshDpadFocusAfterDomChange();
     }
 
     function getListColor(listName) {
@@ -3122,13 +3222,13 @@
         return;
       }
 
-      let html = `<button type="button" class="cal-chip${activeTaskListFilter === 'ALL' ? '' : ' muted'}" onclick="setTaskListFilter('ALL')">ALL (${openTasks.length})</button>`;
+      let html = `<button type="button" class="cal-chip${activeTaskListFilter === 'ALL' ? '' : ' muted'}" data-dpad-nav="true" data-task-filter="ALL" onclick="setTaskListFilter('ALL')">ALL (${openTasks.length})</button>`;
       distinctLists.forEach((name, idx) => {
         const color = LIST_BADGE_PALETTE[idx % LIST_BADGE_PALETTE.length];
         const count = openTasks.filter(t => t.list === name).length;
         const isActive = activeTaskListFilter === name;
         html += `
-          <button type="button" class="cal-chip${isActive ? '' : ' muted'}" onclick="setTaskListFilter('${escapeHtml(name)}')">
+          <button type="button" class="cal-chip${isActive ? '' : ' muted'}" data-dpad-nav="true" data-task-filter="${escapeHtml(name)}" onclick="setTaskListFilter('${escapeHtml(name)}')">
             <span class="cal-chip-dot" style="background:${color};"></span>
             <span>${escapeHtml(name)} (${count})</span>
           </button>
@@ -3141,6 +3241,7 @@
       activeTaskListFilter = filterName;
       renderTasksFilterBar();
       renderTasks();
+      refreshDpadFocusAfterDomChange(`[data-task-filter="${filterName}"]`);
     }
 
     function toggleLocalTaskCheck(taskId) {
@@ -3150,6 +3251,7 @@
         locallyCheckedTaskIds.add(taskId);
       }
       renderTasks();
+      refreshDpadFocusAfterDomChange(`[data-task-id="${taskId}"]`);
     }
 
     function renderTasks(errorMsg = '') {
@@ -3204,7 +3306,7 @@
           : '';
 
         return `
-          <div class="task-row${isChecked ? ' checked-local' : ''}" onclick="toggleLocalTaskCheck('${escapeHtml(task.id)}')">
+          <div class="task-row${isChecked ? ' checked-local' : ''}" data-dpad-nav="true" data-task-id="${escapeHtml(task.id)}" onclick="toggleLocalTaskCheck('${escapeHtml(task.id)}')">
             <div class="task-checkbox">${isChecked ? '✓' : ''}</div>
             <div class="task-content">
               <div class="task-title">${escapeHtml(task.title)}</div>
@@ -3375,10 +3477,22 @@
       (config.calendars || []).forEach(cal => appendCalendarConfigRow(cal));
 
       modal.classList.add('open');
+
+      if (dpadState.active) {
+        const initialModalTarget = document.getElementById(`style-opt-${config.theme}`) || document.getElementById('btn-modal-close');
+        setDpadFocus(initialModalTarget);
+      }
     }
 
     function closeSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      if (dpadState.active) {
+        const gearBtn = document.getElementById('btn-settings');
+        if (gearBtn) setDpadFocus(gearBtn);
+      }
     }
 
     function updateDiagnosticsBadges() {
@@ -3417,17 +3531,33 @@
       const badgeTitle = !diag ? 'Ready to sync' : diag.ok ? `Synced ${diag.count} events` : (diag.error || 'CORS / Network Error');
 
       row.innerHTML = `
-        <input type="text" class="modal-input cal-name-in" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" />
-        <input type="color" class="modal-color cal-color-in" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
-        <input type="text" class="modal-input cal-url-in" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
+        <input type="text" class="modal-input cal-name-in" data-dpad-modal="true" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" />
+        <input type="color" class="modal-color cal-color-in" data-dpad-modal="true" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
+        <input type="text" class="modal-input cal-url-in" data-dpad-modal="true" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
         <span class="${badgeClass}" title="${escapeHtml(badgeTitle)}">${badgeText}</span>
-        <button type="button" class="modal-btn danger" style="padding:7px 0; text-align:center;" title="Remove Calendar" onclick="this.parentElement.remove()">✕</button>
+        <button type="button" class="modal-btn danger" data-dpad-modal="true" style="padding:7px 0; text-align:center;" title="Remove Calendar" onclick="removeCalendarConfigRow(this)">✕</button>
       `;
       container.appendChild(row);
     }
 
+    function removeCalendarConfigRow(btnEl) {
+      const row = btnEl && btnEl.parentElement;
+      if (!row) return;
+      row.remove();
+      if (dpadState.active) {
+        const nextFocus = document.querySelector('#calendar-config-rows [data-dpad-modal="true"]') || document.getElementById('btn-modal-close');
+        if (nextFocus) setDpadFocus(nextFocus);
+      }
+    }
+
     function addCalendarConfigRow() {
       appendCalendarConfigRow();
+      if (dpadState.active) {
+        const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+        const lastRow = rows[rows.length - 1];
+        const firstInput = lastRow && lastRow.querySelector('[data-dpad-modal="true"]');
+        if (firstInput) setDpadFocus(firstInput);
+      }
     }
 
     function copyAppsScriptRelaySnippet() {
@@ -3528,7 +3658,250 @@
     }
 
     /* =========================================================================
-       10. KIOSK STABILITY (WAKE LOCK, PIXEL SHIFT, 3:00 AM RELOAD) & UTILITIES
+       10. TV REMOTE / KEYBOARD D-PAD SPATIAL NAVIGATION ENGINE
+       ========================================================================= */
+    const dpadState = {
+      active: false,
+      currentEl: null,
+      idleTimer: null
+    };
+
+    function isSettingsModalOpen() {
+      const modal = document.getElementById('settings-modal');
+      return Boolean(modal && modal.classList.contains('open'));
+    }
+
+    function getDpadCandidates() {
+      const selector = isSettingsModalOpen()
+        ? '#settings-modal [data-dpad-modal="true"]'
+        : '#dashboard-root [data-dpad-nav="true"]';
+      return Array.from(document.querySelectorAll(selector)).filter(el => {
+        if (el.disabled) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+    }
+
+    function clearDpadFocus() {
+      if (dpadState.currentEl) {
+        dpadState.currentEl.classList.remove('dpad-focused');
+      }
+      dpadState.currentEl = null;
+      dpadState.active = false;
+      clearTimeout(dpadState.idleTimer);
+    }
+
+    function resetDpadIdleTimer() {
+      clearTimeout(dpadState.idleTimer);
+      dpadState.idleTimer = setTimeout(() => {
+        if (!isSettingsModalOpen()) {
+          clearDpadFocus();
+        }
+      }, 12000);
+    }
+
+    function setDpadFocus(el) {
+      if (!el) return;
+      if (dpadState.currentEl && dpadState.currentEl !== el) {
+        dpadState.currentEl.classList.remove('dpad-focused');
+      }
+      dpadState.currentEl = el;
+      dpadState.active = true;
+      el.classList.add('dpad-focused');
+
+      // Keep scrollable list/modal items centered or cleanly visible
+      if (el.closest('.scroll-list') || el.closest('.modal-card')) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+
+      // Sync native DOM focus for form fields inside modal, or blur stale inputs when moving away
+      if (isSettingsModalOpen() && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) {
+        el.focus({ preventScroll: true });
+      } else if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) {
+        document.activeElement.blur();
+      }
+
+      resetDpadIdleTimer();
+    }
+
+    function refreshDpadFocusAfterDomChange(preferredSelector = '') {
+      if (!dpadState.active) return;
+      const candidates = getDpadCandidates();
+      if (candidates.length === 0) {
+        clearDpadFocus();
+        return;
+      }
+      if (preferredSelector) {
+        const preferred = document.querySelector(preferredSelector);
+        if (preferred && candidates.includes(preferred)) {
+          setDpadFocus(preferred);
+          return;
+        }
+      }
+      if (dpadState.currentEl && document.body.contains(dpadState.currentEl) && candidates.includes(dpadState.currentEl)) {
+        setDpadFocus(dpadState.currentEl);
+        return;
+      }
+      setDpadFocus(candidates[0]);
+    }
+
+    function findBestSpatialNeighbor(currentEl, direction, candidates) {
+      const origin = currentEl.getBoundingClientRect();
+      const ox = origin.left + origin.width / 2;
+      const oy = origin.top + origin.height / 2;
+
+      let bestCandidate = null;
+      let bestScore = Infinity;
+
+      for (const cand of candidates) {
+        if (cand === currentEl) continue;
+        const r = cand.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+
+        const dx = cx - ox;
+        const dy = cy - oy;
+
+        let primaryDist = 0;
+        let perpDist = 0;
+
+        if (direction === 'ArrowRight') {
+          if (dx <= 6) continue;
+          primaryDist = dx;
+          perpDist = Math.abs(dy);
+        } else if (direction === 'ArrowLeft') {
+          if (dx >= -6) continue;
+          primaryDist = -dx;
+          perpDist = Math.abs(dy);
+        } else if (direction === 'ArrowDown') {
+          if (dy <= 6) continue;
+          primaryDist = dy;
+          perpDist = Math.abs(dx);
+        } else if (direction === 'ArrowUp') {
+          if (dy >= -6) continue;
+          primaryDist = -dy;
+          perpDist = Math.abs(dx);
+        }
+
+        // Strongly prefer neighbors aligned along the pressed direction's axis
+        const score = primaryDist + perpDist * 2.6;
+        if (score < bestScore) {
+          bestScore = score;
+          bestCandidate = cand;
+        }
+      }
+
+      return bestCandidate;
+    }
+
+    function initDpadNavigation() {
+      // Clear D-pad ring cleanly when using a physical mouse pointer
+      document.addEventListener('mousemove', () => {
+        if (dpadState.active && !isSettingsModalOpen()) {
+          clearDpadFocus();
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        const key = e.key;
+        const modalOpen = isSettingsModalOpen();
+
+        // Escape closes Settings modal or dismisses D-pad highlight
+        if (key === 'Escape' || key === 'BrowserBack') {
+          if (modalOpen) {
+            e.preventDefault();
+            closeSettingsModal();
+            return;
+          }
+          if (dpadState.active) {
+            e.preventDefault();
+            clearDpadFocus();
+            return;
+          }
+        }
+
+        // Directional Arrow Keys
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+
+          // Inside a focused text/number input in Settings: let Left/Right move cursor unless at input edges
+          if (modalOpen && activeTag === 'INPUT') {
+            const inp = document.activeElement;
+            const type = (inp.type || 'text').toLowerCase();
+            if ((type === 'text' || type === 'number') && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+              try {
+                const pos = inp.selectionStart;
+                const len = (inp.value || '').length;
+                if (key === 'ArrowLeft' && pos !== null && pos > 0) return;
+                if (key === 'ArrowRight' && pos !== null && pos < len) return;
+              } catch (err) {
+                // Number inputs may not support selectionStart; allow spatial nav
+              }
+            }
+          }
+
+          // Inside an open <select> dropdown in Settings, allow Up/Down unless user exits with Left/Right
+          if (modalOpen && activeTag === 'SELECT' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+            return;
+          }
+
+          e.preventDefault();
+          const candidates = getDpadCandidates();
+          if (candidates.length === 0) return;
+
+          if (!dpadState.active || !dpadState.currentEl || !candidates.includes(dpadState.currentEl)) {
+            const defaultFirst = modalOpen
+              ? (document.getElementById(`style-opt-${config.theme}`) || candidates[0])
+              : (document.getElementById('btn-settings') || candidates[0]);
+            setDpadFocus(defaultFirst);
+            return;
+          }
+
+          const neighbor = findBestSpatialNeighbor(dpadState.currentEl, key, candidates);
+          if (neighbor) {
+            setDpadFocus(neighbor);
+          } else {
+            resetDpadIdleTimer();
+          }
+          return;
+        }
+
+        // OK / Select (Enter or Space)
+        if (key === 'Enter' || key === ' ') {
+          if (!dpadState.active || !dpadState.currentEl) return;
+
+          const target = dpadState.currentEl;
+          const tag = target.tagName;
+
+          if (tag === 'INPUT') {
+            const type = (target.type || 'text').toLowerCase();
+            if (type === 'color') {
+              e.preventDefault();
+              target.click();
+            } else if (key === 'Enter') {
+              // Pressing Enter on a text input moves down to the next field in the modal
+              e.preventDefault();
+              const candidates = getDpadCandidates();
+              const nextDown = findBestSpatialNeighbor(target, 'ArrowDown', candidates);
+              if (nextDown) setDpadFocus(nextDown);
+            }
+            return;
+          }
+
+          if (tag === 'SELECT') {
+            // Let native Space/Enter open the <select> menu
+            return;
+          }
+
+          e.preventDefault();
+          resetDpadIdleTimer();
+          target.click();
+        }
+      });
+    }
+
+    /* =========================================================================
+       11. KIOSK STABILITY (WAKE LOCK, PIXEL SHIFT, 3:00 AM RELOAD) & UTILITIES
        ========================================================================= */
     function escapeHtml(str) {
       return String(str || '')
@@ -3572,6 +3945,7 @@
     window.onload = function () {
       setBoardTheme(config.theme, true);
       updateClockAndDate();
+      initDpadNavigation();
       refreshAllFeeds(false);
       requestScreenWakeLock();
       scheduleNightlyRefresh();
