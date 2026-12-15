@@ -487,7 +487,7 @@
     }
 
     .dash-page.page-commute-layout {
-      grid-template-columns: 1.05fr 1.15fr 0.9fr;
+      grid-template-columns: 1.05fr 0.95fr 1fr;
     }
 
     @keyframes pageFadeIn {
@@ -2725,12 +2725,12 @@
             <span>TEMP / PRECIP</span>
           </div>
           <div class="scroll-list" id="hourly-wx-list">
-            <div class="empty-state">Loading hourly forecast...</div>
+            <div class="empty-state">Loading 12-hour forecast...</div>
           </div>
         </article>
       </section>
 
-      <!-- PAGE 4 (CH 04): COMMUTE CHECK & REGIONAL HEADLINES -->
+      <!-- PAGE 4 (CH 04): COMMUTE CHECK, NWS ADVISORIES & REGIONAL HEADLINES -->
       <section class="dash-page page-commute-layout" id="page-3" data-page-idx="3" aria-label="CH 04 Commute Check">
         <article class="panel">
           <div class="panel-header">
@@ -2747,18 +2747,25 @@
             <button type="button" class="cal-chip" id="btn-swap-commute" data-dpad-nav="true" onclick="swapCommuteDirection()" title="Swap Home / Work Route Direction">⇄ SWAP ROUTE</button>
           </div>
 
+          <div id="commute-gps-banner"></div>
           <div id="commute-hero-container"></div>
 
-          <div class="commute-endpoints-box" id="commute-endpoints-box"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-bottom:6px; border-bottom:1px solid rgba(148,163,184,0.14); flex-shrink:0;">
+            <span style="font-size:0.78rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#60a5fa;">🧭 APPOINTMENT COMMUTE OUTLOOK</span>
+            <span class="panel-badge" id="commute-skipped-badge" style="font-size:0.7rem; padding:2px 8px;">0 Skipped</span>
+          </div>
+          <div class="scroll-list" id="commute-appointments-list" style="margin-top:8px;">
+            <div class="empty-state">Calculating off-site appointment drive times...</div>
+          </div>
         </article>
 
         <article class="panel">
           <div class="panel-header">
-            <div class="panel-title">🧭 APPOINTMENT COMMUTE OUTLOOK</div>
-            <span class="panel-badge" id="commute-skipped-badge">0 Skipped</span>
+            <div class="panel-title">⚠️ NWS ALERTS &amp; TRAVEL</div>
+            <span class="panel-badge" id="nws-alerts-badge">CHECKING</span>
           </div>
-          <div class="scroll-list" id="commute-appointments-list">
-            <div class="empty-state">Calculating off-site appointment drive times...</div>
+          <div class="scroll-list" id="nws-alerts-list">
+            <div class="empty-state">Checking National Weather Service alerts &amp; road advisories...</div>
           </div>
         </article>
 
@@ -3163,16 +3170,18 @@
     let connectionTestingState = {};
     let tasksLastError = '';
     let tasksLastSynced = false;
+    const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 100);
     let deviceGeoState = {
       lat: null,
       lon: null,
+      source: 'GPS',
       cityLabel: '',
       inferredZone: null,
       error: '',
       updatedAt: 0
     };
-
-    const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 97);
+    let nwsAlertsCache = { key: '', ts: 0, alerts: [], error: '' };
+    let novaHeadlinesCache = { ts: 0, items: [] };
 
     function sanitizeWorkSchedule(rawSched) {
       const def = createDefaultWorkSchedule();
@@ -3430,6 +3439,7 @@
       }
       if (nextIdx === 3) {
         updateCommuteCheckModule();
+        renderNwsAlertsAndTravelPanel();
         renderBriefingFeed();
       }
       if (config.theme === 'solari') triggerSolariBoardFlip();
@@ -3666,7 +3676,7 @@
       const dedicatedRelay = (config.icsRelayUrl || '').trim();
       if (dedicatedRelay) {
         const sep = dedicatedRelay.includes('?') ? '&' : '?';
-        const windowParams = 'daysBack=14&daysForward=45';
+        const windowParams = 'daysBack=7&daysForward=45';
         strategies.push({
           name: 'Dedicated Apps Script Relay (?url=)',
           url: `${dedicatedRelay}${sep}url=${encoded}&${windowParams}`
@@ -3886,7 +3896,7 @@
       const unfolded = unfoldIcsLines(rawText);
       const lines = unfolded.split('\n');
       const now = new Date();
-      const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 0, 0, 0);
+      const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 0, 0, 0);
       const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 45, 23, 59, 59);
       const minYearCutoff = windowStart.getFullYear() - 1;
 
@@ -4520,7 +4530,7 @@
             deviceGeoState.error = msg;
             resolve(null);
           },
-          { enableHighAccuracy: false, timeout: 9000, maximumAge: 5 * 60 * 1000 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 }
         );
       });
     }
@@ -4532,147 +4542,289 @@
       const nowMins = now.getHours() * 60 + now.getMinutes();
       const startMins = time24ToMinutes(dayRule.startTime, 7 * 60);
       const endMins = time24ToMinutes(dayRule.endTime, 16 * 60);
-      if (startMins <= endMins) {
-        return (nowMins >= startMins && nowMins < endMins) ? 'work' : 'home';
-      }
-      return (nowMins >= startMins || nowMins < endMins) ? 'work' : 'home';
+      return (nowMins >= startMins && nowMins < endMins) ? 'work' : 'home';
     }
 
     function resolveActiveLocationState(now = new Date()) {
       const mode = config.currentLocationMode || 'auto';
       if (mode === 'home' || mode === 'work') return mode;
       if (mode === 'device') {
-        if (deviceGeoState.inferredZone === 'home' || deviceGeoState.inferredZone === 'work') {
+        if (deviceGeoState.lat !== null && deviceGeoState.inferredZone) {
           return deviceGeoState.inferredZone;
-        }
-        if (deviceGeoState.inferredZone === 'away') {
-          return 'away';
         }
       }
       return resolveScheduleLocationState(now);
     }
 
-    async function setCommuteLocationMode(locMode) {
-      const validMode = ['home', 'work', 'device'].includes(locMode) ? locMode : 'home';
-      config.currentLocationMode = validMode;
-      if (validMode === 'device') {
-        config.weatherLocationMode = 'follow';
-      }
+    function setCommuteLocationMode(mode) {
+      config.currentLocationMode = mode;
       commuteReverseOverride = null;
       saveConfig();
-      if (validMode === 'device') {
-        showToast('Requesting device GPS location...');
-        const geo = await syncDeviceLocation(true);
-        if (!geo) {
-          showToast(`GPS unavailable (${deviceGeoState.error || 'denied'}) — using schedule fallback.`, 4200);
-        } else {
-          const zoneLabel = geo.inferredZone === 'home' ? 'At Home' : geo.inferredZone === 'work' ? 'At Work' : geo.cityLabel;
-          showToast(`GPS locked: ${zoneLabel}`, 3200);
-        }
-      }
-      updateCommuteCheckModule();
-      if ((config.weatherLocationMode || 'follow') === 'follow') {
+      if (mode === 'device') {
+        syncDeviceLocation(true).then(() => {
+          updateCommuteCheckModule();
+          syncWeather();
+        });
+      } else {
+        updateCommuteCheckModule();
         syncWeather();
       }
-      refreshDpadFocusAfterDomChange(`#loc-pill-${config.currentLocationMode}`);
+      const labels = { home: 'At Home', work: 'At Work', device: 'Live GPS' };
+      showToast(`Commute & Location set to ${labels[mode] || mode}.`);
     }
 
     function swapCommuteDirection() {
-      const activeLoc = resolveActiveLocationState(new Date());
-      const schedLoc = resolveScheduleLocationState(new Date());
+      const now = new Date();
+      const activeLoc = resolveActiveLocationState(now);
+      const schedLoc = resolveScheduleLocationState(now);
       const defaultHomeToWork = activeLoc === 'away' ? (schedLoc === 'home') : (activeLoc === 'home');
-      const currentDir = commuteReverseOverride !== null ? commuteReverseOverride : defaultHomeToWork;
-      commuteReverseOverride = !currentDir;
+      const currentH2W = commuteReverseOverride !== null ? commuteReverseOverride : defaultHomeToWork;
+      commuteReverseOverride = !currentH2W;
       updateCommuteCheckModule();
-      refreshDpadFocusAfterDomChange('#btn-swap-commute');
     }
 
-    async function geocodeAddressCached(addr) {
-      const clean = String(addr || '').trim();
-      if (!clean) return null;
-      const key = clean.toLowerCase();
+    function isSameLocationAddress(addrA, addrB) {
+      const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const a = norm(addrA);
+      const b = norm(addrB);
+      if (!a || !b) return false;
+      return a.includes(b.slice(0, 16)) || b.includes(a.slice(0, 16));
+    }
+
+    async function geocodeAddressCached(rawAddr) {
+      const addr = String(rawAddr || '').trim();
+      if (!addr) return null;
+      const key = `geo_${addr.toLowerCase()}`;
       let cache = {};
       try { cache = JSON.parse(localStorage.getItem(GEOCODE_CACHE_KEY) || '{}'); } catch (e) {}
-      if (cache[key] && typeof cache[key].lat === 'number') return cache[key];
+      if (cache[key] && typeof cache[key].lat === 'number' && typeof cache[key].lon === 'number') {
+        return cache[key];
+      }
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(clean)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(addr)}`);
         if (res.ok) {
-          const list = await res.json();
-          if (Array.isArray(list) && list[0]) {
-            const point = { lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon) };
-            cache[key] = point;
-            try { localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
-            return point;
+          const data = await res.json();
+          if (Array.isArray(data) && data[0]) {
+            const pt = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+            if (!isNaN(pt.lat) && !isNaN(pt.lon)) {
+              cache[key] = pt;
+              try { localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+              return pt;
+            }
           }
         }
       } catch (e) {}
       return null;
     }
 
-    async function fetchDrivingRouteCached(originPt, destPt) {
-      if (!originPt || !destPt) return null;
-      const cacheKey = `${originPt.lat.toFixed(4)},${originPt.lon.toFixed(4)}->${destPt.lat.toFixed(4)},${destPt.lon.toFixed(4)}`;
+    async function fetchDrivingRouteCached(ptA, ptB) {
+      if (!ptA || !ptB || typeof ptA.lat !== 'number' || typeof ptB.lat !== 'number') return null;
+      const key = `rt_${ptA.lat.toFixed(3)},${ptA.lon.toFixed(3)}_${ptB.lat.toFixed(3)},${ptB.lon.toFixed(3)}`;
       let cache = {};
       try { cache = JSON.parse(localStorage.getItem(ROUTE_CACHE_KEY) || '{}'); } catch (e) {}
-      if (cache[cacheKey] && (Date.now() - cache[cacheKey].ts) < 15 * 60 * 1000) return cache[cacheKey].data;
+      if (cache[key] && typeof cache[key].baseMins === 'number') return cache[key];
+
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${originPt.lon},${originPt.lat};${destPt.lon},${destPt.lat}?overview=false&steps=true`;
+        const url = `https://router.project-osrm.org/route/v1/driving/${ptA.lon},${ptA.lat};${ptB.lon},${ptB.lat}?overview=false`;
         const res = await fetch(url);
         if (res.ok) {
-          const json = await res.json();
-          if (json && json.routes && json.routes[0]) {
-            const r = json.routes[0];
-            const miles = Math.round((r.distance / 1609.34) * 10) / 10;
+          const data = await res.json();
+          if (data && data.code === 'Ok' && Array.isArray(data.routes) && data.routes[0]) {
+            const r = data.routes[0];
+            const miles = Math.max(0.5, Math.round((r.distance / 1609.34) * 10) / 10);
             const baseMins = Math.max(3, Math.round(r.duration / 60));
-            const summary = (r.legs && r.legs[0] && r.legs[0].summary) ? r.legs[0].summary : 'Primary Corridor';
-            const data = { miles, baseMins, summary };
-            cache[cacheKey] = { ts: Date.now(), data };
+            const legSummary = (r.legs && r.legs[0] && r.legs[0].summary) ? r.legs[0].summary : 'Primary Arterial Route';
+            const out = { miles, baseMins, summary: legSummary };
+            cache[key] = out;
             try { localStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
-            return data;
+            return out;
           }
         }
       } catch (e) {}
+
+      const airMiles = haversineMiles(ptA, ptB);
+      if (isFinite(airMiles)) {
+        const roadMiles = Math.max(1, Math.round(airMiles * 1.28 * 10) / 10);
+        const estMins = Math.max(4, Math.round((roadMiles / 38) * 60));
+        return { miles: roadMiles, baseMins: estMins, summary: 'Regional Corridor Estimate' };
+      }
       return null;
-    }
-
-    function normalizeAddressTokens(str) {
-      return String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-        .filter(w => w.length > 2 && !['va', 'virginia', 'usa', 'road', 'rd', 'street', 'st', 'ave', 'avenue', 'drive', 'dr'].includes(w));
-    }
-
-    function isSameLocationAddress(locA, locB) {
-      const a = String(locA || '').trim().toLowerCase();
-      const b = String(locB || '').trim().toLowerCase();
-      if (!a || !b) return false;
-      if (a.includes(b) || b.includes(a)) return true;
-      const tokensA = normalizeAddressTokens(a);
-      const tokensB = normalizeAddressTokens(b);
-      if (tokensA.length === 0 || tokensB.length === 0) return false;
-      const overlap = tokensA.filter(t => tokensB.includes(t));
-      return overlap.length >= Math.min(2, tokensA.length, tokensB.length);
     }
 
     function evaluateTrafficAndWeatherHazard(targetDate = new Date()) {
-      const hr = targetDate.getHours();
       const dow = targetDate.getDay();
+      const mins = targetDate.getHours() * 60 + targetDate.getMinutes();
       const isWeekday = dow >= 1 && dow <= 5;
-      const isRush = isWeekday && ((hr >= 6 && hr <= 9) || (hr >= 15 && hr <= 18));
-      let wxHazard = '';
-      if (weatherData && weatherData.current) {
-        const code = weatherData.current.weather_code;
-        if ([61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) wxHazard = 'Wet pavement / active rain — allow +5–10m buffer';
-        else if ([71, 73, 75, 77, 85, 86].includes(code)) wxHazard = 'Wintry precipitation — reduced speeds expected';
-        else if ([45, 48].includes(code)) wxHazard = 'Patchy fog — reduced corridor visibility';
+      const isAmRush = isWeekday && mins >= 390 && mins <= 570;
+      const isPmRush = isWeekday && mins >= 930 && mins <= 1140;
+
+      let wxCode = weatherData && weatherData.current ? weatherData.current.weather_code : 0;
+      const isSnowOrStorm = [71, 73, 75, 77, 85, 86, 95, 96, 99].includes(wxCode);
+      const isRainOrFog = [45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(wxCode);
+
+      if (isSnowOrStorm) {
+        return { warn: true, delayMult: 1.45, text: 'Severe weather hazard (snow/thunderstorms) — allow substantial extra travel time.' };
       }
-      if (wxHazard && isRush) return { delayMult: 1.32, warn: true, text: `Peak traffic + ${wxHazard}` };
-      if (wxHazard) return { delayMult: 1.18, warn: true, text: wxHazard };
-      if (isRush) return { delayMult: 1.24, warn: true, text: 'Peak rush-hour congestion window along I-66 / Fairfax corridors' };
-      return { delayMult: 1.0, warn: false, text: 'Clear corridor — normal free-flow travel speeds expected' };
+      if ((isAmRush || isPmRush) && isRainOrFog) {
+        return { warn: true, delayMult: 1.35, text: 'Peak rush-hour congestion + wet pavement visibility advisory.' };
+      }
+      if (isAmRush || isPmRush) {
+        return { warn: true, delayMult: 1.24, text: 'Peak weekday rush-hour congestion window along regional corridors.' };
+      }
+      if (isRainOrFog) {
+        return { warn: true, delayMult: 1.15, text: 'Wet roads / reduced visibility — exercise caution on arterials.' };
+      }
+      return { warn: false, delayMult: 1.0, text: 'Normal traffic flow & clear driving conditions.' };
     }
 
-    function renderBriefingFeed() {
-      const listEl = document.getElementById('briefing-feed-list');
+    async function fetchNwsActiveAlerts(lat, lon) {
+      const key = `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
+      if (nwsAlertsCache.key === key && (Date.now() - nwsAlertsCache.ts) < 10 * 60 * 1000) {
+        return nwsAlertsCache;
+      }
+      try {
+        const res = await fetch(`https://api.weather.gov/alerts/active?point=${Number(lat).toFixed(4)},${Number(lon).toFixed(4)}`, {
+          headers: { 'Accept': 'application/geo+json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const features = Array.isArray(json.features) ? json.features : [];
+        const alerts = features.map(f => {
+          const p = (f && f.properties) || {};
+          return {
+            event: String(p.event || 'Weather Advisory').trim(),
+            severity: String(p.severity || 'Moderate').trim(),
+            headline: String(p.headline || p.event || '').trim(),
+            areaDesc: String(p.areaDesc || '').trim(),
+            expires: p.expires || ''
+          };
+        });
+        nwsAlertsCache = { key, ts: Date.now(), alerts, error: '' };
+      } catch (err) {
+        nwsAlertsCache = { key, ts: Date.now(), alerts: [], error: err && err.message ? err.message : 'NWS unavailable' };
+      }
+      return nwsAlertsCache;
+    }
+
+    async function renderNwsAlertsAndTravelPanel() {
+      const listEl = document.getElementById('nws-alerts-list');
+      const badgeEl = document.getElementById('nws-alerts-badge');
       if (!listEl) return;
+
+      const target = await resolveWeatherTarget();
+      const nwsData = await fetchNwsActiveAlerts(target.lat, target.lon);
+      const alerts = nwsData.alerts || [];
+
+      if (badgeEl) {
+        badgeEl.textContent = alerts.length > 0 ? `${alerts.length} ACTIVE` : 'ALL CLEAR';
+      }
+
+      const cards = [];
+      if (alerts.length > 0) {
+        alerts.forEach(al => {
+          const isSevere = /warning|emergency|extreme|severe/i.test(`${al.event} ${al.severity}`);
+          const borderCol = isSevere ? '#ef4444' : '#f59e0b';
+          const tagCol = isSevere ? '#fca5a5' : '#fcd34d';
+          const expStr = al.expires
+            ? new Date(al.expires).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+            : al.severity.toUpperCase();
+          cards.push(`
+            <div class="briefing-card" data-dpad-nav="true" style="border-left-color:${borderCol};" onclick="showToast('${escapeHtml(al.headline || al.event)}', 4800)">
+              <div class="briefing-meta" style="color:${tagCol};"><span>⚠️ ${escapeHtml(al.event)}</span><span>UNTIL ${escapeHtml(expStr)}</span></div>
+              <div class="briefing-title">${escapeHtml(al.headline || al.event)}</div>
+            </div>
+          `);
+        });
+      } else {
+        cards.push(`
+          <div class="briefing-card" data-dpad-nav="true" style="border-left-color:#34d399;" onclick="showToast('No active NWS Watches, Warnings, or Advisories for ${escapeHtml(target.label)}')">
+            <div class="briefing-meta" style="color:#6ee7b7;"><span>✅ NWS STATUS • ${escapeHtml(target.label)}</span><span>NO ACTIVE ALERTS</span></div>
+            <div class="briefing-title">No active National Weather Service watches, warnings, or advisories for your current zone.</div>
+          </div>
+        `);
+      }
+
+      const hazard = evaluateTrafficAndWeatherHazard(new Date());
+      cards.push(`
+        <div class="briefing-card" data-dpad-nav="true" style="border-left-color:${hazard.warn ? '#f59e0b' : '#38bdf8'};" onclick="showToast('${escapeHtml(hazard.text)}', 4200)">
+          <div class="briefing-meta" style="color:${hazard.warn ? '#fcd34d' : '#60a5fa'};"><span>🛣 ROAD &amp; CORRIDOR IMPACT</span><span>${hazard.warn ? 'ADVISORY' : 'NORMAL'}</span></div>
+          <div class="briefing-title">${escapeHtml(hazard.text)}</div>
+        </div>
+      `);
+
+      if (weatherData && weatherData.current) {
+        const temp = Math.round(weatherData.current.temperature_2m);
+        const feels = Math.round(weatherData.current.apparent_temperature);
+        const wind = Math.round(weatherData.current.wind_speed_10m);
+        const gusts = Math.round(weatherData.current.wind_gusts_10m || wind);
+        const cond = mapWmoWeather(weatherData.current.weather_code).label;
+        cards.push(`
+          <div class="briefing-card" data-dpad-nav="true" onclick="showToast('${escapeHtml(target.label)}: ${temp}°F (${cond}), Wind ${wind} mph, Gusts ${gusts} mph')">
+            <div class="briefing-meta"><span>🌡 DRIVING VISIBILITY &amp; WIND</span><span>${escapeHtml(target.label)}</span></div>
+            <div class="briefing-title">${temp}°F (Feels ${feels}°F) • ${escapeHtml(cond)} • Wind ${wind} mph (Gusts ${gusts} mph)</div>
+          </div>
+        `);
+      }
+
+      listEl.innerHTML = cards.join('');
+    }
+
+    async function fetchLiveNovaHeadlines() {
+      if (novaHeadlinesCache.items.length > 0 && (Date.now() - novaHeadlinesCache.ts) < 15 * 60 * 1000) {
+        return novaHeadlinesCache.items;
+      }
+      const rssFeeds = [
+        { source: 'WTOP NEWS', url: 'https://wtop.com/feed/' },
+        { source: 'FFXNOW', url: 'https://www.ffxnow.com/feed/' }
+      ];
+      const collected = [];
+      await Promise.all(rssFeeds.map(async (feed) => {
+        try {
+          const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+          const res = await fetch(apiUrl);
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json && json.status === 'ok' && Array.isArray(json.items)) {
+            json.items.slice(0, 5).forEach(it => {
+              const pub = it.pubDate ? new Date(it.pubDate.replace(' ', 'T') + 'Z') : null;
+              const timeLabel = pub && !isNaN(pub.getTime())
+                ? pub.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+                : 'RECENT';
+              collected.push({
+                tag: feed.source,
+                title: String(it.title || '').trim(),
+                meta: timeLabel,
+                ts: pub && !isNaN(pub.getTime()) ? pub.getTime() : 0
+              });
+            });
+          }
+        } catch (e) {}
+      }));
+      collected.sort((a, b) => b.ts - a.ts);
+      if (collected.length > 0) {
+        novaHeadlinesCache = { ts: Date.now(), items: collected.slice(0, 8) };
+      }
+      return novaHeadlinesCache.items;
+    }
+
+    async function renderBriefingFeed() {
+      const listEl = document.getElementById('briefing-feed-list');
+      const badgeEl = document.getElementById('briefing-source-badge');
+      if (!listEl) return;
+
+      const liveNews = await fetchLiveNovaHeadlines();
+      if (liveNews && liveNews.length > 0) {
+        if (badgeEl) badgeEl.textContent = 'LIVE RSS';
+        listEl.innerHTML = liveNews.map(item => `
+          <div class="briefing-card" data-dpad-nav="true" onclick="showToast('${escapeHtml(item.tag)}: ${escapeHtml(item.title)}', 4500)">
+            <div class="briefing-meta"><span>${escapeHtml(item.tag)}</span><span>${escapeHtml(item.meta)}</span></div>
+            <div class="briefing-title">${escapeHtml(item.title)}</div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (badgeEl) badgeEl.textContent = 'REGIONAL';
       const now = new Date();
       const items = [
         { tag: 'CORRIDOR STATUS', title: 'I-66 / Fairfax County Pkwy / Rolling Rd arterial monitoring active', meta: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) },
@@ -4694,15 +4846,15 @@
     }
 
     async function updateCommuteCheckModule() {
+      const gpsBannerEl = document.getElementById('commute-gps-banner');
       const heroContainer = document.getElementById('commute-hero-container');
-      const endpointsBox = document.getElementById('commute-endpoints-box');
       const apptListEl = document.getElementById('commute-appointments-list');
       const modeBadge = document.getElementById('commute-mode-badge');
       const skippedBadge = document.getElementById('commute-skipped-badge');
       const pillHome = document.getElementById('loc-pill-home');
       const pillWork = document.getElementById('loc-pill-work');
       const pillDevice = document.getElementById('loc-pill-device');
-      if (!heroContainer || !endpointsBox || !apptListEl) return;
+      if (!heroContainer || !apptListEl) return;
 
       const now = new Date();
       const rawMode = config.currentLocationMode || 'auto';
@@ -4740,19 +4892,24 @@
       const destAddr = isHomeToWork ? workAddr : homeAddr;
       const currentOriginAddr = activeLoc === 'home' ? homeAddr : (activeLoc === 'work' ? workAddr : '');
 
-      const gpsStatusLine = isDevice
-        ? `<div class="commute-endpoint-row"><span class="commute-endpoint-tag">📍 Device Location Telemetry (${escapeHtml(deviceGeoState.source || 'GPS')})</span><span class="commute-endpoint-addr">${
-            deviceGeoState.lat !== null
-              ? `${escapeHtml(deviceGeoState.cityLabel)} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)}) • Detected: ${activeLoc.toUpperCase()}${deviceGeoState.source === 'IP' ? ' (Network fallback — hardware GPS works when opened outside preview iframe)' : ''}`
-              : `Unavailable (${escapeHtml(deviceGeoState.error || 'awaiting permission')})`
-          }</span></div>`
-        : '';
-
-      endpointsBox.innerHTML = `
-        ${gpsStatusLine}
-        <div class="commute-endpoint-row"><span class="commute-endpoint-tag">🏠 Home Base</span><span class="commute-endpoint-addr">${homeAddr ? escapeHtml(homeAddr) : 'Not configured — add Home Address in ⚙ Settings'}</span></div>
-        <div class="commute-endpoint-row"><span class="commute-endpoint-tag">🏢 Primary Work / Duty Station</span><span class="commute-endpoint-addr">${workAddr ? escapeHtml(workAddr) : 'Not configured — add Work Address in ⚙ Settings'}</span></div>
-      `;
+      if (gpsBannerEl) {
+        if (isDevice) {
+          gpsBannerEl.innerHTML = `
+            <div class="commute-endpoints-box" style="margin-top:0; margin-bottom:10px;">
+              <div class="commute-endpoint-row">
+                <span class="commute-endpoint-tag">📍 Device Location (${escapeHtml(deviceGeoState.source || 'GPS')})</span>
+                <span class="commute-endpoint-addr">${
+                  deviceGeoState.lat !== null
+                    ? `${escapeHtml(deviceGeoState.cityLabel)} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)}) • Zone: ${activeLoc.toUpperCase()}`
+                    : `Unavailable (${escapeHtml(deviceGeoState.error || 'awaiting permission')})`
+                }</span>
+              </div>
+            </div>
+          `;
+        } else {
+          gpsBannerEl.innerHTML = '';
+        }
+      }
 
       const hazard = evaluateTrafficAndWeatherHazard(now);
 
@@ -5232,6 +5389,7 @@
         renderWeather(data, target.label);
         renderTelemetryPage(data);
         updateCommuteCheckModule();
+        renderNwsAlertsAndTravelPanel();
         renderBriefingFeed();
       } catch (err) {
         console.warn('Weather sync error:', err);
@@ -6172,6 +6330,25 @@
         mcb: config.mcbConsultUrl ? 'testing' : ''
       };
       updateConnectorStatusPills();
+
+      const calRows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
+      calRows.forEach(row => {
+        const calId = row.dataset.calId;
+        const badge = row.querySelector('.diag-pill');
+        const urlVal = (row.querySelector('.cal-url-in')?.value || '').trim();
+        if (!badge || !calId) return;
+        if (!urlVal) {
+          applyStatusPill(badge, '', 'NOT SET', 'No calendar .ics URL entered');
+          return;
+        }
+        const currentLabel = badge.textContent.trim();
+        if (currentLabel.startsWith('✓')) {
+          applyStatusPill(badge, 'testing', 'REFRESHING...', 'Refreshing calendar feed...');
+        } else {
+          applyStatusPill(badge, 'testing', 'TESTING...', 'Testing calendar feed...');
+        }
+      });
+
       showToast('Testing & refreshing feeds from current Settings inputs...');
       await Promise.all([
         testIcsRelayUrl(),
@@ -6466,6 +6643,7 @@
       resetAutoCycleTimerForPage(activePageIndex);
       renderOnCallPanel();
       renderExtendedHorizonPage();
+      renderNwsAlertsAndTravelPanel();
       renderBriefingFeed();
       updateCommuteCheckModule();
       renderPage3OpsAndWeather();
