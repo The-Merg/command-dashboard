@@ -4339,9 +4339,15 @@
       if (configuredCals.length === 0) {
         breakdownEl.innerHTML = `<div class="empty-state">Configure calendars in ⚙ Settings to see 30-day activity distribution.</div>`;
       } else {
-        const maxCalCount = Math.max(1, ...configuredCals.map(c => next30Events.filter(ev => ev.calId === c.id).length));
-        breakdownEl.innerHTML = configuredCals.map(c => {
-          const cnt = next30Events.filter(ev => ev.calId === c.id).length;
+        const sortedCals = configuredCals
+          .map(c => ({
+            cal: c,
+            cnt: next30Events.filter(ev => ev.calId === c.id).length
+          }))
+          .sort((a, b) => b.cnt - a.cnt || a.cal.name.localeCompare(b.cal.name));
+
+        const maxCalCount = Math.max(1, ...sortedCals.map(item => item.cnt));
+        breakdownEl.innerHTML = sortedCals.map(({ cal: c, cnt }) => {
           const pct = Math.round((cnt / maxCalCount) * 100);
           return `
             <div class="cal-breakdown-row" style="--cal-color:${c.color};">
