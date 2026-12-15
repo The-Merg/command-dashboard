@@ -5287,13 +5287,18 @@
       }
 
       const maxCount = Math.max(1, ...agencies.map(a => a.count));
+      let currentRank = 1;
       listEl.innerHTML = agencies.map((ag, idx) => {
+        if (idx > 0 && ag.count < agencies[idx - 1].count) {
+          currentRank = idx + 1;
+        }
         const pct = Math.max(10, Math.round((ag.count / maxCount) * 100));
-        const barColor = idx === 0 ? '#fbbf24' : '#38bdf8';
+        const isFirstPlace = currentRank === 1;
+        const barColor = isFirstPlace ? '#fbbf24' : '#38bdf8';
         return `
-          <div class="agency-rank-row${idx === 0 ? ' rank-1' : ''}" style="--cal-color:${barColor};">
+          <div class="agency-rank-row${isFirstPlace ? ' rank-1' : ''}" style="--cal-color:${barColor};">
             <div class="agency-rank-top">
-              <span style="display:flex; align-items:center; min-width:0;"><span class="agency-rank-badge">#${idx + 1}</span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ag.name)}</span></span>
+              <span style="display:flex; align-items:center; min-width:0;"><span class="agency-rank-badge">#${currentRank}</span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ag.name)}</span></span>
               <span style="font-variant-numeric:tabular-nums; color:${barColor}; flex-shrink:0;">${ag.count}</span>
             </div>
             <div class="cal-breakdown-bar"><div class="cal-breakdown-fill" style="width:${pct}%;"></div></div>
