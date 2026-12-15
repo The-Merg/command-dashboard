@@ -2290,6 +2290,65 @@
       cursor: pointer;
     }
 
+    .work-schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .work-day-card {
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 8px;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: stretch;
+    }
+
+    .work-day-card.inactive {
+      opacity: 0.48;
+    }
+
+    .work-day-check-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .work-day-check-label input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .work-day-hours-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .work-hour-in {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 6px;
+      padding: 4px 4px;
+      color: #f8fafc;
+      font-size: 0.74rem;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+    }
+
     .cal-config-row {
       display: grid;
       grid-template-columns: 145px 42px 1fr 125px auto 34px;
@@ -2455,8 +2514,7 @@
       border-radius: 12px;
       line-height: 1.45;
     }
-
-    @media (max-width: 1100px) {
+      @media (max-width: 1100px) {
       html, body { overflow: auto; }
       #dashboard-root { height: auto; min-height: 100vh; }
       .dash-page.page-tactical,
@@ -2466,6 +2524,7 @@
       .dash-header { flex-wrap: wrap; }
       .wx-forecast-list { grid-template-columns: repeat(2, 1fr); }
       .autocycle-config-grid { grid-template-columns: 1fr 1fr; }
+      .work-schedule-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -2804,13 +2863,6 @@
             <button type="button" class="modal-btn" data-dpad-modal="true" onclick="addCalendarConfigRow()">+ Add Calendar</button>
           </div>
         </div>
-        <div style="margin-bottom: 10px;">
-          <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Google Apps Script .ics Relay URL</label>
-          <div class="conn-field-row">
-            <input type="text" class="modal-input" id="cfg-ics-relay-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
-            <button type="button" class="diag-pill" id="conn-pill-ics-relay" data-dpad-modal="true" onclick="inspectConnectionStatusToast('icsRelay')">Ready</button>
-          </div>
-        </div>
         <div id="calendar-config-rows"></div>
       </div>
 
@@ -2824,15 +2876,24 @@
 
       <div class="modal-section">
         <div class="modal-section-title">
-          <span>🔌 Connectors &amp; Passwords (Google Tasks, Chinese OTG &amp; MCB-CID Consult)</span>
+          <span>🔌 Connectors &amp; Passwords</span>
         </div>
+
+        <div style="margin-bottom: 12px;">
+          <div class="conn-field-row">
+            <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700;">Google Apps Script .ics Relay URL</label>
+            <button type="button" class="diag-pill" id="conn-pill-ics-relay" data-dpad-modal="true" onclick="inspectConnectionStatusToast('icsRelay')">Not Set</button>
+          </div>
+          <input type="text" class="modal-input" id="cfg-ics-relay-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
+        </div>
+
         <div style="display: grid; grid-template-columns: 1fr 220px 185px; gap: 10px; margin-bottom: 12px;">
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Google Tasks Apps Script URL (/exec)</label>
             <div class="conn-field-row">
-              <input type="text" class="modal-input" id="cfg-tasks-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
-              <button type="button" class="diag-pill" id="conn-pill-tasks" data-dpad-modal="true" onclick="inspectConnectionStatusToast('tasks')">Ready</button>
+              <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700;">Google Tasks Web App URL (/exec)</label>
+              <button type="button" class="diag-pill" id="conn-pill-tasks" data-dpad-modal="true" onclick="inspectConnectionStatusToast('tasks')">Not Set</button>
             </div>
+            <input type="text" class="modal-input" id="cfg-tasks-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Tasks Password / Key</label>
@@ -2846,32 +2907,34 @@
             <input type="text" class="modal-input" id="cfg-tasks-list" data-dpad-modal="true" placeholder="Police" />
           </div>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 240px; gap: 10px; margin-bottom: 10px;">
+
+        <div style="display: grid; grid-template-columns: 1fr 240px; gap: 10px; margin-bottom: 12px;">
           <div>
-            <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Chinese OTG Apps Script Web App URL (/exec)</label>
             <div class="conn-field-row">
-              <input type="text" class="modal-input" id="cfg-chinese-otg-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
-              <button type="button" class="diag-pill" id="conn-pill-chinese-otg" data-dpad-modal="true" onclick="inspectConnectionStatusToast('chineseOtg')">Ready</button>
+              <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700;">Chinese OTG Apps Script Web App URL (/exec)</label>
+              <button type="button" class="diag-pill" id="conn-pill-chinese-otg" data-dpad-modal="true" onclick="inspectConnectionStatusToast('chineseOtg')">Not Set</button>
             </div>
+            <input type="text" class="modal-input" id="cfg-chinese-otg-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Chinese OTG Password / Key</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Chinese OTG Password / Key</label>
             <div style="display:flex; align-items:center; gap:5px;">
               <input type="password" class="modal-input" id="cfg-chinese-otg-key" data-dpad-modal="true" autocomplete="new-password" placeholder="••••••••••••" />
               <button type="button" class="modal-btn" id="btn-toggle-otg-key" data-dpad-modal="true" style="padding:7px 9px;" title="Show or Hide Password" onclick="togglePasswordMask('cfg-chinese-otg-key', 'btn-toggle-otg-key')">👁</button>
             </div>
           </div>
         </div>
+
         <div style="display: grid; grid-template-columns: 1fr 240px; gap: 10px;">
           <div>
-            <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">MCB-CID Consult Apps Script Web App URL (/exec)</label>
             <div class="conn-field-row">
-              <input type="text" class="modal-input" id="cfg-mcb-consult-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
-              <button type="button" class="diag-pill" id="conn-pill-mcb-consult" data-dpad-modal="true" onclick="inspectConnectionStatusToast('mcbConsult')">Ready</button>
+              <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700;">MCB-CID Consult Apps Script Web App URL (/exec)</label>
+              <button type="button" class="diag-pill" id="conn-pill-mcb-consult" data-dpad-modal="true" onclick="inspectConnectionStatusToast('mcbConsult')">Not Set</button>
             </div>
+            <input type="text" class="modal-input" id="cfg-mcb-consult-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">MCB-CID Consult Password / Key</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">MCB-CID Consult Password / Key</label>
             <div style="display:flex; align-items:center; gap:5px;">
               <input type="password" class="modal-input" id="cfg-mcb-consult-key" data-dpad-modal="true" autocomplete="new-password" placeholder="••••••••••••" />
               <button type="button" class="modal-btn" id="btn-toggle-mcb-key" data-dpad-modal="true" style="padding:7px 9px;" title="Show or Hide Password" onclick="togglePasswordMask('cfg-mcb-consult-key', 'btn-toggle-mcb-key')">👁</button>
@@ -2882,9 +2945,9 @@
 
       <div class="modal-section">
         <div class="modal-section-title">
-          <span>🚗 Commute Check Locations (Page 4)</span>
+          <span>🚗 Commute Check &amp; Work Schedule (Auto Time-Based)</span>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr 190px; gap: 10px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 190px; gap: 10px; margin-bottom: 10px;">
           <div>
             <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Home Address</label>
             <input type="text" class="modal-input" id="cfg-home-address" data-dpad-modal="true" placeholder="Buckhall, Manassas, VA 20111" />
@@ -2902,15 +2965,34 @@
             </select>
           </div>
         </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
+          <span style="font-size:0.74rem; font-weight:700; color:#93c5fd;">Work Days &amp; Hours (24h Start / End Hour)</span>
+          <label class="cal-personal-toggle" for="cfg-work-same-hours" style="height:28px;">
+            <input type="checkbox" id="cfg-work-same-hours" data-dpad-modal="true" onchange="handleWorkSameHoursToggle()" />
+            <span>Use same hours for all days</span>
+          </label>
+        </div>
+        <div class="work-schedule-grid" id="work-schedule-grid"></div>
       </div>
 
       <div class="modal-section">
         <div class="modal-section-title">
           <span>🌤 Clock &amp; Weather Location</span>
         </div>
-        <div style="display: grid; grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr; gap: 10px;">
+        <div style="display: grid; grid-template-columns: 1.05fr 1.3fr 1.1fr 0.9fr 0.65fr 0.65fr; gap: 8px;">
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Location Label</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Weather Source</label>
+            <select class="modal-input" id="cfg-weather-loc-mode" data-dpad-modal="true" onchange="toggleWeatherManualInputs()">
+              <option value="follow">Home / Work</option>
+              <option value="manual">Manual Location</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Manual City, State, Zip</label>
+            <input type="text" class="modal-input" id="cfg-manual-weather-query" data-dpad-modal="true" placeholder="Manassas, VA 20111" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Manual Display Label</label>
             <input type="text" class="modal-input" id="cfg-location-label" data-dpad-modal="true" placeholder="Buckhall / Manassas, VA" />
           </div>
           <div>
@@ -2921,11 +3003,11 @@
             </select>
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Latitude</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Manual Lat</label>
             <input type="number" step="0.01" class="modal-input" id="cfg-lat" data-dpad-modal="true" />
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Longitude</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Manual Lon</label>
             <input type="number" step="0.01" class="modal-input" id="cfg-lon" data-dpad-modal="true" />
           </div>
         </div>
@@ -2965,12 +3047,24 @@
     const BUILTIN_DEFAULTS = {
       theme: 'modern',
       clock24h: false,
+      weatherLocationMode: 'follow',
+      manualWeatherQuery: '',
       lat: 38.79,
       lon: -77.52,
       locationLabel: 'Buckhall / Manassas, VA',
       homeAddress: '',
       workAddress: '',
       currentLocationMode: 'auto',
+      workSameHoursAllDays: true,
+      workSchedule: [
+        { enabled: false, startHour: 7, endHour: 16 },
+        { enabled: true, startHour: 7, endHour: 16 },
+        { enabled: true, startHour: 7, endHour: 16 },
+        { enabled: true, startHour: 7, endHour: 16 },
+        { enabled: true, startHour: 7, endHour: 16 },
+        { enabled: true, startHour: 7, endHour: 16 },
+        { enabled: false, startHour: 7, endHour: 16 }
+      ],
       showPersonalCalendars: true,
       showAllDayEvents: true,
       autoCycleEnabled: false,
@@ -3042,9 +3136,9 @@
     let chineseOtgError = '';
     let mcbConsultData = null;
     let mcbConsultError = '';
+    let connectionTestingState = {};
     let tasksLastError = '';
     let tasksLastSynced = false;
-    let connectionTestingState = {};
 
     const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 97);
 
@@ -3054,6 +3148,20 @@
         const raw = Array.isArray(arr) ? parseFloat(arr[i]) : NaN;
         if (isNaN(raw) || raw < 0) return defaults[i];
         return Math.min(1440, Math.round(raw * 10) / 10);
+      });
+    }
+
+    function sanitizeWorkSchedule(rawSched) {
+      const defaults = BUILTIN_DEFAULTS.workSchedule;
+      return [0, 1, 2, 3, 4, 5, 6].map(dayIdx => {
+        const item = Array.isArray(rawSched) && rawSched[dayIdx] ? rawSched[dayIdx] : defaults[dayIdx];
+        const startH = parseInt(item.startHour, 10);
+        const endH = parseInt(item.endHour, 10);
+        return {
+          enabled: item.enabled !== undefined ? Boolean(item.enabled) : defaults[dayIdx].enabled,
+          startHour: !isNaN(startH) && startH >= 0 && startH <= 23 ? startH : 7,
+          endHour: !isNaN(endH) && endH >= 0 && endH <= 24 ? endH : 16
+        };
       });
     }
 
@@ -3077,12 +3185,16 @@
         ...rawObj,
         homeAddress: String(rawObj.homeAddress || '').trim(),
         workAddress: String(rawObj.workAddress || '').trim(),
+        manualWeatherQuery: String(rawObj.manualWeatherQuery || '').trim(),
         tasksKey: String(rawObj.tasksKey || '').trim(),
         chineseOtgUrl: String(rawObj.chineseOtgUrl || '').trim(),
         chineseOtgKey: String(rawObj.chineseOtgKey || '').trim(),
         mcbConsultUrl: String(rawObj.mcbConsultUrl || '').trim(),
         mcbConsultKey: String(rawObj.mcbConsultKey || '').trim(),
+        weatherLocationMode: ['follow', 'manual'].includes(rawObj.weatherLocationMode) ? rawObj.weatherLocationMode : 'follow',
         currentLocationMode: ['auto', 'home', 'work'].includes(rawObj.currentLocationMode) ? rawObj.currentLocationMode : 'auto',
+        workSameHoursAllDays: rawObj.workSameHoursAllDays !== false,
+        workSchedule: sanitizeWorkSchedule(rawObj.workSchedule),
         showPersonalCalendars: rawObj.showPersonalCalendars !== false,
         showAllDayEvents: rawObj.showAllDayEvents !== false,
         autoCycleEnabled: Boolean(rawObj.autoCycleEnabled),
@@ -4247,8 +4359,14 @@
     function resolveActiveLocationState(now = new Date()) {
       const mode = config.currentLocationMode || 'auto';
       if (mode === 'home' || mode === 'work') return mode;
+      const sched = sanitizeWorkSchedule(config.workSchedule);
+      const dayRule = sched[now.getDay()];
+      if (!dayRule || !dayRule.enabled) return 'home';
       const hr = now.getHours();
-      return (hr >= 7 && hr < 16) ? 'work' : 'home';
+      if (dayRule.startHour <= dayRule.endHour) {
+        return (hr >= dayRule.startHour && hr < dayRule.endHour) ? 'work' : 'home';
+      }
+      return (hr >= dayRule.startHour || hr < dayRule.endHour) ? 'work' : 'home';
     }
 
     function setCommuteLocationMode(locMode) {
@@ -4256,6 +4374,9 @@
       commuteReverseOverride = null;
       saveConfig();
       updateCommuteCheckModule();
+      if ((config.weatherLocationMode || 'follow') === 'follow') {
+        syncWeather();
+      }
       refreshDpadFocusAfterDomChange(`#loc-pill-${config.currentLocationMode}`);
     }
 
@@ -4804,9 +4925,70 @@
       if (weatherData) renderTelemetryPage(weatherData);
     }
 
+    let activeWeatherLabel = '';
+
+    function formatShortWeatherLabel(rawAddr, fallbackTag) {
+      const clean = String(rawAddr || '').trim();
+      if (!clean) return fallbackTag;
+      const parts = clean.split(',').map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const cityPart = parts[parts.length - 2];
+        const stateZipPart = parts[parts.length - 1].replace(/\s+\d{5}(?:-\d{4})?$/, '').trim();
+        return `${cityPart}, ${stateZipPart} (${fallbackTag})`;
+      }
+      return `${clean} (${fallbackTag})`;
+    }
+
+    async function resolveWeatherTarget() {
+      const wxMode = config.weatherLocationMode || 'follow';
+      if (wxMode === 'manual') {
+        const manualQuery = (config.manualWeatherQuery || '').trim();
+        const customLabel = (config.locationLabel || '').trim();
+        if (manualQuery) {
+          const pt = await geocodeAddressCached(manualQuery);
+          if (pt && typeof pt.lat === 'number' && typeof pt.lon === 'number') {
+            return {
+              lat: pt.lat,
+              lon: pt.lon,
+              label: customLabel || manualQuery
+            };
+          }
+        }
+        return {
+          lat: Number(config.lat) || 38.79,
+          lon: Number(config.lon) || -77.52,
+          label: customLabel || manualQuery || `${config.lat}, ${config.lon}`
+        };
+      }
+
+      const activeLoc = resolveActiveLocationState(new Date());
+      const isWork = activeLoc === 'work';
+      const targetAddr = isWork ? (config.workAddress || '').trim() : (config.homeAddress || '').trim();
+      const tag = isWork ? 'Work' : 'Home';
+
+      if (targetAddr) {
+        const pt = await geocodeAddressCached(targetAddr);
+        if (pt && typeof pt.lat === 'number' && typeof pt.lon === 'number') {
+          return {
+            lat: pt.lat,
+            lon: pt.lon,
+            label: formatShortWeatherLabel(targetAddr, tag)
+          };
+        }
+      }
+
+      return {
+        lat: Number(config.lat) || 38.79,
+        lon: Number(config.lon) || -77.52,
+        label: ((config.locationLabel || '').trim() || 'Buckhall / Manassas, VA') + ` (${tag})`
+      };
+    }
+
     async function syncWeather() {
-      const lat = Number(config.lat) || 38.79;
-      const lon = Number(config.lon) || -77.52;
+      const target = await resolveWeatherTarget();
+      const lat = target.lat;
+      const lon = target.lon;
+      activeWeatherLabel = target.label;
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
 
       try {
@@ -4832,7 +5014,7 @@
       document.getElementById('wx-now-icon').textContent = curMeta.icon;
       document.getElementById('wx-now-temp').textContent = `${curTemp}°`;
       document.getElementById('wx-now-cond').textContent = curMeta.label;
-      document.getElementById('wx-now-loc').textContent = config.locationLabel || `${config.lat}, ${config.lon}`;
+      document.getElementById('wx-now-loc').textContent = activeWeatherLabel || config.locationLabel || `${config.lat}, ${config.lon}`;
 
       const hiToday = Math.round(data.daily.temperature_2m_max[0]);
       const loToday = Math.round(data.daily.temperature_2m_min[0]);
@@ -4962,7 +5144,8 @@
       if (weatherData && weatherData.current) {
         const wind = Math.round(weatherData.current.wind_speed_10m);
         const feels = Math.round(weatherData.current.apparent_temperature);
-        messages.push(`${config.locationLabel}: Feels like ${feels}°F • Wind ${wind} mph`);
+        const wxLoc = activeWeatherLabel || config.locationLabel;
+        messages.push(`${wxLoc}: Feels like ${feels}°F • Wind ${wind} mph`);
       }
 
       el.textContent = messages[tickerIndex % messages.length];
@@ -5285,46 +5468,145 @@
       else refreshAllFeeds(true);
     }
 
+    function toggleWeatherManualInputs() {
+      const modeEl = document.getElementById('cfg-weather-loc-mode');
+      const isManual = modeEl && modeEl.value === 'manual';
+      ['cfg-manual-weather-query', 'cfg-location-label', 'cfg-lat', 'cfg-lon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = !isManual;
+          el.style.opacity = isManual ? '1' : '0.45';
+        }
+      });
+    }
+
+    const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    function renderWorkScheduleGrid(schedArray, sameHoursFlag) {
+      const grid = document.getElementById('work-schedule-grid');
+      if (!grid) return;
+      const sched = sanitizeWorkSchedule(schedArray);
+      const firstEnabledIdx = Math.max(0, sched.findIndex(d => d.enabled));
+      const masterStart = sched[firstEnabledIdx].startHour;
+      const masterEnd = sched[firstEnabledIdx].endHour;
+
+      grid.innerHTML = DAY_NAMES_SHORT.map((dayLabel, idx) => {
+        const rule = sched[idx];
+        const isLockedBySame = sameHoursFlag && idx !== firstEnabledIdx;
+        const startVal = sameHoursFlag ? masterStart : rule.startHour;
+        const endVal = sameHoursFlag ? masterEnd : rule.endHour;
+        return `
+          <div class="work-day-card${rule.enabled ? '' : ' inactive'}" data-work-day="${idx}">
+            <label class="work-day-check-label">
+              <input type="checkbox" class="work-day-en" data-dpad-modal="true" ${rule.enabled ? 'checked' : ''} onchange="handleWorkDayToggle(${idx})" />
+              <span>${dayLabel}</span>
+            </label>
+            <div class="work-day-hours-row">
+              <input type="number" min="0" max="23" class="work-hour-in work-day-start" data-dpad-modal="true" value="${startVal}" ${!rule.enabled || isLockedBySame ? 'disabled' : ''} title="${dayLabel} Start Hour (0-23)" oninput="handleWorkHourSync(${idx})" />
+              <input type="number" min="0" max="24" class="work-hour-in work-day-end" data-dpad-modal="true" value="${endVal}" ${!rule.enabled || isLockedBySame ? 'disabled' : ''} title="${dayLabel} End Hour (0-24)" oninput="handleWorkHourSync(${idx})" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function readWorkScheduleFromModal() {
+      const cards = document.querySelectorAll('#work-schedule-grid .work-day-card');
+      const raw = Array.from(cards).map(card => ({
+        enabled: Boolean(card.querySelector('.work-day-en')?.checked),
+        startHour: card.querySelector('.work-day-start')?.value ?? 7,
+        endHour: card.querySelector('.work-day-end')?.value ?? 16
+      }));
+      const sanitized = sanitizeWorkSchedule(raw);
+      const sameHours = Boolean(document.getElementById('cfg-work-same-hours')?.checked);
+      if (sameHours) {
+        const firstEnabled = sanitized.find(d => d.enabled) || sanitized[1];
+        sanitized.forEach(d => {
+          d.startHour = firstEnabled.startHour;
+          d.endHour = firstEnabled.endHour;
+        });
+      }
+      return sanitized;
+    }
+
+    function handleWorkSameHoursToggle() {
+      const sameHours = Boolean(document.getElementById('cfg-work-same-hours')?.checked);
+      const current = readWorkScheduleFromModal();
+      renderWorkScheduleGrid(current, sameHours);
+    }
+
+    function handleWorkDayToggle() {
+      const sameHours = Boolean(document.getElementById('cfg-work-same-hours')?.checked);
+      const current = readWorkScheduleFromModal();
+      renderWorkScheduleGrid(current, sameHours);
+    }
+
+    function handleWorkHourSync(changedIdx) {
+      const sameHours = Boolean(document.getElementById('cfg-work-same-hours')?.checked);
+      if (!sameHours) return;
+      const cards = document.querySelectorAll('#work-schedule-grid .work-day-card');
+      const sourceCard = cards[changedIdx];
+      if (!sourceCard) return;
+      const sVal = sourceCard.querySelector('.work-day-start')?.value;
+      const eVal = sourceCard.querySelector('.work-day-end')?.value;
+      cards.forEach((card, idx) => {
+        if (idx === changedIdx) return;
+        const sIn = card.querySelector('.work-day-start');
+        const eIn = card.querySelector('.work-day-end');
+        if (sIn && sVal !== undefined) sIn.value = sVal;
+        if (eIn && eVal !== undefined) eIn.value = eVal;
+      });
+    }
+
     function openSettingsModal() {
       const modal = document.getElementById('settings-modal');
-      document.getElementById('cfg-ics-relay-url').value = config.icsRelayUrl || '';
-      document.getElementById('cfg-tasks-url').value = config.tasksUrl || '';
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+
+      setVal('cfg-ics-relay-url', config.icsRelayUrl || '');
+      setVal('cfg-tasks-url', config.tasksUrl || '');
 
       const tasksKeyEl = document.getElementById('cfg-tasks-key');
       const tasksToggleBtn = document.getElementById('btn-toggle-tasks-key');
       if (tasksKeyEl) { tasksKeyEl.type = 'password'; tasksKeyEl.value = config.tasksKey || ''; }
       if (tasksToggleBtn) tasksToggleBtn.textContent = '👁';
 
-      document.getElementById('cfg-tasks-list').value = config.tasksList || '';
+      setVal('cfg-tasks-list', config.tasksList || '');
 
-      document.getElementById('cfg-chinese-otg-url').value = config.chineseOtgUrl || '';
+      setVal('cfg-chinese-otg-url', config.chineseOtgUrl || '');
       const otgKeyEl = document.getElementById('cfg-chinese-otg-key');
       const otgToggleBtn = document.getElementById('btn-toggle-otg-key');
       if (otgKeyEl) { otgKeyEl.type = 'password'; otgKeyEl.value = config.chineseOtgKey || ''; }
       if (otgToggleBtn) otgToggleBtn.textContent = '👁';
 
-      document.getElementById('cfg-mcb-consult-url').value = config.mcbConsultUrl || '';
+      setVal('cfg-mcb-consult-url', config.mcbConsultUrl || '');
       const mcbKeyEl = document.getElementById('cfg-mcb-consult-key');
       const mcbToggleBtn = document.getElementById('btn-toggle-mcb-key');
       if (mcbKeyEl) { mcbKeyEl.type = 'password'; mcbKeyEl.value = config.mcbConsultKey || ''; }
       if (mcbToggleBtn) mcbToggleBtn.textContent = '👁';
 
-      document.getElementById('cfg-home-address').value = config.homeAddress || '';
-      document.getElementById('cfg-work-address').value = config.workAddress || '';
-      document.getElementById('cfg-current-loc-mode').value = config.currentLocationMode || 'auto';
-      document.getElementById('cfg-location-label').value = config.locationLabel || 'Buckhall / Manassas, VA';
-      document.getElementById('cfg-clock-24h').value = String(Boolean(config.clock24h));
-      document.getElementById('cfg-lat').value = config.lat;
-      document.getElementById('cfg-lon').value = config.lon;
+      setVal('cfg-home-address', config.homeAddress || '');
+      setVal('cfg-work-address', config.workAddress || '');
+      setVal('cfg-current-loc-mode', config.currentLocationMode || 'auto');
+      const sameHoursEl = document.getElementById('cfg-work-same-hours');
+      if (sameHoursEl) sameHoursEl.checked = config.workSameHoursAllDays !== false;
+      renderWorkScheduleGrid(config.workSchedule, config.workSameHoursAllDays !== false);
+
+      setVal('cfg-weather-loc-mode', config.weatherLocationMode || 'follow');
+      setVal('cfg-manual-weather-query', config.manualWeatherQuery || '');
+      setVal('cfg-location-label', config.locationLabel || 'Buckhall / Manassas, VA');
+      setVal('cfg-clock-24h', String(Boolean(config.clock24h)));
+      setVal('cfg-lat', config.lat);
+      setVal('cfg-lon', config.lon);
+      toggleWeatherManualInputs();
 
       const autoToggleEl = document.getElementById('cfg-autocycle-enabled');
       if (autoToggleEl) autoToggleEl.checked = Boolean(config.autoCycleEnabled);
 
       const durations = sanitizePageDurationsMin(config.pageDurationsMin);
-      document.getElementById('cfg-page-min-0').value = durations[0];
-      document.getElementById('cfg-page-min-1').value = durations[1];
-      document.getElementById('cfg-page-min-2').value = durations[2];
-      document.getElementById('cfg-page-min-3').value = durations[3];
+      setVal('cfg-page-min-0', durations[0]);
+      setVal('cfg-page-min-1', durations[1]);
+      setVal('cfg-page-min-2', durations[2]);
+      setVal('cfg-page-min-3', durations[3]);
 
       ['modern', 'scifi', 'solari'].forEach(t => {
         const card = document.getElementById(`style-opt-${t}`);
@@ -5334,8 +5616,10 @@
       updatePersonalToggleButtonUi();
 
       const container = document.getElementById('calendar-config-rows');
-      container.innerHTML = '';
-      (config.calendars || []).forEach(cal => appendCalendarConfigRow(cal));
+      if (container) {
+        container.innerHTML = '';
+        (config.calendars || []).forEach(cal => appendCalendarConfigRow(cal));
+      }
 
       const badgeContainer = document.getElementById('custom-badge-config-rows');
       if (badgeContainer) {
@@ -5344,7 +5628,7 @@
       }
 
       syncConnectionStatusPillsFromModal();
-      modal.classList.add('open');
+      if (modal) modal.classList.add('open');
       updateAutoCyclePillUi();
 
       if (dpadState.active) {
@@ -5646,6 +5930,10 @@
       config.homeAddress = (document.getElementById('cfg-home-address').value || '').trim();
       config.workAddress = (document.getElementById('cfg-work-address').value || '').trim();
       config.currentLocationMode = document.getElementById('cfg-current-loc-mode').value || 'auto';
+      config.workSameHoursAllDays = Boolean(document.getElementById('cfg-work-same-hours')?.checked);
+      config.workSchedule = readWorkScheduleFromModal();
+      config.weatherLocationMode = document.getElementById('cfg-weather-loc-mode')?.value || 'follow';
+      config.manualWeatherQuery = (document.getElementById('cfg-manual-weather-query')?.value || '').trim();
       config.locationLabel = (document.getElementById('cfg-location-label').value || '').trim() || 'Buckhall / Manassas, VA';
       config.clock24h = document.getElementById('cfg-clock-24h').value === 'true';
       config.lat = parseFloat(document.getElementById('cfg-lat').value) || 38.79;
