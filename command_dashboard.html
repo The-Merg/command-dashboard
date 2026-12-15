@@ -433,6 +433,15 @@
       min-height: 38px;
     }
 
+    .universal-filter-right {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
     .universal-filter-label {
       font-size: 0.72rem;
       font-weight: 800;
@@ -1003,8 +1012,8 @@
 
     .right-col-stack {
       display: grid;
-      grid-template-rows: 1.22fr 0.78fr;
-      gap: 16px;
+      grid-template-rows: 1.6fr 0.4fr;
+      gap: 11px;
       min-height: 0;
     }
 
@@ -1100,17 +1109,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 2px;
       text-align: center;
-      padding: 8px 6px;
-      border-radius: 12px;
+      padding: 4px 5px;
+      border-radius: 10px;
       background: rgba(30, 41, 59, 0.56);
       border: 1px solid rgba(148, 163, 184, 0.12);
       min-width: 0;
     }
 
     .wx-day-name {
-      font-size: 0.78rem;
+      font-size: 0.7rem;
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -1118,16 +1127,16 @@
     }
 
     .wx-day-icon {
-      font-size: 1.45rem;
+      font-size: 1.06rem;
       line-height: 1;
-      margin: 2px 0;
+      margin: 1px 0;
     }
 
     .wx-day-desc {
-      font-size: 0.7rem;
+      font-size: 0.64rem;
       font-weight: 600;
       color: #94a3b8;
-      line-height: 1.2;
+      line-height: 1.15;
       max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
@@ -1135,7 +1144,7 @@
     }
 
     .wx-day-temps {
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -1203,8 +1212,10 @@
     .oncall-hero-card.upcoming {
       background: rgba(30, 41, 59, 0.56);
       border-color: rgba(148, 163, 184, 0.22);
-      padding: 11px 14px;
+      border-left: 4px solid var(--cal-color, #64748b);
+      padding: 12px 15px;
       gap: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
 
     body.theme-scifi .oncall-hero-card {
@@ -1786,16 +1797,16 @@
     }
 
     .mcb-group-title {
-      font-size: 1.75rem;
-      font-weight: 900;
-      line-height: 1;
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.1;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       color: #f8fafc;
     }
 
     .mcb-group-total {
-      font-size: 1.75rem;
+      font-size: 1.55rem;
       font-weight: 900;
       line-height: 1;
       color: var(--grp-color, #38bdf8);
@@ -2351,6 +2362,20 @@
       background: rgba(127, 29, 29, 0.35);
     }
 
+    .diag-pill.warn {
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.35);
+    }
+
+    .conn-field-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
     .modal-input {
       width: 100%;
       background: #0b1120;
@@ -2509,6 +2534,7 @@
     <div class="universal-filter-bar" aria-label="Calendar Filters">
       <span class="universal-filter-label">Calendars</span>
       <div class="cal-legend" id="calendar-legend"></div>
+      <div class="universal-filter-right" id="universal-filter-right"></div>
     </div>
 
     <div id="pages-viewport">
@@ -2780,7 +2806,10 @@
         </div>
         <div style="margin-bottom: 10px;">
           <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Google Apps Script .ics Relay URL</label>
-          <input type="text" class="modal-input" id="cfg-ics-relay-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
+          <div class="conn-field-row">
+            <input type="text" class="modal-input" id="cfg-ics-relay-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
+            <button type="button" class="diag-pill" id="conn-pill-ics-relay" data-dpad-modal="true" onclick="inspectConnectionStatusToast('icsRelay')">Ready</button>
+          </div>
         </div>
         <div id="calendar-config-rows"></div>
       </div>
@@ -2795,15 +2824,18 @@
 
       <div class="modal-section">
         <div class="modal-section-title">
-          <span>☑ Google Tasks Connector (Apps Script / OAuth)</span>
+          <span>🔌 Connectors &amp; Passwords (Google Tasks, Chinese OTG &amp; MCB-CID Consult)</span>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 220px 185px; gap: 10px; margin-bottom: 8px;">
+        <div style="display: grid; grid-template-columns: 1fr 220px 185px; gap: 10px; margin-bottom: 12px;">
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Apps Script Web App URL (/exec)</label>
-            <input type="text" class="modal-input" id="cfg-tasks-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Google Tasks Apps Script URL (/exec)</label>
+            <div class="conn-field-row">
+              <input type="text" class="modal-input" id="cfg-tasks-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
+              <button type="button" class="diag-pill" id="conn-pill-tasks" data-dpad-modal="true" onclick="inspectConnectionStatusToast('tasks')">Ready</button>
+            </div>
           </div>
           <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Password / Key</label>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Tasks Password / Key</label>
             <div style="display:flex; align-items:center; gap:5px;">
               <input type="password" class="modal-input" id="cfg-tasks-key" data-dpad-modal="true" autocomplete="new-password" placeholder="••••••••••••" />
               <button type="button" class="modal-btn" id="btn-toggle-tasks-key" data-dpad-modal="true" style="padding:7px 9px;" title="Show or Hide Password" onclick="togglePasswordMask('cfg-tasks-key', 'btn-toggle-tasks-key')">👁</button>
@@ -2814,26 +2846,13 @@
             <input type="text" class="modal-input" id="cfg-tasks-list" data-dpad-modal="true" placeholder="Police" />
           </div>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional Google OAuth Client ID</label>
-            <input type="text" class="modal-input" id="cfg-tasks-client-id" data-dpad-modal="true" placeholder="Optional: 1234567890-abc.apps.googleusercontent.com" />
-          </div>
-          <div>
-            <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Optional OAuth Bearer Token</label>
-            <input type="password" class="modal-input" id="cfg-tasks-token" data-dpad-modal="true" autocomplete="new-password" placeholder="Optional Bearer Token" />
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-section">
-        <div class="modal-section-title">
-          <span>📊 Page 3 Connectors (Chinese OTG &amp; MCB-CID Consult)</span>
-        </div>
         <div style="display: grid; grid-template-columns: 1fr 240px; gap: 10px; margin-bottom: 10px;">
           <div>
             <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Chinese OTG Apps Script Web App URL (/exec)</label>
-            <input type="text" class="modal-input" id="cfg-chinese-otg-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
+            <div class="conn-field-row">
+              <input type="text" class="modal-input" id="cfg-chinese-otg-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
+              <button type="button" class="diag-pill" id="conn-pill-chinese-otg" data-dpad-modal="true" onclick="inspectConnectionStatusToast('chineseOtg')">Ready</button>
+            </div>
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">Chinese OTG Password / Key</label>
@@ -2846,7 +2865,10 @@
         <div style="display: grid; grid-template-columns: 1fr 240px; gap: 10px;">
           <div>
             <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">MCB-CID Consult Apps Script Web App URL (/exec)</label>
-            <input type="text" class="modal-input" id="cfg-mcb-consult-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" />
+            <div class="conn-field-row">
+              <input type="text" class="modal-input" id="cfg-mcb-consult-url" data-dpad-modal="true" placeholder="https://script.google.com/macros/s/.../exec" oninput="syncConnectionStatusPillsFromModal()" />
+              <button type="button" class="diag-pill" id="conn-pill-mcb-consult" data-dpad-modal="true" onclick="inspectConnectionStatusToast('mcbConsult')">Ready</button>
+            </div>
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:#93c5fd; font-weight:700; margin-bottom:4px;">MCB-CID Consult Password / Key</label>
@@ -2950,14 +2972,13 @@
       workAddress: '',
       currentLocationMode: 'auto',
       showPersonalCalendars: true,
+      showAllDayEvents: true,
       autoCycleEnabled: false,
       pageDurationsMin: [2, 1, 1, 1.5],
       icsRelayUrl: '',
       tasksUrl: '',
       tasksKey: '',
       tasksList: '',
-      tasksClientId: '',
-      tasksToken: '',
       chineseOtgUrl: '',
       chineseOtgKey: '',
       mcbConsultUrl: '',
@@ -3021,6 +3042,9 @@
     let chineseOtgError = '';
     let mcbConsultData = null;
     let mcbConsultError = '';
+    let tasksLastError = '';
+    let tasksLastSynced = false;
+    let connectionTestingState = {};
 
     const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * 97);
 
@@ -3060,6 +3084,7 @@
         mcbConsultKey: String(rawObj.mcbConsultKey || '').trim(),
         currentLocationMode: ['auto', 'home', 'work'].includes(rawObj.currentLocationMode) ? rawObj.currentLocationMode : 'auto',
         showPersonalCalendars: rawObj.showPersonalCalendars !== false,
+        showAllDayEvents: rawObj.showAllDayEvents !== false,
         autoCycleEnabled: Boolean(rawObj.autoCycleEnabled),
         pageDurationsMin: resolvedDurationsMin,
         calendars: Array.isArray(rawObj.calendars)
@@ -3427,13 +3452,27 @@
       return found.enabled !== false;
     }
 
+    function isAllDayEventsShown() {
+      return config.showAllDayEvents !== false;
+    }
+
     function hasVisiblePersonalCalendars() {
       if (config.showPersonalCalendars === false) return false;
       return (config.calendars || []).some(c => c.isPersonal && c.enabled !== false);
     }
 
     function toggleShowPersonalCalendars(fromModal = false) {
-      config.showPersonalCalendars = config.showPersonalCalendars === false ? true : false;
+      const nextShown = config.showPersonalCalendars === false ? true : false;
+      config.showPersonalCalendars = nextShown;
+      if (!nextShown) {
+        (config.calendars || []).forEach(c => {
+          if (c.isPersonal) c.enabled = false;
+        });
+      } else {
+        (config.calendars || []).forEach(c => {
+          if (c.isPersonal) c.enabled = true;
+        });
+      }
       saveConfig();
       updatePersonalToggleButtonUi();
       renderCalendarLegend();
@@ -3442,10 +3481,21 @@
       updateCommuteCheckModule();
       updateNextEventCountdown();
       renderOnCallPanel();
-      showToast(config.showPersonalCalendars ? 'Personal calendars shown.' : 'Personal calendars hidden.');
+      showToast(config.showPersonalCalendars ? 'Personal calendars shown and enabled.' : 'Personal calendars hidden and turned off.');
       if (!fromModal) {
         refreshDpadFocusAfterDomChange('#btn-toggle-personal-legend');
       }
+    }
+
+    function toggleShowAllDayEvents() {
+      config.showAllDayEvents = config.showAllDayEvents === false ? true : false;
+      saveConfig();
+      renderCalendarLegend();
+      renderCalendars();
+      renderExtendedHorizonPage();
+      updateCommuteCheckModule();
+      showToast(config.showAllDayEvents ? 'All Day events shown.' : 'All Day events filtered out.');
+      refreshDpadFocusAfterDomChange('#btn-toggle-allday-legend');
     }
 
     function updatePersonalToggleButtonUi() {
@@ -3763,6 +3813,7 @@
         updateCommuteCheckModule();
         renderOnCallPanel();
         statusEl.textContent = 'CAL: 0 Configured';
+        syncConnectionStatusPillsFromModal();
         return;
       }
 
@@ -3865,24 +3916,13 @@
 
     function renderCalendarLegend() {
       const container = document.getElementById('calendar-legend');
+      const rightContainer = document.getElementById('universal-filter-right');
       if (!container) return;
       container.innerHTML = '';
+      if (rightContainer) rightContainer.innerHTML = '';
 
       const allCals = config.calendars || [];
       const hasAnyPersonal = allCals.some(c => c.isPersonal);
-
-      if (hasAnyPersonal) {
-        const pBtn = document.createElement('button');
-        pBtn.type = 'button';
-        const isShown = config.showPersonalCalendars !== false;
-        pBtn.className = `cal-chip legend-personal-btn${isShown ? '' : ' muted'}`;
-        pBtn.id = 'btn-toggle-personal-legend';
-        pBtn.dataset.dpadNav = 'true';
-        pBtn.title = 'Show or hide all Personal-flagged calendars';
-        pBtn.innerHTML = `<span>${isShown ? '👁' : '🙈'}</span><span>Personal</span>`;
-        pBtn.onclick = () => toggleShowPersonalCalendars(false);
-        container.appendChild(pBtn);
-      }
 
       allCals.forEach(cal => {
         const isHiddenPersonal = Boolean(cal.isPersonal && config.showPersonalCalendars === false);
@@ -3900,12 +3940,43 @@
         };
         container.appendChild(chip);
       });
+
+      const targetRight = rightContainer || container;
+
+      if (hasAnyPersonal) {
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        const isShown = config.showPersonalCalendars !== false;
+        pBtn.className = `cal-chip legend-personal-btn${isShown ? '' : ' muted'}`;
+        pBtn.id = 'btn-toggle-personal-legend';
+        pBtn.dataset.dpadNav = 'true';
+        pBtn.title = 'Toggle Personal events & calendars (dimmed/crossed out = filtered)';
+        pBtn.innerHTML = `<span>${isShown ? '👁' : '🙈'}</span><span>Personal</span>`;
+        pBtn.onclick = () => toggleShowPersonalCalendars(false);
+        targetRight.appendChild(pBtn);
+      }
+
+      const allDayBtn = document.createElement('button');
+      allDayBtn.type = 'button';
+      const allDayShown = isAllDayEventsShown();
+      allDayBtn.className = `cal-chip${allDayShown ? '' : ' muted'}`;
+      allDayBtn.id = 'btn-toggle-allday-legend';
+      allDayBtn.dataset.dpadNav = 'true';
+      allDayBtn.title = 'Toggle All Day events (dimmed/crossed out = filtered)';
+      allDayBtn.innerHTML = `<span>${allDayShown ? '☀' : '🚫'}</span><span>All Day</span>`;
+      allDayBtn.onclick = () => toggleShowAllDayEvents();
+      targetRight.appendChild(allDayBtn);
     }
 
     function toggleCalendarFilter(calId) {
       const cal = (config.calendars || []).find(c => c.id === calId);
       if (!cal) return;
-      cal.enabled = cal.enabled === false ? true : false;
+      const nextEnabled = cal.enabled === false ? true : false;
+      cal.enabled = nextEnabled;
+      if (nextEnabled && cal.isPersonal && config.showPersonalCalendars === false) {
+        config.showPersonalCalendars = true;
+        updatePersonalToggleButtonUi();
+      }
       saveConfig();
       renderCalendarLegend();
       renderCalendars();
@@ -4005,7 +4076,10 @@
       const dayAfterTomorrow = new Date(todayStart.getTime() + 2 * 86400000);
       const twoWeeksOut = new Date(todayStart.getTime() + 14 * 86400000);
 
-      const visibleEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId) && !isOnCallTitle(ev.title) && ev.end >= now);
+      const showAllDay = isAllDayEventsShown();
+      const visibleEvents = mergedEvents.filter(
+        ev => isCalendarEnabled(ev.calId) && !isOnCallTitle(ev.title) && (showAllDay || !ev.allDay) && ev.end >= now
+      );
 
       const todayListEl = document.getElementById('today-agenda-list');
       const todayEvents = visibleEvents.filter(ev => ev.start < tomorrowStart);
@@ -4070,7 +4144,8 @@
       const day15Start = new Date(todayStart.getTime() + 14 * 86400000);
       const day31End = new Date(todayStart.getTime() + 30 * 86400000);
 
-      const enabledEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId));
+      const showAllDay = isAllDayEventsShown();
+      const enabledEvents = mergedEvents.filter(ev => isCalendarEnabled(ev.calId) && (showAllDay || !ev.allDay));
       const days15to30 = enabledEvents.filter(ev => ev.start >= day15Start && ev.start < day31End);
 
       if (extBadgeEl) extBadgeEl.textContent = `${days15to30.length} Events`;
@@ -4364,8 +4439,9 @@
       }
 
       const fiveDaysOut = new Date(now.getTime() + 5 * 86400000);
+      const showAllDay = isAllDayEventsShown();
       const candidateEvents = mergedEvents.filter(ev =>
-        isCalendarEnabled(ev.calId) && !ev.allDay && !isOnCallTitle(ev.title) &&
+        isCalendarEnabled(ev.calId) && (showAllDay || !ev.allDay) && !ev.allDay && !isOnCallTitle(ev.title) &&
         ev.start >= now && ev.start <= fiveDaysOut && ev.location && ev.location.trim().length > 0 &&
         !/^https?:\/\//i.test(ev.location.trim())
       );
@@ -4507,7 +4583,7 @@
       } else {
         html += `
           <div class="oncall-hero-card upcoming" data-dpad-nav="true" style="--cal-color:#64748b;" onclick="showToast('Status: Standby / Off Duty Today')">
-            <div class="oncall-status-row"><span class="oncall-status-pill standby">○ STANDBY / OFF DUTY</span><span class="oncall-day-counter">OFF DUTY</span></div>
+            <div class="oncall-status-row"><span class="oncall-status-pill standby">○ STANDBY / OFF DUTY</span></div>
             <div class="oncall-title">Not Currently On-Call</div>
             <div class="oncall-span-dates"><span>No active On-Call rotation scheduled for today.</span></div>
           </div>
@@ -4539,12 +4615,15 @@
       const rawUrl = (config.tasksUrl || '').trim();
       const tasksKey = (config.tasksKey || '').trim();
       const statusEl = document.getElementById('sync-task-status');
+      tasksLastError = '';
+      tasksLastSynced = false;
 
       if (!rawUrl) {
         openTasks = [];
         renderTasksFilterBar();
         renderTasks();
         if (statusEl) statusEl.textContent = 'TASKS: Not Configured';
+        syncConnectionStatusPillsFromModal();
         refreshDpadFocusAfterDomChange();
         return;
       }
@@ -4568,21 +4647,18 @@
             fetchUrl = `${rawUrl}${sep}${queryParams.join('&')}`;
           }
 
-          const fetchOpts = { redirect: 'follow' };
-          if ((config.tasksToken || '').trim()) {
-            fetchOpts.headers = { Authorization: `Bearer ${config.tasksToken.trim()}` };
-          }
-
-          const res = await fetch(fetchUrl, fetchOpts);
+          const res = await fetch(fetchUrl, { redirect: 'follow' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           if (data && data.error) throw new Error(String(data.error));
           collected.push(...normalizeTaskPayload(data, listName));
+          tasksLastSynced = true;
         } catch (err) {
           hadError = err.message || 'Fetch error';
         }
       }
 
+      tasksLastError = hadError;
       const dedupTasks = new Map();
       for (const item of collected) {
         const key = `${item.list.toLowerCase()}|${item.title.toLowerCase()}`;
@@ -4608,6 +4684,7 @@
       if (statusEl) {
         statusEl.textContent = hadError && openTasks.length === 0 ? 'TASKS: Feed Error' : `TASKS (${labelText}): ${openTasks.length} Open`;
       }
+      syncConnectionStatusPillsFromModal();
       refreshDpadFocusAfterDomChange();
     }
 
@@ -4899,7 +4976,12 @@
     async function syncChineseOtgData() {
       const url = (config.chineseOtgUrl || '').trim();
       const key = (config.chineseOtgKey || '').trim();
-      if (!url) { chineseOtgData = null; chineseOtgError = ''; return; }
+      if (!url) {
+        chineseOtgData = null;
+        chineseOtgError = '';
+        syncConnectionStatusPillsFromModal();
+        return;
+      }
 
       try {
         const sep = url.includes('?') ? '&' : '?';
@@ -4932,12 +5014,18 @@
       } catch (err) {
         chineseOtgError = err && err.message ? err.message : 'Fetch error';
       }
+      syncConnectionStatusPillsFromModal();
     }
 
     async function syncMcbConsultData() {
       const url = (config.mcbConsultUrl || '').trim();
       const key = (config.mcbConsultKey || '').trim();
-      if (!url) { mcbConsultData = null; mcbConsultError = ''; return; }
+      if (!url) {
+        mcbConsultData = null;
+        mcbConsultError = '';
+        syncConnectionStatusPillsFromModal();
+        return;
+      }
 
       try {
         const sep = url.includes('?') ? '&' : '?';
@@ -4953,6 +5041,7 @@
       } catch (err) {
         mcbConsultError = err && err.message ? err.message : 'Fetch error';
       }
+      syncConnectionStatusPillsFromModal();
     }
 
     function renderChineseOtgColumn() {
@@ -5156,6 +5245,13 @@
     async function refreshAllFeeds(manual = false) {
       const btn = document.getElementById('btn-refresh');
       if (btn) btn.classList.add('spinning');
+      connectionTestingState = {
+        icsRelay: true,
+        tasks: true,
+        chineseOtg: true,
+        mcbConsult: true
+      };
+      syncConnectionStatusPillsFromModal();
 
       await Promise.allSettled([
         syncAllCalendars(),
@@ -5165,7 +5261,9 @@
         syncMcbConsultData()
       ]);
 
+      connectionTestingState = {};
       renderPage3OpsAndWeather();
+      syncConnectionStatusPillsFromModal();
 
       const now = new Date();
       const syncStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -5198,10 +5296,6 @@
       if (tasksToggleBtn) tasksToggleBtn.textContent = '👁';
 
       document.getElementById('cfg-tasks-list').value = config.tasksList || '';
-      const clientIdEl = document.getElementById('cfg-tasks-client-id');
-      if (clientIdEl) clientIdEl.value = config.tasksClientId || '';
-      const tasksTokenEl = document.getElementById('cfg-tasks-token');
-      if (tasksTokenEl) tasksTokenEl.value = config.tasksToken || '';
 
       document.getElementById('cfg-chinese-otg-url').value = config.chineseOtgUrl || '';
       const otgKeyEl = document.getElementById('cfg-chinese-otg-key');
@@ -5249,6 +5343,7 @@
         (config.customBadges || []).forEach(b => appendCustomBadgeConfigRow(b));
       }
 
+      syncConnectionStatusPillsFromModal();
       modal.classList.add('open');
       updateAutoCyclePillUi();
 
@@ -5288,17 +5383,132 @@
       else showToast(`Feed Error: ${diag.error || 'Unable to fetch .ics feed'}`, 4800);
     }
 
+    function applyStatusPillState(el, stateObj) {
+      if (!el) return;
+      el.className = `diag-pill${stateObj.cls ? ' ' + stateObj.cls : ''}`;
+      el.textContent = stateObj.text;
+      el.title = stateObj.title;
+    }
+
+    function getConnectorStatusDescriptor(kind, rawUrlValue) {
+      const url = String(rawUrlValue || '').trim();
+      if (connectionTestingState[kind]) {
+        return { cls: 'warn', text: '↻ Testing...', title: 'Testing connection...' };
+      }
+      if (!url) {
+        return { cls: '', text: 'Not Set', title: 'No URL configured' };
+      }
+
+      if (kind === 'icsRelay') {
+        const calDiags = Object.values(calendarDiagnostics);
+        if (calDiags.length === 0) {
+          return { cls: 'warn', text: 'Configured', title: 'Relay URL saved; run Test & Refresh Feeds to verify' };
+        }
+        const okCount = calDiags.filter(d => d.ok).length;
+        const errCount = calDiags.filter(d => !d.ok).length;
+        if (okCount > 0 && errCount === 0) {
+          return { cls: 'ok', text: `✓ ${okCount} Feed${okCount === 1 ? '' : 's'} OK`, title: `All ${okCount} calendar feed(s) responded with VCALENDAR` };
+        }
+        if (errCount > 0 && okCount === 0) {
+          return { cls: 'err', text: '✕ Relay Err', title: 'Calendar relay or feeds failed to return VCALENDAR' };
+        }
+        return { cls: 'warn', text: `⚠ ${okCount}/${calDiags.length} OK`, title: `${okCount} feed(s) succeeded, ${errCount} failed` };
+      }
+
+      if (kind === 'tasks') {
+        if (tasksLastError && !tasksLastSynced) {
+          return { cls: 'err', text: '✕ Conn Err', title: `Google Tasks error: ${tasksLastError}` };
+        }
+        if (tasksLastSynced || openTasks.length > 0) {
+          return { cls: 'ok', text: `✓ ${openTasks.length} Tasks`, title: `Connected to Google Tasks (${openTasks.length} open item(s))` };
+        }
+        return { cls: 'warn', text: 'Configured', title: 'Google Tasks URL saved; click Test & Refresh Feeds to test' };
+      }
+
+      if (kind === 'chineseOtg') {
+        if (chineseOtgError && !chineseOtgData) {
+          return { cls: 'err', text: '✕ Conn Err', title: `Chinese OTG error: ${chineseOtgError}` };
+        }
+        if (chineseOtgData) {
+          const active = parseInt(chineseOtgData.activeUsers ?? chineseOtgData['total active'] ?? 0, 10) || 0;
+          return { cls: 'ok', text: `✓ ${active} Active`, title: `Connected to Chinese OTG (${active} active members)` };
+        }
+        return { cls: 'warn', text: 'Configured', title: 'Chinese OTG URL saved; click Test & Refresh Feeds to test' };
+      }
+
+      if (kind === 'mcbConsult') {
+        if (mcbConsultError && !mcbConsultData) {
+          return { cls: 'err', text: '✕ Conn Err', title: `MCB-CID Consult error: ${mcbConsultError}` };
+        }
+        if (mcbConsultData) {
+          const total = parseInt(mcbConsultData.totalConsults ?? mcbConsultData.ytdConsults ?? mcbConsultData.totalCount ?? 0, 10) || 0;
+          return { cls: 'ok', text: `✓ ${total} Logs`, title: `Connected to MCB-CID Consult (${total} total records)` };
+        }
+        return { cls: 'warn', text: 'Configured', title: 'MCB-CID Consult URL saved; click Test & Refresh Feeds to test' };
+      }
+
+      return { cls: '', text: 'Ready', title: 'Ready' };
+    }
+
+    function syncConnectionStatusPillsFromModal() {
+      applyStatusPillState(
+        document.getElementById('conn-pill-ics-relay'),
+        getConnectorStatusDescriptor('icsRelay', document.getElementById('cfg-ics-relay-url')?.value ?? config.icsRelayUrl)
+      );
+      applyStatusPillState(
+        document.getElementById('conn-pill-tasks'),
+        getConnectorStatusDescriptor('tasks', document.getElementById('cfg-tasks-url')?.value ?? config.tasksUrl)
+      );
+      applyStatusPillState(
+        document.getElementById('conn-pill-chinese-otg'),
+        getConnectorStatusDescriptor('chineseOtg', document.getElementById('cfg-chinese-otg-url')?.value ?? config.chineseOtgUrl)
+      );
+      applyStatusPillState(
+        document.getElementById('conn-pill-mcb-consult'),
+        getConnectorStatusDescriptor('mcbConsult', document.getElementById('cfg-mcb-consult-url')?.value ?? config.mcbConsultUrl)
+      );
+    }
+
+    function inspectConnectionStatusToast(kind) {
+      const map = {
+        icsRelay: { label: 'ICS Relay', val: document.getElementById('cfg-ics-relay-url')?.value ?? config.icsRelayUrl },
+        tasks: { label: 'Google Tasks', val: document.getElementById('cfg-tasks-url')?.value ?? config.tasksUrl },
+        chineseOtg: { label: 'Chinese OTG', val: document.getElementById('cfg-chinese-otg-url')?.value ?? config.chineseOtgUrl },
+        mcbConsult: { label: 'MCB-CID Consult', val: document.getElementById('cfg-mcb-consult-url')?.value ?? config.mcbConsultUrl }
+      };
+      const entry = map[kind];
+      if (!entry) return;
+      const desc = getConnectorStatusDescriptor(kind, entry.val);
+      showToast(`${entry.label}: ${desc.text} — ${desc.title}`, 4400);
+    }
+
     function updateDiagnosticsBadges() {
       const rows = document.querySelectorAll('#calendar-config-rows .cal-config-row');
       rows.forEach(row => {
         const calId = row.dataset.calId;
         const badge = row.querySelector('.diag-pill');
+        const urlVal = (row.querySelector('.cal-url-in')?.value || '').trim();
         if (!badge || !calId) return;
         const diag = calendarDiagnostics[calId];
-        if (!diag) { badge.className = 'diag-pill'; badge.textContent = 'Pending'; badge.title = 'Waiting for calendar sync'; }
-        else if (diag.ok) { badge.className = 'diag-pill ok'; badge.textContent = `✓ ${diag.count} events`; badge.title = `Successfully synced ${diag.count} events`; }
-        else { badge.className = 'diag-pill err'; badge.textContent = '✕ Feed Err'; badge.title = diag.error || 'CORS / Network Error'; }
+        if (!urlVal) {
+          badge.className = 'diag-pill';
+          badge.textContent = 'Not Set';
+          badge.title = 'No calendar .ics URL entered';
+        } else if (!diag) {
+          badge.className = 'diag-pill warn';
+          badge.textContent = 'Configured';
+          badge.title = 'URL entered; click Test & Refresh Feeds to verify';
+        } else if (diag.ok) {
+          badge.className = 'diag-pill ok';
+          badge.textContent = `✓ ${diag.count} events`;
+          badge.title = `Connected: ${diag.count} events synced`;
+        } else {
+          badge.className = 'diag-pill err';
+          badge.textContent = '✕ Feed Err';
+          badge.title = diag.error || 'CORS / Network Error';
+        }
       });
+      syncConnectionStatusPillsFromModal();
     }
 
     function appendCalendarConfigRow(cal = { id: `cal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: '', color: '#38bdf8', url: '', enabled: true, isPersonal: false }) {
@@ -5309,14 +5519,15 @@
       row.dataset.enabled = String(cal.enabled !== false);
 
       const diag = calendarDiagnostics[cal.id];
-      const badgeClass = !diag ? 'diag-pill' : diag.ok ? 'diag-pill ok' : 'diag-pill err';
-      const badgeText = !diag ? 'Ready' : diag.ok ? `✓ ${diag.count} events` : '✕ Feed Err';
-      const badgeTitle = !diag ? 'Ready to sync' : diag.ok ? `Synced ${diag.count} events` : (diag.error || 'CORS / Network Error');
+      const hasUrl = Boolean((cal.url || '').trim());
+      const badgeClass = !hasUrl ? 'diag-pill' : !diag ? 'diag-pill warn' : diag.ok ? 'diag-pill ok' : 'diag-pill err';
+      const badgeText = !hasUrl ? 'Not Set' : !diag ? 'Configured' : diag.ok ? `✓ ${diag.count} events` : '✕ Feed Err';
+      const badgeTitle = !hasUrl ? 'No calendar .ics URL entered' : !diag ? 'URL entered; click Test & Refresh Feeds to verify' : diag.ok ? `Connected: ${diag.count} events` : (diag.error || 'CORS / Network Error');
 
       row.innerHTML = `
         <input type="text" class="modal-input cal-name-in" data-dpad-modal="true" placeholder="Calendar Name" value="${escapeHtml(cal.name)}" />
         <input type="color" class="modal-color cal-color-in" data-dpad-modal="true" value="${cal.color || '#3b82f6'}" title="Calendar Badge Color" />
-        <input type="text" class="modal-input cal-url-in" data-dpad-modal="true" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" />
+        <input type="text" class="modal-input cal-url-in" data-dpad-modal="true" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" value="${escapeHtml(cal.url)}" oninput="updateDiagnosticsBadges()" />
         <label class="cal-personal-toggle" title="Flag this calendar as Personal">
           <input type="checkbox" class="cal-personal-in" data-dpad-modal="true" ${cal.isPersonal ? 'checked' : ''} />
           <span>Personal</span>
@@ -5428,8 +5639,6 @@
       config.tasksUrl = (document.getElementById('cfg-tasks-url').value || '').trim();
       config.tasksKey = (document.getElementById('cfg-tasks-key').value || '').trim();
       config.tasksList = (document.getElementById('cfg-tasks-list').value || '').trim();
-      config.tasksClientId = (document.getElementById('cfg-tasks-client-id')?.value || '').trim();
-      config.tasksToken = (document.getElementById('cfg-tasks-token')?.value || '').trim();
       config.chineseOtgUrl = (document.getElementById('cfg-chinese-otg-url').value || '').trim();
       config.chineseOtgKey = (document.getElementById('cfg-chinese-otg-key').value || '').trim();
       config.mcbConsultUrl = (document.getElementById('cfg-mcb-consult-url').value || '').trim();
