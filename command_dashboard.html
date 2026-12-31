@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.22</title>
+  <title>Command Dashboard v1.23</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1050,7 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.22</span>
+          <span class="corner-version" id="hdr-version">v1.23</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1222,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.22</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.23</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1480,7 +1480,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.22';
+    const APP_VERSION = 'v1.23';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1589,13 +1589,16 @@
       return fallback;
     }
 
-    function timeToMinutes(hhmm) {
-      const n = normalizeTimeHHMM(hhmm, '00:00');
-      const [h, m] = n.split(':').map(x => parseInt(x, 10));
-      return h * 60 + m;
+    function unwrapImportedConfig(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+      if (raw.config && typeof raw.config === 'object' && !Array.isArray(raw.config)) return raw.config;
+      if (raw.settings && typeof raw.settings === 'object' && !Array.isArray(raw.settings)) return raw.settings;
+      if (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) return raw.data;
+      return raw;
     }
 
-    function normalizeConfigObject(raw) {
+    function normalizeConfigObject(rawInput) {
+      const raw = unwrapImportedConfig(rawInput);
       const merged = Object.assign({}, BUILTIN_DEFAULTS, raw || {});
       merged.lat = isFinite(parseFloat(merged.lat)) ? parseFloat(merged.lat) : 38.91;
       merged.lon = isFinite(parseFloat(merged.lon)) ? parseFloat(merged.lon) : -77.04;
@@ -1885,9 +1888,15 @@
           (err) => {
             fallbackToIp(err && err.message ? err.message : 'GPS denied');
           },
-          { timeout: 6000, maximumAge: 180000 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
         );
       });
+    }
+
+    function timeToMinutes(hhmm) {
+      const normalized = normalizeTimeHHMM(hhmm, '00:00');
+      const [h, m] = normalized.split(':').map(n => parseInt(n, 10));
+      return (isFinite(h) ? h : 0) * 60 + (isFinite(m) ? m : 0);
     }
 
     function resolveScheduleLocationState() {
