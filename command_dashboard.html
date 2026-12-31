@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.37</title>
+  <title>Command Dashboard v1.38</title>
   <style>
     :root {
       --bg: #070b14;
@@ -980,9 +980,26 @@
 
     .cal-cfg-row {
       display: grid;
-      grid-template-columns: 140px 44px 1fr 78px 110px 36px;
+      grid-template-columns: 60px 140px 44px 1fr 78px 110px 36px;
       gap: 8px;
       align-items: center;
+    }
+
+    .cal-order-btns {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .cal-order-btns .btn {
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      line-height: 1;
+    }
+
+    .cal-order-btns .btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
     }
 
     .connector-row {
@@ -1097,7 +1114,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.37</span>
+          <span class="corner-version" id="hdr-version">v1.38</span>
         </div>
       </div>
     </header>
@@ -1269,7 +1286,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.37</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.38</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1527,7 +1544,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.37';
+    const APP_VERSION = 'v1.38';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -3116,6 +3133,10 @@
         const statusText = diag ? (diag.ok ? `✓ ${diag.count} events` : '✕ FAILED') : 'NOT TESTED';
         const statusCls = diag ? (diag.ok ? 'ok' : 'err') : '';
         return `<div class="cal-cfg-row" data-cal-idx="${idx}">
+          <div class="cal-order-btns">
+            <button type="button" class="btn btn-move-cal-up" data-cal-idx="${idx}" title="Move Up" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button type="button" class="btn btn-move-cal-down" data-cal-idx="${idx}" title="Move Down" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button>
+          </div>
           <input type="text" class="cal-name" value="${c.name}" placeholder="Name" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
           <input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" />
           <input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
@@ -3127,8 +3148,35 @@
         </div>`;
       }).join('');
 
+      box.querySelectorAll('.btn-move-cal-up').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.calIdx);
+          if (i <= 0) return;
+          readModalInputsIntoConfig();
+          const tmp = config.calendars[i - 1];
+          config.calendars[i - 1] = config.calendars[i];
+          config.calendars[i] = tmp;
+          renderCalendarSettingsRows();
+          renderCalendarLegend();
+        };
+      });
+
+      box.querySelectorAll('.btn-move-cal-down').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.calIdx);
+          if (i >= config.calendars.length - 1) return;
+          readModalInputsIntoConfig();
+          const tmp = config.calendars[i + 1];
+          config.calendars[i + 1] = config.calendars[i];
+          config.calendars[i] = tmp;
+          renderCalendarSettingsRows();
+          renderCalendarLegend();
+        };
+      });
+
       box.querySelectorAll('.btn-del-cal').forEach(btn => {
         btn.onclick = () => {
+          readModalInputsIntoConfig();
           config.calendars.splice(Number(btn.dataset.calIdx), 1);
           renderCalendarSettingsRows();
         };
