@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.24</title>
+  <title>Command Dashboard v1.25</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1050,7 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.24</span>
+          <span class="corner-version" id="hdr-version">v1.25</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1222,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.24</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.25</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1480,7 +1480,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.24';
+    const APP_VERSION = 'v1.25';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1951,14 +1951,73 @@
     function parseIcsDate(val) {
       const clean = (val || '').trim();
       if (/^\d{8}$/.test(clean)) {
-        return { date: new Date(+clean.slice(0, 4), +clean.slice(4, 6) - 1, +clean.slice(6, 8)), allDay: true };
+        return { date: new Date(+clean.slice(0, 4), +clean.slice(4, 6) - 1, +clean.slice(6, 8)), allDay: true, raw: clean };
       }
       const m = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)/);
       if (!m) return null;
       const d = m[7] === 'Z'
         ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]))
         : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-      return { date: d, allDay: false };
+      return { date: d, allDay: false, raw: clean };
+    }
+
+    function expandRruleOccurrences(baseStart, baseEnd, rruleStr, exdates, winStart, winEnd) {
+      if (!rruleStr) return [{ start: baseStart, end: baseEnd }];
+      const parts = {};
+      rruleStr.split(';').forEach(pair => {
+        const [k, v] = pair.split('=');
+        if (k && v) parts[k.toUpperCase()] = v.toUpperCase();
+      });
+      const freq = parts.FREQ;
+      if (!freq) return [{ start: baseStart, end: baseEnd }];
+      const interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10));
+      const countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : Infinity;
+      const untilDate = parts.UNTIL ? (parseIcsDate(parts.UNTIL)?.date || null) : null;
+      const durMs = baseEnd.getTime() - baseStart.getTime();
+      const exSet = new Set(exdates.map(d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`));
+      const byDayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+      const byDays = parts.BYDAY ? parts.BYDAY.split(',').map(x => byDayMap[x.slice(-2)]).filter(n => n !== undefined) : null;
+
+      const results = [];
+      let cur = new Date(baseStart.getTime());
+      let emitted = 0;
+      let guard = 0;
+
+      while (guard++ < 400 && emitted < countLimit) {
+        if (untilDate && cur > untilDate) break;
+        if (cur > winEnd) break;
+
+        if (freq === 'WEEKLY' && byDays && byDays.length) {
+          const weekStart = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - cur.getDay(), cur.getHours(), cur.getMinutes(), cur.getSeconds());
+          for (const wd of byDays) {
+            const occ = new Date(weekStart.getTime() + wd * 86400000);
+            if (occ < baseStart) continue;
+            if (untilDate && occ > untilDate) continue;
+            if (occ > winEnd) continue;
+            emitted++;
+            if (emitted > countLimit) break;
+            const occEnd = new Date(occ.getTime() + durMs);
+            const k = `${occ.getFullYear()}-${occ.getMonth()}-${occ.getDate()}`;
+            if (!exSet.has(k) && occEnd >= winStart) {
+              results.push({ start: occ, end: occEnd });
+            }
+          }
+          cur.setDate(cur.getDate() + 7 * interval);
+        } else {
+          emitted++;
+          const occEnd = new Date(cur.getTime() + durMs);
+          const k = `${cur.getFullYear()}-${cur.getMonth()}-${cur.getDate()}`;
+          if (!exSet.has(k) && occEnd >= winStart) {
+            results.push({ start: new Date(cur.getTime()), end: occEnd });
+          }
+          if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
+          else if (freq === 'WEEKLY') cur.setDate(cur.getDate() + 7 * interval);
+          else if (freq === 'MONTHLY') cur.setMonth(cur.getMonth() + interval);
+          else if (freq === 'YEARLY') cur.setFullYear(cur.getFullYear() + interval);
+          else break;
+        }
+      }
+      return results.length ? results : [{ start: baseStart, end: baseEnd }];
     }
 
     function parseIcsFeed(icsText, cal) {
@@ -1981,21 +2040,42 @@
         const parsedEnd = dtEndM ? parseIcsDate(dtEndM[1]) : null;
         const endDate = parsedEnd ? parsedEnd.date : new Date(parsedStart.date.getTime() + 3600000);
 
-        if (endDate < winStart || parsedStart.date > winEnd) continue;
+        const rruleM = body.match(/RRULE:([^\r\n]+)/i);
+        const exdates = [];
+        const exMatches = body.match(/EXDATE[^:]*:([^\r\n]+)/ig) || [];
+        exMatches.forEach(line => {
+          const valPart = line.split(':').slice(1).join(':');
+          valPart.split(',').forEach(token => {
+            const pd = parseIcsDate(token);
+            if (pd) exdates.push(pd.date);
+          });
+        });
+
+        const occs = rruleM
+          ? expandRruleOccurrences(parsedStart.date, endDate, rruleM[1].trim(), exdates, winStart, winEnd)
+          : (endDate >= winStart && parsedStart.date <= winEnd ? [{ start: parsedStart.date, end: endDate }] : []);
+
+        if (!occs.length) continue;
 
         const sumM = body.match(/SUMMARY[^:]*:([^\r\n]+)/i);
         const locM = body.match(/LOCATION[^:]*:([^\r\n]+)/i);
-        events.push({
-          calId: cal.id,
-          calName: cal.name,
-          color: cal.color,
-          isPersonal: cal.isPersonal,
-          title: sumM ? sumM[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim() : '(No Title)',
-          location: locM ? locM[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim() : '',
-          start: parsedStart.date,
-          end: endDate,
-          allDay: parsedStart.allDay
-        });
+        const title = sumM ? sumM[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim() : '(No Title)';
+        const location = locM ? locM[1].replace(/\\,/g, ',').replace(/\\n/g, ' ').trim() : '';
+
+        for (const occ of occs) {
+          events.push({
+            calId: cal.id,
+            calName: cal.name,
+            color: cal.color,
+            isPersonal: cal.isPersonal,
+            title,
+            location,
+            start: occ.start,
+            end: occ.end,
+            allDay: parsedStart.allDay,
+            rawStart: parsedStart.raw
+          });
+        }
       }
       return events;
     }
@@ -2330,7 +2410,7 @@
           const statusRight = isActive
             ? `ON-CALL • DAY ${dayNum} OF ${totalDays}`
             : (totalDays === 1 ? '1 DAY' : `${totalDays} DAYS`);
-          return `<div class="oncall-card" style="border-left-color:${span.color}">
+          return `<div class="oncall-card" style="border-left-color:${span.color}" onclick="showToast('${span.calName || 'Calendar'}: ${span.title.replace(/'/g, '')} • ${dateLabel}')">
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.86rem;">
               <span>${span.title}</span><span style="color:var(--gold);font-size:0.74rem;">${statusRight}</span>
             </div>
