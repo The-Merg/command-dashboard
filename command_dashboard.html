@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.27</title>
+  <title>Command Dashboard v1.28</title>
   <style>
     :root {
       --bg: #070b14;
@@ -393,6 +393,10 @@
       color: var(--muted);
       white-space: nowrap;
       transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
     }
 
     .badge-pill.ok { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.45); color: var(--green); }
@@ -972,9 +976,14 @@
 
     .connector-row {
       display: grid;
-      grid-template-columns: 1fr 118px;
+      grid-template-columns: minmax(0, 1fr) 118px;
       gap: 8px;
       align-items: center;
+    }
+
+    .connector-row input {
+      min-width: 0;
+      width: 100%;
     }
 
     /* External API Status Cards (retro-terminal style) */
@@ -1050,7 +1059,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.27</span>
+          <span class="corner-version" id="hdr-version">v1.28</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1231,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.27</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.28</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1480,7 +1489,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.27';
+    const APP_VERSION = 'v1.28';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1836,13 +1845,22 @@
       const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
       if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
 
+      const normalizeDcLabel = (city, state) => {
+        const c = (city || '').trim();
+        let st = (state || '').trim();
+        if (/^washington$/i.test(c) && (/^va$/i.test(st) || /^virginia$/i.test(st) || (lat >= 38.79 && lat <= 39.00 && lon >= -77.12 && lon <= -76.90))) {
+          st = 'DC';
+        }
+        return [c, st].filter(Boolean).join(', ');
+      };
+
       try {
         const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
         if (res.ok) {
           const data = await res.json();
           const city = data.city || data.locality || data.principalSubdivision || '';
           const stateCode = data.principalSubdivisionCode ? data.principalSubdivisionCode.split('-').pop() : (data.principalSubdivision || '');
-          const label = [city, stateCode].filter(Boolean).join(', ');
+          const label = normalizeDcLabel(city, stateCode);
           if (label) {
             reverseGeocodeCache[key] = label;
             return label;
@@ -1857,7 +1875,7 @@
           const addr = data.address || {};
           const city = addr.city || addr.town || addr.village || addr.hamlet || addr.county || '';
           const state = addr.state || '';
-          const label = [city, state].filter(Boolean).join(', ');
+          const label = normalizeDcLabel(city, state);
           if (label) {
             reverseGeocodeCache[key] = label;
             return label;
@@ -1943,27 +1961,28 @@
       const now = new Date();
       const day = config.workSchedule[now.getDay()];
       if (!day || !day.enabled) return 'home';
-      const nowMins = now.getHours() * 60 + now.getMinutes();
-      return (nowMins >= timeToMinutes(day.start) && nowMins < timeToMinutes(day.end)) ? 'work' : 'home';
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const startMin = timeToMinutes(day.start);
+      const endMin = timeToMinutes(day.end);
+      if (startMin <= endMin) {
+        return nowMin >= startMin && nowMin < endMin ? 'work' : 'home';
+      }
+      return (nowMin >= startMin || nowMin < endMin) ? 'work' : 'home';
     }
 
     function resolveActiveLocationState() {
       if (commuteOverrideMode) return commuteOverrideMode;
-      if (config.locationSource === 'device' && deviceGeoState.ok) return 'device';
+      if (config.locationSource === 'device') return 'device';
       return resolveScheduleLocationState();
     }
 
-    function setCommuteLocationMode(mode) {
+    async function setCommuteLocationMode(mode) {
       commuteOverrideMode = mode;
+      commuteSwapped = false;
       if (mode === 'device') {
-        syncDeviceLocation().then(() => {
-          renderCommutePage();
-          syncWeather();
-        });
-      } else {
-        renderCommutePage();
-        syncWeather();
+        await syncDeviceLocation();
       }
+      renderCommutePage();
     }
 
     function swapCommuteDirection() {
@@ -1971,37 +1990,60 @@
       renderCommutePage();
     }
 
-    // Calendar Fetching & Parsing (14 days back, 45 days forward)
-    async function fetchWithCorsFallback(rawUrl) {
-      const url = (rawUrl || '').trim();
-      if (!url) throw new Error('Empty URL');
+    async function fetchWithCorsFallback(url) {
+      const target = (url || '').trim();
+      if (!target) throw new Error('Empty URL');
       const relay = (config.icsRelayUrl || '').trim();
       if (relay) {
         const sep = relay.includes('?') ? '&' : '?';
-        const relayUrl = `${relay}${sep}url=${encodeURIComponent(url)}&daysBack=14&daysForward=45`;
-        const res = await fetch(relayUrl);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.text();
+        const rUrl = `${relay}${sep}url=${encodeURIComponent(target)}&daysBack=14&daysForward=45`;
+        try {
+          const res = await fetch(rUrl);
+          if (res.ok) {
+            const text = await res.text();
+            if (/BEGIN:VCALENDAR/i.test(text)) return text;
+          }
+        } catch (e) {}
       }
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.text();
+      const proxies = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+        `https://corsproxy.io/?${encodeURIComponent(target)}`,
+        target
+      ];
+      for (const p of proxies) {
+        try {
+          const res = await fetch(p);
+          if (res.ok) {
+            const text = await res.text();
+            if (/BEGIN:VCALENDAR/i.test(text)) return text;
+          }
+        } catch (e) {}
+      }
+      throw new Error('CORS/Net Err');
     }
 
-    function parseIcsDate(val) {
-      const clean = (val || '').trim();
-      if (/^\d{8}$/.test(clean)) {
-        return { date: new Date(+clean.slice(0, 4), +clean.slice(4, 6) - 1, +clean.slice(6, 8)), allDay: true, raw: clean };
+    function parseIcsDate(rawVal) {
+      const raw = String(rawVal || '').trim();
+      if (!raw) return null;
+      if (/^\d{8}$/.test(raw)) {
+        const y = parseInt(raw.slice(0, 4), 10);
+        const m = parseInt(raw.slice(4, 6), 10) - 1;
+        const d = parseInt(raw.slice(6, 8), 10);
+        return { date: new Date(y, m, d, 0, 0, 0), allDay: true, raw };
       }
-      const m = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)/);
-      if (!m) return null;
-      const d = m[7] === 'Z'
-        ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]))
-        : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-      return { date: d, allDay: false, raw: clean };
+      const m = raw.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/i);
+      if (m) {
+        const [, y, mo, d, h, mi, s, z] = m;
+        const dt = z
+          ? new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s))
+          : new Date(+y, +mo - 1, +d, +h, +mi, +s);
+        return { date: dt, allDay: false, raw };
+      }
+      const fallback = new Date(raw);
+      return isNaN(fallback) ? null : { date: fallback, allDay: false, raw };
     }
 
-    function expandRruleOccurrences(baseStart, baseEnd, rruleStr, exdates, winStart, winEnd) {
+    function expandRruleOccurrences(baseStart, baseEnd, rruleStr, exdates, winStart, winEnd, overrideDates) {
       if (!rruleStr) return [{ start: baseStart, end: baseEnd }];
       const parts = {};
       rruleStr.split(';').forEach(pair => {
@@ -2014,9 +2056,22 @@
       const countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : Infinity;
       const untilDate = parts.UNTIL ? (parseIcsDate(parts.UNTIL)?.date || null) : null;
       const durMs = baseEnd.getTime() - baseStart.getTime();
-      const exSet = new Set(exdates.map(d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`));
+      const dateKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const utcDateKey = (d) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
+      const exSet = new Set();
+      (exdates || []).forEach(d => { exSet.add(dateKey(d)); exSet.add(utcDateKey(d)); });
+      if (overrideDates) {
+        overrideDates.forEach(k => exSet.add(k));
+      }
+      const isExcluded = (d) => exSet.has(dateKey(d)) || exSet.has(utcDateKey(d));
+
       const byDayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-      const byDays = parts.BYDAY ? parts.BYDAY.split(',').map(x => byDayMap[x.slice(-2)]).filter(n => n !== undefined) : null;
+      const parsedByDays = parts.BYDAY
+        ? parts.BYDAY.split(',').map(tok => {
+            const m = tok.trim().match(/^(-?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/);
+            return m ? { ord: m[1] ? parseInt(m[1], 10) : 0, wd: byDayMap[m[2]] } : null;
+          }).filter(Boolean)
+        : null;
 
       const results = [];
       let cur = new Date(baseStart.getTime());
@@ -2027,27 +2082,51 @@
         if (untilDate && cur > untilDate) break;
         if (cur > winEnd) break;
 
-        if (freq === 'WEEKLY' && byDays && byDays.length) {
+        if (freq === 'WEEKLY' && parsedByDays && parsedByDays.length) {
           const weekStart = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - cur.getDay(), cur.getHours(), cur.getMinutes(), cur.getSeconds());
-          for (const wd of byDays) {
-            const occ = new Date(weekStart.getTime() + wd * 86400000);
+          for (const bd of parsedByDays) {
+            const occ = new Date(weekStart.getTime() + bd.wd * 86400000);
             if (occ < baseStart) continue;
             if (untilDate && occ > untilDate) continue;
             if (occ > winEnd) continue;
             emitted++;
             if (emitted > countLimit) break;
             const occEnd = new Date(occ.getTime() + durMs);
-            const k = `${occ.getFullYear()}-${occ.getMonth()}-${occ.getDate()}`;
-            if (!exSet.has(k) && occEnd >= winStart) {
+            if (!isExcluded(occ) && occEnd >= winStart) {
               results.push({ start: occ, end: occEnd });
             }
           }
           cur.setDate(cur.getDate() + 7 * interval);
+        } else if (freq === 'MONTHLY' && parsedByDays && parsedByDays.length) {
+          const yr = cur.getFullYear();
+          const mo = cur.getMonth();
+          const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+          for (const bd of parsedByDays) {
+            const matches = [];
+            for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+              const dt = new Date(yr, mo, dayNum, baseStart.getHours(), baseStart.getMinutes(), baseStart.getSeconds());
+              if (dt.getDay() === bd.wd) matches.push(dt);
+            }
+            const targetList = bd.ord === 0
+              ? matches
+              : (bd.ord > 0 ? (matches[bd.ord - 1] ? [matches[bd.ord - 1]] : []) : (matches[matches.length + bd.ord] ? [matches[matches.length + bd.ord]] : []));
+            for (const occ of targetList) {
+              if (occ < baseStart) continue;
+              if (untilDate && occ > untilDate) continue;
+              if (occ > winEnd) continue;
+              emitted++;
+              if (emitted > countLimit) break;
+              const occEnd = new Date(occ.getTime() + durMs);
+              if (!isExcluded(occ) && occEnd >= winStart) {
+                results.push({ start: occ, end: occEnd });
+              }
+            }
+          }
+          cur = new Date(yr, mo + interval, 1, baseStart.getHours(), baseStart.getMinutes(), baseStart.getSeconds());
         } else {
           emitted++;
           const occEnd = new Date(cur.getTime() + durMs);
-          const k = `${cur.getFullYear()}-${cur.getMonth()}-${cur.getDate()}`;
-          if (!exSet.has(k) && occEnd >= winStart) {
+          if (!isExcluded(cur) && occEnd >= winStart) {
             results.push({ start: new Date(cur.getTime()), end: occEnd });
           }
           if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
@@ -2057,7 +2136,7 @@
           else break;
         }
       }
-      return results.length ? results : [{ start: baseStart, end: baseEnd }];
+      return results;
     }
 
     function parseIcsFeed(icsText, cal) {
@@ -2067,7 +2146,26 @@
       const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
       const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
       const events = [];
+      const overrideMap = {}; // uid -> Set of overridden date keys
 
+      // Pass 1: collect RECURRENCE-ID dates so moved/edited exceptions override base RRULE occurrences
+      for (const blk of blocks) {
+        const endIdx = blk.indexOf('END:VEVENT');
+        const body = endIdx >= 0 ? blk.slice(0, endIdx) : blk;
+        const uidM = body.match(/UID:([^\r\n]+)/i);
+        const recM = body.match(/RECURRENCE-ID[^:]*:([^\r\n]+)/i);
+        if (uidM && recM) {
+          const uid = uidM[1].trim();
+          const pd = parseIcsDate(recM[1]);
+          if (pd) {
+            overrideMap[uid] = overrideMap[uid] || new Set();
+            overrideMap[uid].add(`${pd.date.getFullYear()}-${pd.date.getMonth()}-${pd.date.getDate()}`);
+            overrideMap[uid].add(`${pd.date.getUTCFullYear()}-${pd.date.getUTCMonth()}-${pd.date.getUTCDate()}`);
+          }
+        }
+      }
+
+      // Pass 2: parse events
       for (const blk of blocks) {
         const endIdx = blk.indexOf('END:VEVENT');
         const body = endIdx >= 0 ? blk.slice(0, endIdx) : blk;
@@ -2083,6 +2181,8 @@
         const parsedEnd = dtEndM ? parseIcsDate(dtEndM[1]) : null;
         const endDate = parsedEnd ? parsedEnd.date : new Date(parsedStart.date.getTime() + 3600000);
 
+        const uidM = body.match(/UID:([^\r\n]+)/i);
+        const uid = uidM ? uidM[1].trim() : '';
         const rruleM = body.match(/RRULE:([^\r\n]+)/i);
         const exdates = [];
         const exMatches = body.match(/EXDATE[^:]*:([^\r\n]+)/ig) || [];
@@ -2096,7 +2196,7 @@
 
         const isRrule = Boolean(rruleM);
         const occs = rruleM
-          ? expandRruleOccurrences(parsedStart.date, endDate, rruleM[1].trim(), exdates, winStart, winEnd)
+          ? expandRruleOccurrences(parsedStart.date, endDate, rruleM[1].trim(), exdates, winStart, winEnd, uid ? overrideMap[uid] : null)
           : (endDate >= winStart && parsedStart.date <= winEnd ? [{ start: parsedStart.date, end: endDate }] : []);
 
         if (!occs.length) continue;
@@ -2292,8 +2392,9 @@
     }
 
     async function syncRegionalHeadlines() {
+      const feedUrl = 'https://wtop.com/local/northern-virginia/feed/';
       try {
-        const res = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://wtop.com/local/northern-virginia/feed/');
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data && data.items && data.items.length) {
@@ -2303,11 +2404,36 @@
             time: new Date(i.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
           }));
           externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` };
-        } else {
-          regionalHeadlines = [];
-          externalApiDiagnostics.headlines = { ok: false, msg: 'EMPTY' };
+          updateExternalApiPill('headlines');
+          renderNwsAndHeadlines();
+          return;
         }
+        throw new Error('Empty rss2json');
       } catch (e) {
+        // Fallback: direct RSS/XML via allorigins CORS bridge
+        try {
+          const res2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`);
+          if (!res2.ok) throw new Error(`HTTP ${res2.status}`);
+          const xmlText = await res2.text();
+          const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+          const items = Array.from(doc.querySelectorAll('item')).slice(0, 8);
+          if (items.length) {
+            regionalHeadlines = items.map(item => {
+              const title = item.querySelector('title')?.textContent?.trim() || 'Headline';
+              const pub = item.querySelector('pubDate')?.textContent || '';
+              const dt = pub ? new Date(pub) : null;
+              return {
+                title,
+                source: 'WTOP NOVA',
+                time: dt && !isNaN(dt) ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''
+              };
+            });
+            externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` };
+            updateExternalApiPill('headlines');
+            renderNwsAndHeadlines();
+            return;
+          }
+        } catch (e2) {}
         regionalHeadlines = [];
         externalApiDiagnostics.headlines = { ok: false, msg: 'FAILED' };
       }
@@ -2345,11 +2471,20 @@
       });
     }
 
+    function formatEventLocation(loc) {
+      const s = (loc || '').trim();
+      if (!s) return '';
+      if (/teams\.microsoft\.com|teams\.live\.com/i.test(s)) return 'Teams Meeting';
+      if (/zoom\.us/i.test(s)) return 'Zoom Call';
+      return s;
+    }
+
     function formatEventCard(e) {
       const timeStr = e.allDay
         ? 'ALL DAY'
         : e.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !config.clock24h });
-      const locHtml = e.location ? `<div class="event-loc">📍 ${e.location}</div>` : '';
+      const prettyLoc = formatEventLocation(e.location);
+      const locHtml = prettyLoc ? `<div class="event-loc">📍 ${prettyLoc}</div>` : '';
       return `<div class="event-card" style="border-left-color:${e.color}">
         <div class="event-top">
           <div class="event-title">${e.title}</div>
@@ -2629,29 +2764,47 @@
       pill.className = 'badge-pill ok';
 
       const d = mcbConsultData;
-      const pending = Array.isArray(d.notLogged) ? d.notLogged : [];
+      const getByType = (arr, matchRe) => {
+        if (!Array.isArray(arr)) return 0;
+        const found = arr.find(x => matchRe.test(String(x.type || '')));
+        return found ? (Number(found.count) || 0) : 0;
+      };
+
+      const overallTotal = d.totalConsults ?? d.overallConsults ?? 0;
+      const overallCallOuts = Array.isArray(d.totalByType) ? getByType(d.totalByType, /call[\s-]*out/i) : (d.overallCallOuts ?? 0);
+      const overallConsults = Array.isArray(d.totalByType) ? getByType(d.totalByType, /^consults?$/i) : (d.overallConsults ?? 0);
+      const overallSupervisor = Array.isArray(d.totalByType) ? getByType(d.totalByType, /supervisor/i) : (d.overallSupervisor ?? 0);
+
+      const last30Total = d.last30DaysCount ?? d.last30Consults ?? 0;
+      const last30CallOuts = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /call[\s-]*out/i) : (d.last30CallOuts ?? 0);
+      const last30Consults = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /^consults?$/i) : (d.last30Consults ?? 0);
+      const last30Supervisor = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /supervisor/i) : (d.last30Supervisor ?? 0);
+
+      const pending = Array.isArray(d.unloggedRecords) ? d.unloggedRecords : (Array.isArray(d.notLogged) ? d.notLogged : []);
+      const pendingCount = d.pendingLogCount ?? pending.length;
+
       body.innerHTML = `
         <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Overall</span><span>Total</span></div>
+          <div class="mcb-badge-head"><span>Overall</span><span style="color:var(--text);font-size:1.25rem;">${overallTotal}</span></div>
           <div class="mcb-count-row">
-            <div><div class="mcb-num">${d.overallConsults ?? 0}</div><div class="mcb-sub">Consults</div></div>
-            <div><div class="mcb-num">${d.overallCallOuts ?? 0}</div><div class="mcb-sub">Call-Outs</div></div>
+            <div><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">Consults</div></div>
+            <div><div class="mcb-num">${overallCallOuts}</div><div class="mcb-sub">Call-Outs</div></div>
           </div>
-          <div class="mcb-sub">Supervisor Consults: <strong>${d.overallSupervisor ?? 0}</strong></div>
+          <div class="mcb-sub">Supervisor Consults: <strong>${overallSupervisor}</strong></div>
         </div>
         <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Last 30 Days</span><span>Rolling</span></div>
+          <div class="mcb-badge-head"><span>Last 30 Days</span><span style="color:var(--text);font-size:1.25rem;">${last30Total}</span></div>
           <div class="mcb-count-row">
-            <div><div class="mcb-num">${d.last30Consults ?? 0}</div><div class="mcb-sub">Consults</div></div>
-            <div><div class="mcb-num">${d.last30CallOuts ?? 0}</div><div class="mcb-sub">Call-Outs</div></div>
+            <div><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">Consults</div></div>
+            <div><div class="mcb-num">${last30CallOuts}</div><div class="mcb-sub">Call-Outs</div></div>
           </div>
-          <div class="mcb-sub">Supervisor Consults: <strong>${d.last30Supervisor ?? 0}</strong></div>
+          <div class="mcb-sub">Supervisor Consults: <strong>${last30Supervisor}</strong></div>
         </div>
         <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Not Logged</span><span style="color:var(--gold)">${pending.length} pending</span></div>
+          <div class="mcb-badge-head"><span>Not Logged</span><span style="color:var(--gold)">${pendingCount} pending</span></div>
           ${pending.length ? pending.map(r => `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
-            <strong>${r.caseNumber || r.eventNumber || 'Case'}</strong> • ${r.squad || ''}<br/>
-            <span style="color:var(--muted)">${r.date || ''} ${r.time || ''}</span>
+            <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${r.squad ? ` • ${r.squad}` : ''}${r.consultType ? ` <span style="color:var(--accent)">(${r.consultType})</span>` : ''}<br/>
+            <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
           </div>`).join('') : '<div class="mcb-sub">All records logged.</div>'}
         </div>
       `;
@@ -2733,8 +2886,7 @@
       } else {
         hList.innerHTML = `
           <div class="event-card"><div class="event-title">I-66 / Fairfax County Pkwy / Rolling Rd arterial monitoring active</div></div>
-          <div class="event-card"><div class="event-title">${weatherData ? `${weatherData.label}: ${Math.round(weatherData.current.temperature_2m)}°F` : 'Live weather sync active'}</div></div>
-          <div class="event-card"><div class="event-title">${allEvents.length} upcoming calendar items &amp; ${tasksData.length} task(s) monitored</div></div>
+          <div class="empty-slogan">Live regional headlines temporarily unavailable.</div>
         `;
       }
     }
@@ -2982,13 +3134,16 @@
 
     async function refreshAllFeeds(showMsg = false) {
       if (config.locationSource === 'device') await syncDeviceLocation();
+      const geoQuery = (config.manualWeatherQuery || config.locationLabel || 'Washington, DC').trim();
       await Promise.all([
         syncAllCalendars(),
         syncWeather(),
         syncTasksData(),
         syncChineseOtgData(),
         syncMcbConsultData(),
-        syncRegionalHeadlines()
+        syncRegionalHeadlines(),
+        testIpGeolocation(),
+        geocodeAddressCached(geoQuery)
       ]);
       renderCommutePage();
       if (showMsg) showToast('All feeds refreshed');
