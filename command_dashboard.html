@@ -3113,9 +3113,10 @@
           ${pending.length ? pending.map(r => {
             const incidentType = r.eventType || r.offense || r.crimeType || r.incidentType || r.category || '';
             const consultType = r.consultType || r.type || '';
-            const metaParts = [r.squad, incidentType, consultType ? singularizeType(consultType) : ''].filter(Boolean).join(' • ');
+            const squadIncidentParts = [r.squad, incidentType].filter(Boolean).join(' • ');
+            const consultTypeHtml = consultType ? ` <span style="color:#fb7185">(${singularizeType(consultType)})</span>` : '';
             return `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
-              <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${metaParts ? ` • <span style="color:#fb7185">${metaParts}</span>` : ''}<br/>
+              <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}<br/>
               <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
             </div>`;
           }).join('') : '<div class="mcb-sub">All records logged.</div>'}
