@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.39</title>
+  <title>Command Dashboard v1.40</title>
   <style>
     :root {
       --bg: #070b14;
@@ -145,9 +145,12 @@
     }
 
     .countdown-pill {
+      position: relative;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 4px;
       padding: 7px 14px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -159,6 +162,57 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
+    }
+
+    .countdown-pill.live-now {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(52, 211, 153, 0.14);
+      padding-bottom: 9px;
+    }
+
+    .countdown-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .countdown-progress-bg {
+      display: none;
+      width: 100%;
+      min-width: 160px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .countdown-pill.live-now .countdown-progress-bg {
+      display: block;
+    }
+
+    .countdown-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      transition: width 0.5s ease;
+    }
+
+    .countdown-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .countdown-pill.live-now .countdown-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
     }
 
     .countdown-dot {
@@ -460,9 +514,9 @@
       cursor: pointer;
     }
 
-    .event-card.dpad-focus, .task-item.dpad-focus, .btn.dpad-focus, .cal-pill.dpad-focus, input.dpad-focus, select.dpad-focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+    .event-card.past {
+      opacity: 0.45;
+      filter: grayscale(0.35);
     }
 
     .event-top {
@@ -667,6 +721,28 @@
 
     .mcb-num { font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
     .mcb-sub { font-size: 0.68rem; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; }
+
+    /* Commute Check Controls */
+    .commute-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
       background: transparent;
       color: var(--muted);
       font-size: 0.72rem;
@@ -674,8 +750,10 @@
       padding: 5px 10px;
       border-radius: 7px;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
+    .seg-btn:hover { color: var(--text); }
     .seg-btn.active { background: var(--accent); color: #05101c; }
 
     .commute-hero {
@@ -1084,8 +1162,11 @@
 
       <div class="header-mid">
         <div class="countdown-pill" id="next-event-pill">
-          <span class="countdown-dot"></span>
-          <span id="next-event-text">ALL CLEAR FOR TODAY</span>
+          <div class="countdown-row">
+            <span class="countdown-dot"></span>
+            <span id="next-event-text">ALL CLEAR FOR TODAY</span>
+          </div>
+          <div class="countdown-progress-bg"><div class="countdown-progress-fill" id="next-event-progress"></div></div>
         </div>
       </div>
 
@@ -1114,7 +1195,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.39</span>
+          <span class="corner-version" id="hdr-version">v1.40</span>
         </div>
       </div>
     </header>
@@ -1286,7 +1367,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.39</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.40</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1544,7 +1625,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.39';
+    const APP_VERSION = 'v1.40';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1844,11 +1925,32 @@
     function updateNextEventCountdown() {
       const now = new Date();
       const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-      const upcoming = allEvents
-        .filter(ev => !ev.allDay && !/on[\s-]*call/i.test(ev.title) && ev.start > now && ev.start <= endOfDay)
+      const pill = document.getElementById('next-event-pill');
+      const textEl = document.getElementById('next-event-text');
+      const progEl = document.getElementById('next-event-progress');
+      if (!textEl || !pill) return;
+
+      const timedEvents = allEvents
+        .filter(ev => !ev.allDay && !/on[\s-]*call/i.test(ev.title))
         .sort((a, b) => a.start - b.start);
 
-      const textEl = document.getElementById('next-event-text');
+      const inProgress = timedEvents.find(ev => now >= ev.start && now < ev.end);
+      if (inProgress) {
+        const totalMs = Math.max(1, inProgress.end - inProgress.start);
+        const elapsedMs = Math.max(0, now - inProgress.start);
+        const pct = Math.min(100, Math.round((elapsedMs / totalMs) * 100));
+        const remMins = Math.max(1, Math.round((inProgress.end - now) / 60000));
+        const remStr = remMins >= 60 ? `${Math.floor(remMins / 60)}h ${remMins % 60}m` : `${remMins}m`;
+        pill.classList.add('live-now');
+        if (progEl) progEl.style.width = `${pct}%`;
+        textEl.textContent = `LIVE: ${inProgress.title} • ${remStr} left`;
+        return;
+      }
+
+      pill.classList.remove('live-now');
+      if (progEl) progEl.style.width = '0%';
+
+      const upcoming = timedEvents.filter(ev => ev.start > now && ev.start <= endOfDay);
       if (!upcoming.length) {
         textEl.textContent = 'ALL CLEAR FOR TODAY';
         return;
@@ -2620,12 +2722,14 @@
     }
 
     function formatEventCard(ev) {
+      const now = new Date();
+      const isPast = !ev.allDay && ev.end && ev.end < now;
       const timeStr = ev.allDay
         ? 'ALL DAY'
         : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       const loc = formatEventLocation(ev.location);
       const locHtml = loc ? `<div class="event-loc">📍 ${loc}</div>` : '';
-      return `<div class="event-card" style="border-left-color:${ev.color || 'var(--accent)'}">
+      return `<div class="event-card${isPast ? ' past' : ''}" style="border-left-color:${ev.color || 'var(--accent)'}">
         <div class="event-top">
           <div class="event-title">${ev.title}</div>
           <div class="event-time">${timeStr}</div>
@@ -3006,10 +3110,15 @@
         </div>
         <div class="mcb-badge" style="border-left:4px solid #fb7185;border-color:rgba(251,113,133,0.45);">
           <div class="mcb-badge-head" style="color:#fb7185;border-bottom-color:rgba(251,113,133,0.28);"><span>Not Logged</span><span style="color:#fb7185;font-size:0.8rem;">${pendingCount} pending</span></div>
-          ${pending.length ? pending.map(r => `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
-            <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${r.squad ? ` • ${r.squad}` : ''}${r.consultType ? ` <span style="color:#fb7185">(${singularizeType(r.consultType)})</span>` : ''}<br/>
-            <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
-          </div>`).join('') : '<div class="mcb-sub">All records logged.</div>'}
+          ${pending.length ? pending.map(r => {
+            const incidentType = r.eventType || r.offense || r.crimeType || r.incidentType || r.category || '';
+            const consultType = r.consultType || r.type || '';
+            const metaParts = [r.squad, incidentType, consultType ? singularizeType(consultType) : ''].filter(Boolean).join(' • ');
+            return `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
+              <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${metaParts ? ` • <span style="color:#fb7185">${metaParts}</span>` : ''}<br/>
+              <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
+            </div>`;
+          }).join('') : '<div class="mcb-sub">All records logged.</div>'}
         </div>
       `;
     }
