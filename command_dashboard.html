@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.23</title>
+  <title>Command Dashboard v1.24</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1050,7 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.23</span>
+          <span class="corner-version" id="hdr-version">v1.24</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1222,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.23</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.24</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1480,7 +1480,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.23';
+    const APP_VERSION = 'v1.24';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2218,16 +2218,16 @@
         };
         bar.appendChild(btn);
       });
-      document.getElementById('btn-toggle-personal').classList.toggle('active-toggle', config.showPersonalCalendars);
-      document.getElementById('btn-toggle-allday').classList.toggle('active-toggle', config.showAllDayEvents);
     }
 
-    function formatEventCard(ev) {
-      const timeStr = ev.allDay ? 'ALL DAY' : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      const locHtml = ev.location ? `<div class="event-loc">📍 ${ev.location}</div>` : '';
-      return `<div class="event-card" style="border-left-color:${ev.color}">
+    function formatEventCard(e) {
+      const timeStr = e.allDay
+        ? 'ALL DAY'
+        : e.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !config.clock24h });
+      const locHtml = e.location ? `<div class="event-loc">📍 ${e.location}</div>` : '';
+      return `<div class="event-card" style="border-left-color:${e.color}">
         <div class="event-top">
-          <div class="event-title">${ev.title}</div>
+          <div class="event-title">${e.title}</div>
           <div class="event-time">${timeStr}</div>
         </div>
         ${locHtml}
@@ -2238,49 +2238,104 @@
       const evs = getFilteredEvents();
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const tomStart = new Date(todayStart.getTime() + 86400000);
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
       const day3Start = new Date(todayStart.getTime() + 2 * 86400000);
       const day15Start = new Date(todayStart.getTime() + 14 * 86400000);
 
-      const nonOnCall = evs.filter(e => !/on[\s-]*call/i.test(e.title));
-      const todayEvs = nonOnCall.filter(e => e.start < tomStart && e.end >= todayStart);
-      const tomEvs = nonOnCall.filter(e => e.start >= tomStart && e.start < day3Start);
+      const isSameDay = (d1, d2) =>
+        d1.getFullYear() === d2.getFullYear() &&
+        d1.getMonth() === d2.getMonth() &&
+        d1.getDate() === d2.getDate();
 
-      let html = '<div class="day-heading">Today</div>';
-      html += todayEvs.length ? todayEvs.map(formatEventCard).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`;
-      html += '<div class="day-heading">Tomorrow</div>';
-      html += tomEvs.length ? tomEvs.map(formatEventCard).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[(SESSION_SLOGAN_OFFSET + 1) % EMPTY_SLOGANS.length]}</div>`;
-      document.getElementById('today-tomorrow-list').innerHTML = html;
-      document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomEvs.length} items`;
+      const todayEvs = evs.filter(e => isSameDay(e.start, todayStart));
+      const tomorrowEvs = evs.filter(e => isSameDay(e.start, tomorrowStart));
+      const upcomingEvs = evs.filter(e => e.start >= day3Start && e.start < day15Start);
 
-      const upEvs = nonOnCall.filter(e => e.start >= day3Start && e.start < day15Start);
-      const grouped = {};
-      upEvs.forEach(e => {
+      const slogan = EMPTY_SLOGANS[(todayStart.getDate() + SESSION_SLOGAN_OFFSET) % EMPTY_SLOGANS.length];
+      document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomorrowEvs.length} items`;
+      document.getElementById('today-tomorrow-list').innerHTML = `
+        <div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+        ${todayEvs.length ? todayEvs.map(formatEventCard).join('') : `<div class="empty-slogan">${slogan}</div>`}
+        <div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+        ${tomorrowEvs.length ? tomorrowEvs.map(formatEventCard).join('') : '<div class="empty-slogan">Nothing scheduled for tomorrow.</div>'}
+      `;
+
+      const upGrouped = {};
+      upcomingEvs.forEach(e => {
         const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        (grouped[k] = grouped[k] || []).push(e);
+        (upGrouped[k] = upGrouped[k] || []).push(e);
       });
-      document.getElementById('upcoming-list').innerHTML = Object.keys(grouped).length
-        ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
+      document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} items`;
+      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
+        ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
         : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
-      const onCallEvs = evs.filter(e => /on[\s-]*call/i.test(e.title) && e.end >= todayStart);
+      const onCallEvs = evs
+        .filter(e => /on[\s-]*call/i.test(e.title))
+        .map(e => {
+          const s = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
+          const rawEnd = new Date(e.end.getFullYear(), e.end.getMonth(), e.end.getDate());
+          // Google Calendar all-day DTEND is exclusive; normalize to inclusive display end date
+          let lastDay = new Date(s);
+          if (e.allDay && rawEnd > s) {
+            lastDay = new Date(rawEnd.getTime() - 86400000);
+          } else if (!e.allDay && rawEnd > s && (e.end.getHours() > 7 || e.end.getMinutes() > 0)) {
+            lastDay = rawEnd;
+          }
+          return { ...e, startDay: s, endDay: lastDay };
+        })
+        .sort((a, b) => a.startDay - b.startDay);
+
+      // Merge consecutive on-call days from the same calendar into a single rotation span
+      const mergedOnCall = [];
+      for (const item of onCallEvs) {
+        const last = mergedOnCall[mergedOnCall.length - 1];
+        if (last && last.calId === item.calId && item.startDay.getTime() <= last.endDay.getTime() + 86400000) {
+          if (item.endDay > last.endDay) last.endDay = new Date(item.endDay);
+        } else {
+          mergedOnCall.push({
+            calId: item.calId,
+            title: item.title,
+            color: item.color,
+            startDay: new Date(item.startDay),
+            endDay: new Date(item.endDay)
+          });
+        }
+      }
+
+      // Keep rotation active until 7:00 AM the morning after the final day
+      const activeOrUpcoming = mergedOnCall.filter(span => {
+        const effectiveEnd = new Date(span.endDay.getFullYear(), span.endDay.getMonth(), span.endDay.getDate() + 1, 7, 0, 0);
+        span.effectiveEnd = effectiveEnd;
+        return effectiveEnd > now;
+      });
+
       const onCallList = document.getElementById('oncall-list');
       const onCallBadge = document.getElementById('oncall-status-badge');
-      if (!onCallEvs.length) {
+      if (!activeOrUpcoming.length) {
         onCallBadge.textContent = 'Clear';
         onCallList.innerHTML = '<div class="empty-slogan">No active or upcoming On-Call rotations found.</div>';
       } else {
-        onCallBadge.textContent = `${onCallEvs.length} rotation(s)`;
-        onCallList.innerHTML = onCallEvs.slice(0, 6).map(e => {
-          const totalDays = Math.max(1, Math.ceil((e.end - e.start) / 86400000));
-          const dayNum = Math.min(totalDays, Math.max(1, Math.ceil((now - e.start) / 86400000)));
-          const pct = Math.round((dayNum / totalDays) * 100);
-          return `<div class="oncall-card" style="border-left-color:${e.color}">
+        onCallBadge.textContent = `${activeOrUpcoming.length} rotation(s)`;
+        onCallList.innerHTML = activeOrUpcoming.slice(0, 8).map(span => {
+          const totalDays = Math.max(1, Math.round((span.endDay - span.startDay) / 86400000) + 1);
+          const isActive = now >= span.startDay && now < span.effectiveEnd;
+          const dayNum = isActive
+            ? Math.min(totalDays, Math.max(1, Math.floor((now - span.startDay) / 86400000) + 1))
+            : 0;
+          const pct = isActive ? Math.round((dayNum / totalDays) * 100) : 0;
+          const dateLabel = totalDays === 1
+            ? span.startDay.toLocaleDateString()
+            : `${span.startDay.toLocaleDateString()} – ${span.endDay.toLocaleDateString()}`;
+          const statusRight = isActive
+            ? `ON-CALL • DAY ${dayNum} OF ${totalDays}`
+            : (totalDays === 1 ? '1 DAY' : `${totalDays} DAYS`);
+          return `<div class="oncall-card" style="border-left-color:${span.color}">
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.86rem;">
-              <span>${e.title}</span><span style="color:var(--gold);font-size:0.74rem;">DAY ${dayNum} OF ${totalDays}</span>
+              <span>${span.title}</span><span style="color:var(--gold);font-size:0.74rem;">${statusRight}</span>
             </div>
             <div class="oncall-bar-bg"><div class="oncall-bar-fill" style="width:${pct}%"></div></div>
-            <div style="font-size:0.72rem;color:var(--muted);">${e.start.toLocaleDateString()} – ${e.end.toLocaleDateString()}</div>
+            <div style="font-size:0.72rem;color:var(--muted);">${dateLabel}${isActive ? ' • Until 7:00 AM' : ''}</div>
           </div>`;
         }).join('');
       }
