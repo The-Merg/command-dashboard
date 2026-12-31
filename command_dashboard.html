@@ -2573,6 +2573,12 @@
       upcomingEvs.forEach(e => {
         const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         (upGrouped[k] = upGrouped[k] || []).push(e);
+      });
+      document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} items`;
+      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
+        ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
+        : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
+
       const onCallBaseEvs = allEvents.filter(ev => {
         if (hiddenCalIds.has(ev.calId)) return false;
         if (!config.showPersonalCalendars && ev.isPersonal) return false;
