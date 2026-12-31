@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.40</title>
+  <title>Command Dashboard v1.43</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1195,7 +1195,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.40</span>
+          <span class="corner-version" id="hdr-version">v1.43</span>
         </div>
       </div>
     </header>
@@ -1367,7 +1367,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.40</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.43</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1625,7 +1625,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.40';
+    const APP_VERSION = 'v1.43';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -3097,7 +3097,15 @@
           <div class="mcb-count-row">
             <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div>
             <div class="mcb-stat-tile"><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div>
-            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${overallSupervisor}</div><div class="mcb-sub">Supervisor</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${overallSupervisor}</div><div class="mcb-sub">${plural(overallSupervisor, 'Supv. Consult', 'Supv. Consults')}</div></div>
+          </div>
+        </div>
+        <div class="mcb-badge">
+          <div class="mcb-badge-head"><span>Last 30 Days</span><span class="mcb-badge-total">${last30Total}</span></div>
+          <div class="mcb-count-row">
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${last30Supervisor}</div><div class="mcb-sub">${plural(last30Supervisor, 'Supv. Consult', 'Supv. Consults')}</div></div>
           </div>
         </div>
         <div class="mcb-badge">
