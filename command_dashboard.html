@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.30</title>
+  <title>Command Dashboard v1.31</title>
   <style>
     :root {
       --bg: #070b14;
@@ -628,7 +628,7 @@
 
     .mcb-count-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
@@ -1073,7 +1073,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.30</span>
+          <span class="corner-version" id="hdr-version">v1.31</span>
         </div>
       </div>
     </header>
@@ -1245,7 +1245,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.30</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.31</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1503,7 +1503,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.30';
+    const APP_VERSION = 'v1.31';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2573,13 +2573,13 @@
       upcomingEvs.forEach(e => {
         const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         (upGrouped[k] = upGrouped[k] || []).push(e);
+      const onCallBaseEvs = allEvents.filter(ev => {
+        if (hiddenCalIds.has(ev.calId)) return false;
+        if (!config.showPersonalCalendars && ev.isPersonal) return false;
+        return true;
       });
-      document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} items`;
-      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
-        ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
-        : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
-      const onCallEvs = evs
+      const onCallEvs = onCallBaseEvs
         .filter(e => /on[\s-]*call/i.test(e.title))
         .map(e => {
           const s = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
@@ -2673,8 +2673,16 @@
 
       const next30 = evs.filter(e => e.end >= todayStart && e.start <= day30);
       document.getElementById('lookahead-total').textContent = `${next30.length} events`;
-      const allDayCount = next30.filter(e => e.allDay).length;
       const offSiteCount = next30.filter(e => !e.allDay && e.location && !/teams|zoom|webex|meet\.google/i.test(e.location)).length;
+      const workCount = next30.filter(e => /work|mcb|cid/i.test(`${e.calName} ${e.title}`)).length;
+      const leaveCount = next30.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length;
+      const onCallCount = allEvents.filter(e => {
+        if (hiddenCalIds.has(e.calId)) return false;
+        if (!config.showPersonalCalendars && e.isPersonal) return false;
+        return e.end >= todayStart && e.start <= day30 && /on[\s-]*call/i.test(e.title);
+      }).length;
+      const courtCount = next30.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length;
+      const trainingCount = next30.filter(e => !/leave|on[\s-]*call|orca|maorca/i.test(`${e.calName} ${e.title}`) && /training|qual|in-service|range|academy|drill|ceu/i.test(e.title)).length;
       const counts = {};
       next30.forEach(e => {
         counts[e.calName] = counts[e.calName] || { name: e.calName, color: e.color, count: 0 };
@@ -2688,7 +2696,11 @@
           <div class="kpi-card"><span class="kpi-label">Total 30-Day</span><span class="kpi-val" style="color:var(--accent)">${next30.length}</span></div>
           <div class="kpi-card"><span class="kpi-label">Active Calendars</span><span class="kpi-val" style="color:var(--green)">${sortedCals.length}</span></div>
           <div class="kpi-card"><span class="kpi-label">Off-Site Events</span><span class="kpi-val" style="color:var(--gold)">${offSiteCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">All-Day / Leave</span><span class="kpi-val" style="color:var(--orange)">${allDayCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Work</span><span class="kpi-val" style="color:#60a5fa">${workCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Leave</span><span class="kpi-val" style="color:var(--orange)">${leaveCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">On-Call</span><span class="kpi-val" style="color:var(--gold)">${onCallCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Court</span><span class="kpi-val" style="color:#f472b6">${courtCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Training</span><span class="kpi-val" style="color:#a78bfa">${trainingCount}</span></div>
         </div>
         <div class="day-heading">Calendar Activity Breakdown</div>
         ${sortedCals.map(c => `
@@ -2708,11 +2720,40 @@
         list.innerHTML = `<div class="empty-slogan">${config.tasksUrl ? (tasksLastError || 'No tasks returned.') : 'Configure Google Tasks URL in Settings.'}</div>`;
         return;
       }
-      list.innerHTML = tasksData.map(t => `
+
+      const dated = [];
+      const undated = [];
+      tasksData.forEach(t => {
+        const rawDue = t.due || t.dueDate || t.due_date || '';
+        const dt = rawDue ? new Date(rawDue) : null;
+        if (dt && !isNaN(dt.getTime())) {
+          dated.push({ task: t, dueDate: dt });
+        } else {
+          undated.push(t);
+        }
+      });
+      dated.sort((a, b) => a.dueDate - b.dueDate);
+
+      const groups = {};
+      dated.forEach(item => {
+        const label = item.dueDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        (groups[label] = groups[label] || []).push(item.task);
+      });
+
+      const renderTaskItem = (t) => `
         <div class="task-item ${t.completed || t.status === 'completed' ? 'done' : ''}">
           <span>${t.completed || t.status === 'completed' ? '☑' : '☐'}</span>
           <div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div>
-        </div>`).join('');
+        </div>`;
+
+      let html = '';
+      Object.entries(groups).forEach(([label, items]) => {
+        html += `<div class="day-heading">${label}</div>${items.map(renderTaskItem).join('')}`;
+      });
+      if (undated.length) {
+        html += `<div class="day-heading">No Due Date</div>${undated.map(renderTaskItem).join('')}`;
+      }
+      list.innerHTML = html;
     }
 
     function renderWeatherPanels() {
@@ -2841,6 +2882,7 @@
       const pendingCount = d.pendingLogCount ?? pending.length;
 
       const plural = (n, singular, pluralWord) => (Number(n) === 1 ? singular : pluralWord);
+      const singularizeType = (t) => String(t || '').replace(/^supervisor\s+consults$/i, 'Supervisor Consult').replace(/^consults$/i, 'Consult').replace(/^call[\s-]*outs$/i, 'Call-Out');
 
       body.innerHTML = `
         <div class="mcb-badge">
@@ -2848,21 +2890,21 @@
           <div class="mcb-count-row">
             <div><div class="mcb-num">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div>
             <div><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div>
+            <div><div class="mcb-num">${overallSupervisor}</div><div class="mcb-sub">${plural(overallSupervisor, 'Supervisor', 'Supervisor')}</div></div>
           </div>
-          <div class="mcb-sub">${plural(overallSupervisor, 'Supervisor Consult', 'Supervisor Consults')}: <strong>${overallSupervisor}</strong></div>
         </div>
         <div class="mcb-badge">
           <div class="mcb-badge-head"><span>Last 30 Days</span><span style="color:var(--text);font-size:1.25rem;">${last30Total}</span></div>
           <div class="mcb-count-row">
             <div><div class="mcb-num">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div>
             <div><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div>
+            <div><div class="mcb-num">${last30Supervisor}</div><div class="mcb-sub">${plural(last30Supervisor, 'Supervisor', 'Supervisor')}</div></div>
           </div>
-          <div class="mcb-sub">${plural(last30Supervisor, 'Supervisor Consult', 'Supervisor Consults')}: <strong>${last30Supervisor}</strong></div>
         </div>
         <div class="mcb-badge" style="border-left:4px solid #fb7185;border-color:rgba(251,113,133,0.45);">
           <div class="mcb-badge-head" style="color:#fb7185;"><span>Not Logged</span><span style="color:#fb7185">${pendingCount} pending</span></div>
           ${pending.length ? pending.map(r => `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
-            <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${r.squad ? ` • ${r.squad}` : ''}${r.consultType ? ` <span style="color:#fb7185">(${r.consultType})</span>` : ''}<br/>
+            <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${r.squad ? ` • ${r.squad}` : ''}${r.consultType ? ` <span style="color:#fb7185">(${singularizeType(r.consultType)})</span>` : ''}<br/>
             <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
           </div>`).join('') : '<div class="mcb-sub">All records logged.</div>'}
         </div>
