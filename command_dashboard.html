@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.34</title>
+  <title>Command Dashboard v1.35</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1092,7 +1092,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.34</span>
+          <span class="corner-version" id="hdr-version">v1.35</span>
         </div>
       </div>
     </header>
@@ -1264,7 +1264,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.34</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.35</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1522,7 +1522,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.34';
+    const APP_VERSION = 'v1.35';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2725,7 +2725,7 @@
       const next30All = lookAheadBase.filter(e => e.end >= todayStart && e.start <= day30);
       document.getElementById('lookahead-total').textContent = `${next30.length} events`;
 
-      const workCount = next30All.filter(e => /work|mcb|cid/i.test(`${e.calName} ${e.title}`)).length;
+      const workCount = next30All.filter(e => /\bwork\b/i.test(e.title || '')).length;
       const leaveCount = next30All.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length;
       const onCallCount = next30All.filter(e => /on[\s-]*call/i.test(e.title)).length;
       const courtCount = next30All.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length;
