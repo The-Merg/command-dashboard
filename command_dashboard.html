@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.36</title>
+  <title>Command Dashboard v1.37</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1097,7 +1097,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.36</span>
+          <span class="corner-version" id="hdr-version">v1.37</span>
         </div>
       </div>
     </header>
@@ -1269,7 +1269,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.36</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.37</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1527,7 +1527,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.36';
+    const APP_VERSION = 'v1.37';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2527,20 +2527,51 @@
     function renderCalendarLegend() {
       const bar = document.getElementById('cal-legend-bar');
       bar.innerHTML = '<span class="cal-bar-label">CALENDARS</span>';
+
+      // Group calendars by trimmed lowercase display name so duplicates share one pill
+      const groups = [];
+      const groupMap = {};
       config.calendars.forEach(cal => {
+        const displayName = (cal.name || '').trim() || 'Calendar';
+        const key = displayName.toLowerCase();
+        if (!groupMap[key]) {
+          groupMap[key] = {
+            name: displayName,
+            color: cal.color,
+            cals: [],
+            allPersonal: true
+          };
+          groups.push(groupMap[key]);
+        }
+        groupMap[key].cals.push(cal);
+        if (!cal.isPersonal) groupMap[key].allPersonal = false;
+      });
+
+      groups.forEach(grp => {
         const btn = document.createElement('button');
-        const hidden = hiddenCalIds.has(cal.id) || (!config.showPersonalCalendars && cal.isPersonal);
-        const diag = calendarDiagnostics[cal.id];
-        const hasError = Boolean(diag && diag.ok === false);
+        const allHidden = grp.cals.every(c => hiddenCalIds.has(c.id)) || (!config.showPersonalCalendars && grp.allPersonal);
+        const failedCals = grp.cals.filter(c => {
+          const d = calendarDiagnostics[c.id];
+          return Boolean(d && d.ok === false);
+        });
+        const hasError = failedCals.length > 0;
         const classes = ['cal-pill'];
-        if (hidden) classes.push('inactive');
+        if (allHidden) classes.push('inactive');
         if (hasError) classes.push('error');
         btn.className = classes.join(' ');
-        if (hasError) btn.title = `${cal.name}: Failed to connect (${diag.error || 'Feed error'})`;
-        btn.innerHTML = `<span class="cal-dot" style="background:${hasError ? 'var(--red)' : cal.color}"></span>${cal.name}`;
+        if (hasError) {
+          const errs = failedCals.map(c => (calendarDiagnostics[c.id] && calendarDiagnostics[c.id].error) || 'Feed error').join('; ');
+          btn.title = `${grp.name}: Failed to connect (${errs})`;
+        } else if (grp.cals.length > 1) {
+          btn.title = `${grp.name} (${grp.cals.length} combined feeds)`;
+        }
+        btn.innerHTML = `<span class="cal-dot" style="background:${hasError ? 'var(--red)' : grp.color}"></span>${grp.name}`;
         btn.onclick = () => {
-          if (hiddenCalIds.has(cal.id)) hiddenCalIds.delete(cal.id);
-          else hiddenCalIds.add(cal.id);
+          const shouldHide = grp.cals.some(c => !hiddenCalIds.has(c.id));
+          grp.cals.forEach(c => {
+            if (shouldHide) hiddenCalIds.add(c.id);
+            else hiddenCalIds.delete(c.id);
+          });
           renderCalendarLegend();
           renderSchedulePages();
           renderExtendedHorizonPage();
