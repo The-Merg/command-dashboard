@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.38</title>
+  <title>Command Dashboard v1.39</title>
   <style>
     :root {
       --bg: #070b14;
@@ -620,53 +620,53 @@
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
     }
 
     .mcb-badge-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      font-size: 0.78rem;
+      align-items: center;
+      font-size: 0.85rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       color: var(--accent);
       text-transform: uppercase;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .mcb-badge-total {
+      color: var(--text);
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1;
     }
 
     .mcb-count-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
 
-    .mcb-num { font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
-    .mcb-sub { font-size: 0.72rem; color: var(--muted); }
-
-    /* Commute Hero */
-    .commute-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-shrink: 0;
-    }
-
-    .seg-group {
-      display: inline-flex;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
+    .mcb-stat-tile {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: 10px;
-      padding: 3px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
       gap: 3px;
     }
 
-    .seg-btn {
-      border: none;
+    .mcb-num { font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
+    .mcb-sub { font-size: 0.68rem; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; }
       background: transparent;
       color: var(--muted);
       font-size: 0.72rem;
@@ -1114,7 +1114,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.38</span>
+          <span class="corner-version" id="hdr-version">v1.39</span>
         </div>
       </div>
     </header>
@@ -1286,7 +1286,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.38</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.39</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1544,7 +1544,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.38';
+    const APP_VERSION = 'v1.39';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2989,23 +2989,23 @@
 
       body.innerHTML = `
         <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Overall</span><span style="color:var(--text);font-size:1.25rem;">${overallTotal}</span></div>
+          <div class="mcb-badge-head"><span>Overall</span><span class="mcb-badge-total">${overallTotal}</span></div>
           <div class="mcb-count-row">
-            <div><div class="mcb-num">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div>
-            <div><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div>
-            <div><div class="mcb-num">${overallSupervisor}</div><div class="mcb-sub">${plural(overallSupervisor, 'Supervisor', 'Supervisor')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${overallSupervisor}</div><div class="mcb-sub">Supervisor</div></div>
           </div>
         </div>
         <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Last 30 Days</span><span style="color:var(--text);font-size:1.25rem;">${last30Total}</span></div>
+          <div class="mcb-badge-head"><span>Last 30 Days</span><span class="mcb-badge-total">${last30Total}</span></div>
           <div class="mcb-count-row">
-            <div><div class="mcb-num">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div>
-            <div><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div>
-            <div><div class="mcb-num">${last30Supervisor}</div><div class="mcb-sub">${plural(last30Supervisor, 'Supervisor', 'Supervisor')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div>
+            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${last30Supervisor}</div><div class="mcb-sub">Supervisor</div></div>
           </div>
         </div>
         <div class="mcb-badge" style="border-left:4px solid #fb7185;border-color:rgba(251,113,133,0.45);">
-          <div class="mcb-badge-head" style="color:#fb7185;"><span>Not Logged</span><span style="color:#fb7185">${pendingCount} pending</span></div>
+          <div class="mcb-badge-head" style="color:#fb7185;border-bottom-color:rgba(251,113,133,0.28);"><span>Not Logged</span><span style="color:#fb7185;font-size:0.8rem;">${pendingCount} pending</span></div>
           ${pending.length ? pending.map(r => `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
             <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${r.squad ? ` • ${r.squad}` : ''}${r.consultType ? ` <span style="color:#fb7185">(${singularizeType(r.consultType)})</span>` : ''}<br/>
             <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
