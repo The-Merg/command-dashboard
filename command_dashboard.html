@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.32</title>
+  <title>Command Dashboard v1.33</title>
   <style>
     :root {
       --bg: #070b14;
@@ -299,6 +299,17 @@
       background: var(--accent-soft);
       border-color: var(--accent);
       color: #fff;
+    }
+
+    .cal-pill.error {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.72);
+      color: #fecaca;
+    }
+
+    .cal-pill.error .cal-dot {
+      background: var(--red) !important;
+      box-shadow: 0 0 6px var(--red);
     }
 
     .cal-dot {
@@ -1071,9 +1082,17 @@
         </div>
         <div class="corner-controls">
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
-          <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
+          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds (Recheck Calendars, Weather & Connectors)">↻</button>
+          <button class="icon-btn" id="btn-reload" title="Reload Page (Fetch Latest App Version)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 2v6h-6"></path>
+              <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+              <path d="M3 22v-6h6"></path>
+              <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+            </svg>
+          </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.32</span>
+          <span class="corner-version" id="hdr-version">v1.33</span>
         </div>
       </div>
     </header>
@@ -1245,7 +1264,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.32</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.33</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1503,7 +1522,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.32';
+    const APP_VERSION = 'v1.33';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2506,8 +2525,14 @@
       config.calendars.forEach(cal => {
         const btn = document.createElement('button');
         const hidden = hiddenCalIds.has(cal.id) || (!config.showPersonalCalendars && cal.isPersonal);
-        btn.className = `cal-pill ${hidden ? 'inactive' : ''}`;
-        btn.innerHTML = `<span class="cal-dot" style="background:${cal.color}"></span>${cal.name}`;
+        const diag = calendarDiagnostics[cal.id];
+        const hasError = Boolean(diag && diag.ok === false);
+        const classes = ['cal-pill'];
+        if (hidden) classes.push('inactive');
+        if (hasError) classes.push('error');
+        btn.className = classes.join(' ');
+        if (hasError) btn.title = `${cal.name}: Failed to connect (${diag.error || 'Feed error'})`;
+        btn.innerHTML = `<span class="cal-dot" style="background:${hasError ? 'var(--red)' : cal.color}"></span>${cal.name}`;
         btn.onclick = () => {
           if (hiddenCalIds.has(cal.id)) hiddenCalIds.delete(cal.id);
           else hiddenCalIds.add(cal.id);
@@ -3252,6 +3277,10 @@
 
     // Event Wiring
     document.getElementById('btn-refresh').onclick = () => refreshAllFeeds(true);
+    document.getElementById('btn-reload').onclick = () => {
+      showToast('Reloading dashboard...');
+      setTimeout(() => window.location.reload(), 120);
+    };
     document.getElementById('btn-settings').onclick = openSettingsModal;
     document.getElementById('btn-close-modal').onclick = () => {
       document.getElementById('settings-modal').classList.remove('open');
