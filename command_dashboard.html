@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.31</title>
+  <title>Command Dashboard v1.32</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1003,7 +1003,7 @@
     /* External API Status Cards (retro-terminal style) */
     .api-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
 
@@ -1073,7 +1073,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.31</span>
+          <span class="corner-version" id="hdr-version">v1.32</span>
         </div>
       </div>
     </header>
@@ -1245,7 +1245,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.31</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.32</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1503,7 +1503,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.31';
+    const APP_VERSION = 'v1.32';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2678,17 +2678,22 @@
         : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
       const next30 = evs.filter(e => e.end >= todayStart && e.start <= day30);
+      const lookAheadBase = allEvents.filter(ev => {
+        if (hiddenCalIds.has(ev.calId)) return false;
+        if (!config.showPersonalCalendars && ev.isPersonal) return false;
+        return true;
+      });
+      const next30All = lookAheadBase.filter(e => e.end >= todayStart && e.start <= day30);
       document.getElementById('lookahead-total').textContent = `${next30.length} events`;
-      const offSiteCount = next30.filter(e => !e.allDay && e.location && !/teams|zoom|webex|meet\.google/i.test(e.location)).length;
-      const workCount = next30.filter(e => /work|mcb|cid/i.test(`${e.calName} ${e.title}`)).length;
-      const leaveCount = next30.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length;
-      const onCallCount = allEvents.filter(e => {
-        if (hiddenCalIds.has(e.calId)) return false;
-        if (!config.showPersonalCalendars && e.isPersonal) return false;
-        return e.end >= todayStart && e.start <= day30 && /on[\s-]*call/i.test(e.title);
-      }).length;
-      const courtCount = next30.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length;
-      const trainingCount = next30.filter(e => !/leave|on[\s-]*call|orca|maorca/i.test(`${e.calName} ${e.title}`) && /training|qual|in-service|range|academy|drill|ceu/i.test(e.title)).length;
+
+      const workCount = next30All.filter(e => /work|mcb|cid/i.test(`${e.calName} ${e.title}`)).length;
+      const leaveCount = next30All.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length;
+      const onCallCount = next30All.filter(e => /on[\s-]*call/i.test(e.title)).length;
+      const courtCount = next30All.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length;
+      const trainingCount = next30All.filter(e => !/leave|on[\s-]*call|orca|maorca/i.test(`${e.calName} ${e.title}`) && /training|qual|in-service|range|academy|drill|ceu/i.test(e.title)).length;
+      const orcaCount = next30All.filter(e => /orca/i.test(`${e.calName}`)).length;
+
+      const allCalNames = new Set(next30All.map(e => e.calName));
       const counts = {};
       next30.forEach(e => {
         counts[e.calName] = counts[e.calName] || { name: e.calName, color: e.color, count: 0 };
@@ -2699,14 +2704,14 @@
 
       document.getElementById('lookahead-body').innerHTML = `
         <div class="kpi-grid-2">
-          <div class="kpi-card"><span class="kpi-label">Total 30-Day</span><span class="kpi-val" style="color:var(--accent)">${next30.length}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Active Calendars</span><span class="kpi-val" style="color:var(--green)">${sortedCals.length}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Off-Site Events</span><span class="kpi-val" style="color:var(--gold)">${offSiteCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Work</span><span class="kpi-val" style="color:#60a5fa">${workCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Total 30-Day</span><span class="kpi-val" style="color:var(--accent)">${next30All.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Active Calendars</span><span class="kpi-val" style="color:var(--green)">${allCalNames.size}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Work</span><span class="kpi-val" style="color:#2563eb">${workCount}</span></div>
           <div class="kpi-card"><span class="kpi-label">Leave</span><span class="kpi-val" style="color:var(--orange)">${leaveCount}</span></div>
           <div class="kpi-card"><span class="kpi-label">On-Call</span><span class="kpi-val" style="color:var(--gold)">${onCallCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Court</span><span class="kpi-val" style="color:#f472b6">${courtCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Court</span><span class="kpi-val" style="color:#b91c1c">${courtCount}</span></div>
           <div class="kpi-card"><span class="kpi-label">Training</span><span class="kpi-val" style="color:#a78bfa">${trainingCount}</span></div>
+          <div class="kpi-card"><span class="kpi-label">ORCA</span><span class="kpi-val" style="color:#cbd5e1">${orcaCount}</span></div>
         </div>
         <div class="day-heading">Calendar Activity Breakdown</div>
         ${sortedCals.map(c => `
