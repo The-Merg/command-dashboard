@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.21</title>
+  <title>Command Dashboard v1.22</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1050,7 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.21</span>
+          <span class="corner-version" id="hdr-version">v1.22</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1222,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.21</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.22</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1445,6 +1445,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn" id="btn-export-json">📤 Export JSON</button>
           <button class="btn" id="btn-import-json">📥 Import JSON</button>
+          <button class="btn" id="btn-paste-json" title="Paste JSON directly (best for Fire TV Silk & Downloader)">📋 Paste JSON</button>
           <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
           <button class="btn" id="btn-test-refresh">↻ Test &amp; Refresh Feeds</button>
           <button class="btn btn-danger" id="btn-restore-defaults">↺ Restore Defaults</button>
@@ -1456,10 +1457,30 @@
       </div>
     </div>
   </div>
+
+  <!-- Paste JSON Modal (TV / Silk / Downloader friendly) -->
+  <div class="modal-backdrop" id="paste-json-modal" style="z-index:115;">
+    <div class="modal" style="max-width:780px;height:auto;max-height:80%;">
+      <div class="modal-head">
+        <div style="font-size:0.95rem;font-weight:800;letter-spacing:0.06em;">📋 PASTE JSON CONFIGURATION</div>
+        <button class="icon-btn" id="btn-close-paste-json" title="Close">✕</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <div style="font-size:0.78rem;color:var(--muted);line-height:1.4;">
+          Paste the contents of <strong>command_dashboard_config.json</strong> below (great for Fire TV Silk &amp; Downloader where file pickers are restricted).
+        </div>
+        <textarea id="paste-json-textarea" rows="12" placeholder='{"theme":"modern","calendars":[...]}' style="width:100%;background:#070d1a;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 12px;font-family:monospace;font-size:0.78rem;resize:vertical;"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btn-cancel-paste-json">Cancel</button>
+        <button class="btn btn-primary" id="btn-apply-paste-json">✓ Apply JSON</button>
+      </div>
+    </div>
+  </div>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.21';
+    const APP_VERSION = 'v1.22';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2853,6 +2874,51 @@
       r.readAsText(f);
     };
 
+    // Paste JSON modal handlers (bypasses Fire TV Silk / Downloader file picker limits)
+    function closePasteJsonModal() {
+      document.getElementById('paste-json-modal').classList.remove('open');
+    }
+    document.getElementById('btn-paste-json').onclick = () => {
+      document.getElementById('paste-json-textarea').value = '';
+      document.getElementById('paste-json-modal').classList.add('open');
+      setTimeout(() => document.getElementById('paste-json-textarea').focus(), 60);
+    };
+    document.getElementById('btn-close-paste-json').onclick = closePasteJsonModal;
+    document.getElementById('btn-cancel-paste-json').onclick = closePasteJsonModal;
+    document.getElementById('btn-apply-paste-json').onclick = () => {
+      const raw = (document.getElementById('paste-json-textarea').value || '').replace(/^\uFEFF/, '').trim();
+      if (!raw) {
+        showToast('Paste JSON text first');
+        return;
+      }
+      try {
+        config = normalizeConfigObject(JSON.parse(raw));
+        saveConfig();
+        closePasteJsonModal();
+        openSettingsModal();
+        refreshAllFeeds(true);
+        showToast('JSON configuration imported');
+      } catch (err) {
+        showToast('Invalid JSON text');
+      }
+    };
+
+    // Optional ?config=<encoded-json> auto-import on boot
+    function tryAutoImportConfigFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get('config');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        config = normalizeConfigObject(parsed);
+        saveConfig();
+        showToast('Configuration loaded from URL');
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
     document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
       btn.onclick = () => {
         const inp = document.getElementById(btn.dataset.togglePw);
@@ -2898,6 +2964,7 @@
     window.onload = function () {
       applyTvViewportScale();
       window.addEventListener('resize', applyTvViewportScale);
+      tryAutoImportConfigFromUrl();
       setBoardTheme(config.theme, true);
       updateClockAndDate();
       renderCalendarLegend();
