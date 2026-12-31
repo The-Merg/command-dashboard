@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.25</title>
+  <title>Command Dashboard v1.26</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1050,7 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.25</span>
+          <span class="corner-version" id="hdr-version">v1.26</span>
         </div>
       </div>
     </header>
@@ -1222,7 +1222,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.25</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.26</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1480,7 +1480,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.25';
+    const APP_VERSION = 'v1.26';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2031,6 +2031,9 @@
       for (const blk of blocks) {
         const endIdx = blk.indexOf('END:VEVENT');
         const body = endIdx >= 0 ? blk.slice(0, endIdx) : blk;
+        // Skip cancelled events / deleted recurring exceptions
+        if (/STATUS:\s*CANCELLED/i.test(body)) continue;
+
         const dtStartM = body.match(/DTSTART[^:]*:([^\r\n]+)/i);
         if (!dtStartM) continue;
         const parsedStart = parseIcsDate(dtStartM[1]);
@@ -2051,6 +2054,7 @@
           });
         });
 
+        const isRrule = Boolean(rruleM);
         const occs = rruleM
           ? expandRruleOccurrences(parsedStart.date, endDate, rruleM[1].trim(), exdates, winStart, winEnd)
           : (endDate >= winStart && parsedStart.date <= winEnd ? [{ start: parsedStart.date, end: endDate }] : []);
@@ -2073,7 +2077,8 @@
             start: occ.start,
             end: occ.end,
             allDay: parsedStart.allDay,
-            rawStart: parsedStart.raw
+            rawStart: parsedStart.raw,
+            fromRrule: isRrule
           });
         }
       }
@@ -2375,8 +2380,11 @@
         } else {
           mergedOnCall.push({
             calId: item.calId,
+            calName: item.calName,
             title: item.title,
             color: item.color,
+            rawStart: item.rawStart,
+            fromRrule: item.fromRrule,
             startDay: new Date(item.startDay),
             endDay: new Date(item.endDay)
           });
@@ -2410,7 +2418,8 @@
           const statusRight = isActive
             ? `ON-CALL • DAY ${dayNum} OF ${totalDays}`
             : (totalDays === 1 ? '1 DAY' : `${totalDays} DAYS`);
-          return `<div class="oncall-card" style="border-left-color:${span.color}" onclick="showToast('${span.calName || 'Calendar'}: ${span.title.replace(/'/g, '')} • ${dateLabel}')">
+          const srcTag = span.fromRrule ? 'RRULE' : 'SINGLE';
+          return `<div class="oncall-card" style="border-left-color:${span.color}" onclick="showToast('${span.calName || 'Calendar'} [${srcTag} • raw ${span.rawStart || ''}]: ${span.title.replace(/'/g, '')} • ${dateLabel}')">
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.86rem;">
               <span>${span.title}</span><span style="color:var(--gold);font-size:0.74rem;">${statusRight}</span>
             </div>
