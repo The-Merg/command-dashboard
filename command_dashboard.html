@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.20</title>
+  <title>Command Dashboard v1.21</title>
   <style>
     :root {
       --bg: #070b14;
@@ -191,6 +191,7 @@
     .wx-meta { font-size: 0.73rem; color: var(--muted); line-height: 1.25; }
 
     .corner-controls {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -198,6 +199,21 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
+    }
+
+    .corner-version {
+      position: absolute;
+      top: 100%;
+      right: 4px;
+      margin-top: 1px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1;
+      color: var(--muted);
+      opacity: 0.7;
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     .icon-btn {
@@ -759,7 +775,7 @@
 
     /* Settings Modal */
     .modal-backdrop {
-      position: fixed;
+      position: absolute;
       inset: 0;
       background: rgba(2, 6, 23, 0.82);
       backdrop-filter: blur(8px);
@@ -768,6 +784,59 @@
       justify-content: center;
       z-index: 100;
       padding: 20px;
+      overflow: hidden;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 1120px;
+      height: calc(100% - 16px);
+      max-height: 92%;
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 16px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-body::-webkit-scrollbar { width: 8px; }
+    .modal-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .modal-backdrop.open { display: flex; }
@@ -981,6 +1050,7 @@
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu">⌂</a>
           <button class="icon-btn" id="btn-refresh" title="Refresh All Feeds">↻</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
+          <span class="corner-version" id="hdr-version">v1.21</span>
         </div>
       </div>
     </header>
@@ -1144,16 +1214,15 @@
       <div class="dot" data-page="3" title="CH 04 • Commute & Regional"></div>
       <span class="channel-label" id="channel-label">CH 01 / 04 • TACTICAL SCHEDULE</span>
     </footer>
-  </div>
 
   <div id="channel-osd">CH 01 • TACTICAL SCHEDULE</div>
   <div id="toast"></div>
 
-  <!-- Settings Modal -->
+  <!-- Settings Modal (inside #dashboard-root so it inherits 1920x1080 TV scaling) -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.20</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.21</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1387,9 +1456,10 @@
       </div>
     </div>
   </div>
+  </div>
 
   <script>
-    const APP_VERSION = 'v1.20';
+    const APP_VERSION = 'v1.21';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
