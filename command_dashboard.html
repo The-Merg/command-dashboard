@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.53</title>
+  <title>Command Dashboard v1.54</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.53</span>
+          <span class="corner-version" id="hdr-version">v1.54</span>
         </div>
       </div>
     </header>
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.53</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.54</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.53';
+    const APP_VERSION = 'v1.54';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2180,13 +2180,35 @@
         updateExternalApiPill('geocode');
         return geocodeCache[q];
       }
-      // Try full query first, then strip any leading venue name before the first comma (helps Nominatim match street addresses)
-      const candidates = [q];
+      // Build progressive fallback candidates: full string -> without suite/unit -> without venue prefix -> both
+      const stripSuite = (str) => str
+        .replace(/,?\s*\b(?:ste|suite|apt|apartment|unit|fl|floor|rm|room|bldg|building)\.?\s*[#\-]?\s*[a-z0-9\-]+/ig, '')
+        .replace(/,?\s*#\s*[a-z0-9\-]+/ig, '')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/,\s*,/g, ',')
+        .replace(/^,\s*|,\s*$/g, '')
+        .trim();
+
+      const candidateSet = new Set();
+      const addCandidate = (s) => {
+        const clean = (s || '').trim();
+        if (clean) candidateSet.add(clean);
+      };
+
+      addCandidate(q);
+      const qNoSuite = stripSuite(q);
+      addCandidate(qNoSuite);
+
       const commaIdx = q.indexOf(',');
       if (commaIdx > 0) {
         const stripped = q.slice(commaIdx + 1).trim();
-        if (stripped && /^\d/.test(stripped)) candidates.push(stripped);
+        if (stripped && /^\d/.test(stripped)) {
+          addCandidate(stripped);
+          addCandidate(stripSuite(stripped));
+        }
       }
+
+      const candidates = Array.from(candidateSet);
       try {
         for (const cand of candidates) {
           const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(cand)}`);
