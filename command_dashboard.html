@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.55</title>
+  <title>Command Dashboard v1.56</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1146,7 +1146,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.55</span>
+          <span class="corner-version" id="hdr-version">v1.56</span>
         </div>
       </div>
     </header>
@@ -1318,7 +1318,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.55</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.56</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1586,7 +1586,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.55';
+    const APP_VERSION = 'v1.56';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1898,11 +1898,16 @@
 
       const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
         // 1. All-Day "Stay" event check (takes priority if appointment falls on a Stay day)
+        //    Skip on the first day of the Stay if the appointment starts before normal hotel check-in (3:00 PM)
+        const HOTEL_CHECKIN_HOUR = 15;
         const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
         const activeStay = stayEvents.find(s => {
           const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate());
           const sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate());
-          return evDayStart >= sStart && evDayStart < sEnd;
+          if (evDayStart < sStart || evDayStart >= sEnd) return false;
+          const isFirstDay = evDayStart.getTime() === sStart.getTime();
+          if (isFirstDay && ev.start.getHours() < HOTEL_CHECKIN_HOUR) return false;
+          return true;
         });
         if (activeStay) {
           return { type: 'address', address: activeStay.location, label: activeStay.title };
