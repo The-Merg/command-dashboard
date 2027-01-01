@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.52</title>
+  <title>Command Dashboard v1.53</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.52</span>
+          <span class="corner-version" id="hdr-version">v1.53</span>
         </div>
       </div>
     </header>
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.52</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.53</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.52';
+    const APP_VERSION = 'v1.53';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1974,7 +1974,9 @@
         const loc = formatEventLocation(ev.location);
         const fromTag = originLabel ? `<div style="font-size:0.7rem;color:var(--accent);font-weight:600;margin-top:2px;">From: ${originLabel}</div>` : '';
         let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
-        if (est && isFinite(est.mins)) {
+        if (est && est.unavailable) {
+          leaveHtml = `<span style="color:var(--muted);font-weight:600;">Route unavailable</span>`;
+        } else if (est && isFinite(est.mins)) {
           const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000);
           const leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
           const miStr = isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : '';
@@ -1999,6 +2001,7 @@
 
       if (appts.length) {
         (async () => {
+          const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           const baseOriginCoords = await getActiveOriginCoords(mode);
           for (let i = 0; i < appts.length; i++) {
             const ev = appts[i];
@@ -2007,17 +2010,19 @@
             let originCoords = baseOriginCoords;
             let originBadgeLabel = '';
             if (resolved.type === 'address') {
+              originBadgeLabel = resolved.label;
               const g = await geocodeAddressCached(resolved.address);
               if (g) {
                 originCoords = { lat: g.lat, lon: g.lon, label: resolved.label };
-                originBadgeLabel = resolved.label;
               }
+              await sleep(250);
             }
             const est = await fetchRouteEstimate(originCoords, ev.location, ev.start.getHours());
             const cardEl = document.getElementById(`appt-card-${i}`);
-            if (cardEl && est) {
-              cardEl.outerHTML = renderApptCard(ev, i, est, originBadgeLabel);
+            if (cardEl) {
+              cardEl.outerHTML = renderApptCard(ev, i, est || { unavailable: true }, originBadgeLabel);
             }
+            await sleep(250);
           }
         })();
       }
@@ -2175,20 +2180,29 @@
         updateExternalApiPill('geocode');
         return geocodeCache[q];
       }
+      // Try full query first, then strip any leading venue name before the first comma (helps Nominatim match street addresses)
+      const candidates = [q];
+      const commaIdx = q.indexOf(',');
+      if (commaIdx > 0) {
+        const stripped = q.slice(commaIdx + 1).trim();
+        if (stripped && /^\d/.test(stripped)) candidates.push(stripped);
+      }
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-        if (!res.ok) {
-          externalApiDiagnostics.geocode = { ok: false, msg: `HTTP ${res.status}` };
-          updateExternalApiPill('geocode');
-          return null;
-        }
-        const arr = await res.json();
-        if (arr && arr.length > 0) {
-          const out = { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon), label: arr[0].display_name.split(',').slice(0, 2).join(',') };
-          geocodeCache[q] = out;
-          externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' };
-          updateExternalApiPill('geocode');
-          return out;
+        for (const cand of candidates) {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(cand)}`);
+          if (!res.ok) {
+            externalApiDiagnostics.geocode = { ok: false, msg: `HTTP ${res.status}` };
+            updateExternalApiPill('geocode');
+            return null;
+          }
+          const arr = await res.json();
+          if (arr && arr.length > 0) {
+            const out = { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon), label: arr[0].display_name.split(',').slice(0, 2).join(',') };
+            geocodeCache[q] = out;
+            externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' };
+            updateExternalApiPill('geocode');
+            return out;
+          }
         }
         externalApiDiagnostics.geocode = { ok: false, msg: 'NO MATCH' };
         updateExternalApiPill('geocode');
