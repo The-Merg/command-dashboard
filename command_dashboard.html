@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.48</title>
+  <title>Command Dashboard v1.49</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.48</span>
+          <span class="corner-version" id="hdr-version">v1.49</span>
         </div>
       </div>
     </header>
@@ -1251,7 +1251,7 @@
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">☁ 5-Day Outlook</div>
-              <span class="badge-pill" id="wx-outlook-loc">Washington, DC</span>
+              <span class="badge-pill" id="wx-outlook-loc" style="display:none;"></span>
             </div>
             <div class="wx-day-row" id="wx-5day-row"></div>
           </div>
@@ -1306,7 +1306,7 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-title">🌡 Weather &amp; Hourly Outlook</div>
-            <span class="badge-pill" id="hourly-wx-loc">Washington, DC</span>
+            <span class="badge-pill" id="hourly-wx-loc" style="display:none;"></span>
           </div>
           <div class="scroll-area" id="hourly-wx-list"></div>
         </div>
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.48</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.49</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.48';
+    const APP_VERSION = 'v1.49';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -2509,7 +2509,7 @@
       if (config.locationSource === 'device' || commuteOverrideMode === 'device') {
         if (!deviceGeoState.ok) await syncDeviceLocation();
         if (deviceGeoState.ok) {
-          return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: `${deviceGeoState.label} (${deviceGeoState.source})` };
+          return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label };
         }
       }
       if (config.locationSource === 'manual' && (config.manualWeatherQuery || '').trim()) {
