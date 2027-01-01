@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.54</title>
+  <title>Command Dashboard v1.55</title>
   <style>
     :root {
       --bg: #070b14;
@@ -213,15 +213,6 @@
     .countdown-pill.live-now .countdown-dot {
       background: var(--green);
       box-shadow: 0 0 8px var(--green);
-    }
-
-    .countdown-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-      flex-shrink: 0;
     }
 
     .header-right {
@@ -939,49 +930,6 @@
       white-space: nowrap;
     }
 
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      width: 100%;
-      max-width: 1120px;
-      max-height: 92vh;
-      background: #0d1526;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.65);
-    }
-
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    .modal-body {
-      padding: 16px 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .modal-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 20px;
-      border-top: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03);
-      flex-wrap: wrap;
-    }
-
     .cfg-section {
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
@@ -1109,11 +1057,6 @@
       text-align: center;
     }
 
-    .connector-row input {
-      min-width: 0;
-      width: 100%;
-    }
-
     /* External API Status Cards (retro-terminal style) */
     .api-cards-grid {
       display: grid;
@@ -1203,7 +1146,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.54</span>
+          <span class="corner-version" id="hdr-version">v1.55</span>
         </div>
       </div>
     </header>
@@ -1375,7 +1318,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.54</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.55</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1586,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.54';
+    const APP_VERSION = 'v1.55';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1799,6 +1742,8 @@
     let allEvents = [];
     let hiddenCalIds = new Set();
     let weatherData = null;
+    let nwsAlerts = [];
+    let regionalHeadlines = [];
     let tasksData = [];
     let tasksLastError = null;
     let chineseOtgData = null;
@@ -1820,8 +1765,8 @@
     let reverseGeocodeCache = {};
     let routeCache = {};
     let routeInFlight = new Set();
-    let nwsAlerts = [];
-    let regionalHeadlines = [];
+    let commuteRenderRunId = 0;
+
     function haversineMiles(lat1, lon1, lat2, lon2) {
       const toRad = (deg) => (deg * Math.PI) / 180;
       const R = 3958.8;
@@ -1952,17 +1897,22 @@
       );
 
       const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
-        // 1. Back-to-back check: if within 30 minutes of previous off-site appointment ending
+        // 1. All-Day "Stay" event check (takes priority if appointment falls on a Stay day)
+        const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+        const activeStay = stayEvents.find(s => {
+          const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate());
+          const sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate());
+          return evDayStart >= sStart && evDayStart < sEnd;
+        });
+        if (activeStay) {
+          return { type: 'address', address: activeStay.location, label: activeStay.title };
+        }
+        // 2. Back-to-back check: if within 30 minutes of previous off-site appointment ending
         if (prevEv && prevEv.end && prevEv.location) {
           const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000;
           if (gapMins >= -5 && gapMins <= 30) {
             return { type: 'address', address: prevEv.location, label: prevEv.title };
           }
-        }
-        // 2. All-Day "Stay" event check: if appointment falls inside an All-Day Stay event
-        const activeStay = stayEvents.find(s => ev.start >= s.start && ev.start < s.end);
-        if (activeStay) {
-          return { type: 'address', address: activeStay.location, label: activeStay.title };
         }
         // 3. Default active origin (Home / Work / GPS)
         return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
@@ -2000,10 +1950,13 @@
         : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
 
       if (appts.length) {
+        const myRunId = ++commuteRenderRunId;
         (async () => {
           const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           const baseOriginCoords = await getActiveOriginCoords(mode);
+          if (myRunId !== commuteRenderRunId) return;
           for (let i = 0; i < appts.length; i++) {
+            if (myRunId !== commuteRenderRunId) return;
             const ev = appts[i];
             const prevEv = i > 0 ? appts[i - 1] : null;
             const resolved = resolveOriginForAppt(ev, prevEv, baseOriginCoords);
@@ -2015,14 +1968,15 @@
               if (g) {
                 originCoords = { lat: g.lat, lon: g.lon, label: resolved.label };
               }
-              await sleep(250);
+              await sleep(150);
             }
+            if (myRunId !== commuteRenderRunId) return;
             const est = await fetchRouteEstimate(originCoords, ev.location, ev.start.getHours());
             const cardEl = document.getElementById(`appt-card-${i}`);
             if (cardEl) {
               cardEl.outerHTML = renderApptCard(ev, i, est || { unavailable: true }, originBadgeLabel);
             }
-            await sleep(250);
+            await sleep(150);
           }
         })();
       }
@@ -2568,7 +2522,6 @@
       for (const blk of blocks) {
         const endIdx = blk.indexOf('END:VEVENT');
         const body = endIdx >= 0 ? blk.slice(0, endIdx) : blk;
-        // Skip cancelled events / deleted recurring exceptions
         if (/STATUS:\s*CANCELLED/i.test(body)) continue;
 
         const dtStartM = body.match(/DTSTART[^:]*:([^\r\n]+)/i);
