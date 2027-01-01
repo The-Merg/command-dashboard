@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.50</title>
+  <title>Command Dashboard v1.51</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.50</span>
+          <span class="corner-version" id="hdr-version">v1.51</span>
         </div>
       </div>
     </header>
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.50</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.51</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.50';
+    const APP_VERSION = 'v1.51';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1701,6 +1701,95 @@
       customBadges: []
     };
 
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function normalizeTimeHHMM(val, fallback = '07:00') {
+      const raw = String(val || '').trim();
+      const m = raw.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return fallback;
+      const h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+      const min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+
+    function sanitizePageDurationsMin(arr) {
+      const src = Array.isArray(arr) ? arr : [1, 1, 1, 1];
+      return [0, 1, 2, 3].map(i => {
+        const n = parseFloat(src[i]);
+        return isFinite(n) && n >= 0.5 ? n : 1;
+      });
+    }
+
+    function normalizeConfigObject(raw) {
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      const out = { ...BUILTIN_DEFAULTS, ...src };
+      out.fontScale = isFinite(parseFloat(src.fontScale)) ? parseFloat(src.fontScale) : BUILTIN_DEFAULTS.fontScale;
+      out.lat = isFinite(parseFloat(src.lat)) ? parseFloat(src.lat) : BUILTIN_DEFAULTS.lat;
+      out.lon = isFinite(parseFloat(src.lon)) ? parseFloat(src.lon) : BUILTIN_DEFAULTS.lon;
+      out.pageDurationsMin = sanitizePageDurationsMin(src.pageDurationsMin);
+      out.workSchedule = Array.isArray(src.workSchedule) && src.workSchedule.length === 7
+        ? src.workSchedule.map(d => ({
+            enabled: Boolean(d && d.enabled),
+            start: normalizeTimeHHMM(d && d.start, '07:00'),
+            end: normalizeTimeHHMM(d && d.end, '16:00')
+          }))
+        : createDefaultWorkSchedule();
+      out.calendars = Array.isArray(src.calendars)
+        ? src.calendars.map((c, idx) => ({
+            id: c.id || `cal_${idx}_${Date.now()}`,
+            name: String(c.name || `Calendar ${idx + 1}`).trim(),
+            color: c.color || '#38bdf8',
+            url: String(c.url || '').trim(),
+            isPersonal: Boolean(c.isPersonal)
+          }))
+        : [];
+      out.customBadges = Array.isArray(src.customBadges) ? src.customBadges : [];
+      return out;
+    }
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return normalizeConfigObject(BUILTIN_DEFAULTS);
+        return normalizeConfigObject(JSON.parse(raw));
+      } catch (e) {
+        return normalizeConfigObject(BUILTIN_DEFAULTS);
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {}
+    }
+
+    function setBoardTheme(theme, silent) {
+      const t = ['modern', 'scifi', 'solari'].includes(theme) ? theme : 'modern';
+      document.body.classList.remove('theme-modern', 'theme-scifi', 'theme-solari');
+      document.body.classList.add(`theme-${t}`);
+      if (!silent) showToast(`Theme: ${t}`);
+    }
+
+    function applyFontScale(scale) {
+      const s = isFinite(parseFloat(scale)) ? parseFloat(scale) : 1.125;
+      document.documentElement.style.fontSize = `${Math.round(16 * s * 100) / 100}px`;
+    }
+
+    function applyTvViewportScale() {
+      const root = document.getElementById('dashboard-root');
+      if (!root) return;
+      const sx = parseFloat(root.dataset.shiftX || '0') || 0;
+      const sy = parseFloat(root.dataset.shiftY || '0') || 0;
+      root.style.transform = (sx || sy) ? `translate(${sx}px, ${sy}px)` : '';
+    }
+
     // Runtime state
     let config = loadSavedConfig();
     let currentPage = 0;
@@ -1729,141 +1818,169 @@
     let deviceGeoState = { ok: false, lat: null, lon: null, label: '', source: '', error: '' };
     let geocodeCache = {};
     let reverseGeocodeCache = {};
+    let routeCache = {};
+    let routeInFlight = new Set();
     let nwsAlerts = [];
     let regionalHeadlines = [];
-
-    function sanitizePageDurationsMin(arr) {
-      if (!Array.isArray(arr)) return [1, 1, 1, 1];
-      return [0, 1, 2, 3].map(i => {
-        const v = parseFloat(arr[i]);
-        return isFinite(v) && v >= 0.5 ? v : 1;
-      });
+    function haversineMiles(lat1, lon1, lat2, lon2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 3958.8;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function normalizeTimeHHMM(val, fallback) {
-      if (val === null || val === undefined || val === '') return fallback;
-      const s = String(val).trim();
-      if (/^\d{1,2}:\d{2}$/.test(s)) {
-        const [h, m] = s.split(':').map(n => parseInt(n, 10));
-        return `${String(Math.min(23, Math.max(0, h))).padStart(2, '0')}:${String(Math.min(59, Math.max(0, m))).padStart(2, '0')}`;
+    async function getActiveOriginCoords(mode) {
+      if (mode === 'device') {
+        if (!deviceGeoState.ok) await syncDeviceLocation();
+        if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
+          return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || 'GPS' };
+        }
+      } else if (mode === 'work' && (config.workAddress || '').trim()) {
+        const g = await geocodeAddressCached(config.workAddress);
+        if (g) return { lat: g.lat, lon: g.lon, label: 'Work' };
+      } else if (mode === 'home' && (config.homeAddress || '').trim()) {
+        const g = await geocodeAddressCached(config.homeAddress);
+        if (g) return { lat: g.lat, lon: g.lon, label: 'Home' };
       }
-      const num = parseInt(s, 10);
-      if (isFinite(num)) {
-        return `${String(Math.min(23, Math.max(0, num))).padStart(2, '0')}:00`;
-      }
-      return fallback;
+      return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Default' };
     }
 
-    function unwrapImportedConfig(raw) {
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-      if (raw.config && typeof raw.config === 'object' && !Array.isArray(raw.config)) return raw.config;
-      if (raw.settings && typeof raw.settings === 'object' && !Array.isArray(raw.settings)) return raw.settings;
-      if (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) return raw.data;
-      return raw;
-    }
-
-    function normalizeConfigObject(rawInput) {
-      const raw = unwrapImportedConfig(rawInput);
-      const merged = Object.assign({}, BUILTIN_DEFAULTS, raw || {});
-      merged.lat = isFinite(parseFloat(merged.lat)) ? parseFloat(merged.lat) : 38.91;
-      merged.lon = isFinite(parseFloat(merged.lon)) ? parseFloat(merged.lon) : -77.04;
-      merged.locationLabel = (merged.locationLabel || 'Washington, DC').trim();
-      merged.pageDurationsMin = sanitizePageDurationsMin(merged.pageDurationsMin);
-
-      if (!raw || !raw.locationSource) {
-        if (raw && raw.currentLocationMode === 'device') merged.locationSource = 'device';
-        else if (raw && raw.weatherSource === 'manual') merged.locationSource = 'manual';
-        else merged.locationSource = 'auto';
+    async function fetchRouteEstimate(origin, destAddr, targetHour) {
+      const cacheKey = `${origin.lat.toFixed(3)},${origin.lon.toFixed(3)}->${destAddr.toLowerCase().trim()}`;
+      if (routeCache[cacheKey]) {
+        const base = routeCache[cacheKey];
+        const isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18);
+        return {
+          mins: isRush ? Math.round(base.mins * 1.25) : base.mins,
+          miles: base.miles,
+          isRush,
+          source: base.source
+        };
       }
-
-      const baseSched = createDefaultWorkSchedule();
-      if (Array.isArray(merged.workSchedule) && merged.workSchedule.length === 7) {
-        merged.workSchedule = merged.workSchedule.map((d, idx) => ({
-          enabled: Boolean(d && d.enabled),
-          start: normalizeTimeHHMM(d && (d.start ?? d.startHour), baseSched[idx].start),
-          end: normalizeTimeHHMM(d && (d.end ?? d.endHour), baseSched[idx].end)
-        }));
-      } else {
-        merged.workSchedule = baseSched;
-      }
-
-      merged.calendars = Array.isArray(merged.calendars)
-        ? merged.calendars.map((c, idx) => ({
-            id: c.id || `cal_${idx}_${Date.now()}`,
-            name: c.name || `Calendar ${idx + 1}`,
-            color: c.color || '#38bdf8',
-            url: (c.url || '').trim(),
-            isPersonal: Boolean(c.isPersonal)
-          }))
-        : [];
-      return merged;
-    }
-
-    function loadSavedConfig() {
+      if (routeInFlight.has(cacheKey)) return null;
+      routeInFlight.add(cacheKey);
       try {
-        const s = localStorage.getItem(STORAGE_KEY);
-        if (s) return normalizeConfigObject(JSON.parse(s));
-      } catch (e) {}
-      return normalizeConfigObject(BUILTIN_DEFAULTS);
+        const destGeo = await geocodeAddressCached(destAddr);
+        if (!destGeo) return null;
+
+        let mins = null;
+        let miles = null;
+        let source = 'est';
+        try {
+          const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`;
+          const res = await fetch(osrmUrl);
+          if (res.ok) {
+            const data = await res.json();
+            const rt = data && data.routes && data.routes[0];
+            if (rt && isFinite(rt.duration) && isFinite(rt.distance)) {
+              mins = Math.max(1, Math.round(rt.duration / 60));
+              miles = rt.distance / 1609.344;
+              source = 'osrm';
+            }
+          }
+        } catch (e) {}
+
+        if (mins === null) {
+          const straightMi = haversineMiles(origin.lat, origin.lon, destGeo.lat, destGeo.lon);
+          miles = straightMi * 1.28;
+          mins = Math.max(5, Math.round((miles / 34) * 60));
+        }
+
+        routeCache[cacheKey] = { mins, miles, source };
+        const isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18);
+        return {
+          mins: isRush ? Math.round(mins * 1.25) : mins,
+          miles,
+          isRush,
+          source
+        };
+      } finally {
+        routeInFlight.delete(cacheKey);
+      }
     }
 
-    function saveConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch (e) {}
-    }
+    function renderCommutePage() {
+      const mode = resolveActiveLocationState();
+      document.getElementById('btn-loc-home').classList.toggle('active', mode === 'home');
+      document.getElementById('btn-loc-work').classList.toggle('active', mode === 'work');
+      document.getElementById('btn-loc-gps').classList.toggle('active', mode === 'device');
+      document.getElementById('commute-loc-badge').textContent = mode === 'device' ? `${deviceGeoState.source || 'GPS'} (${deviceGeoState.label || 'Active'})` : mode.toUpperCase();
 
-    function showToast(msg, ms = 3200) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), ms);
-    }
-
-    function setBoardTheme(theme, silent) {
-      document.body.classList.remove('theme-modern', 'theme-scifi', 'theme-solari');
-      const t = ['modern', 'scifi', 'solari'].includes(theme) ? theme : 'modern';
-      document.body.classList.add(`theme-${t}`);
-      config.theme = t;
-      if (!silent) saveConfig();
-    }
-
-    function applyFontScale(scale) {
-      const s = parseFloat(scale);
-      const safe = (isFinite(s) && s >= 0.85 && s <= 1.5) ? s : 1.125;
-      document.documentElement.style.fontSize = `${Math.round(16 * safe)}px`;
-      config.fontScale = safe;
-    }
-
-    // Keep #dashboard-root filling 100vw × 100vh at native crisp size on desktops/1080p TVs;
-    // only scale down from 1920×1080 if a viewport is narrower than 1280px (e.g., mobile-scaled Fire TV Silk).
-    function applyTvViewportScale() {
-      const root = document.getElementById('dashboard-root');
-      if (!root) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const dx = Number(root.dataset.shiftX || 0);
-      const dy = Number(root.dataset.shiftY || 0);
-
-      if (vw < 1280) {
-        const scale = Math.min(vw / 1920, vh / 1080);
-        root.style.width = '1920px';
-        root.style.height = '1080px';
-        root.style.position = 'fixed';
-        root.style.left = `${Math.max(0, (vw - 1920 * scale) / 2)}px`;
-        root.style.top = `${Math.max(0, (vh - 1080 * scale) / 2)}px`;
-        root.style.transformOrigin = 'top left';
-        root.style.transform = `scale(${scale}) translate(${dx}px, ${dy}px)`;
+      const gpsBox = document.getElementById('commute-gps-container');
+      if (mode === 'device') {
+        gpsBox.innerHTML = `<div class="commute-gps-box">
+          <strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>
+          ${deviceGeoState.ok ? `${deviceGeoState.label} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})` : (deviceGeoState.error || 'Waiting for device location...')}
+        </div>`;
       } else {
-        root.style.width = '100vw';
-        root.style.height = '100vh';
-        root.style.position = 'relative';
-        root.style.left = '0px';
-        root.style.top = '0px';
-        root.style.transformOrigin = 'center center';
-        root.style.transform = `translate(${dx}px, ${dy}px)`;
+        gpsBox.innerHTML = '';
+      }
+
+      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase();
+      const dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
+      const hr = new Date().getHours();
+      const isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
+      const mins = isRush ? 35 : 26;
+
+      document.getElementById('commute-hero-container').innerHTML = `
+        <div class="commute-hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span>
+            <span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span>
+          </div>
+          <div style="font-size:2rem;font-weight:800;line-height:1.1;">${mins} min</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div>
+        </div>
+      `;
+
+      const now = new Date();
+      const appts = getFilteredEvents()
+        .filter(e => !e.allDay && e.start > now && e.location && !/teams|zoom|webex|meet\.google/i.test(e.location))
+        .slice(0, 8);
+      document.getElementById('appt-skipped-badge').textContent = `${appts.length} off-site`;
+      const listEl = document.getElementById('appt-commute-list');
+
+      const renderApptCard = (ev, idx, est) => {
+        const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const loc = formatEventLocation(ev.location);
+        let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
+        if (est && isFinite(est.mins)) {
+          const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000);
+          const leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          const miStr = isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : '';
+          leaveHtml = `<span style="color:var(--gold);font-weight:700;">Leave by ${leaveStr} (${est.mins}m drive${miStr})</span>`;
+        }
+        return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}">
+          <div class="event-top">
+            <div class="event-title">${ev.title}</div>
+            <div class="event-time">${dateStr} • ${startStr}</div>
+          </div>
+          <div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>📍 ${loc}</span>
+            ${leaveHtml}
+          </div>
+        </div>`;
+      };
+
+      listEl.innerHTML = appts.length
+        ? appts.map((ev, idx) => renderApptCard(ev, idx, null)).join('')
+        : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
+
+      if (appts.length) {
+        (async () => {
+          const originCoords = await getActiveOriginCoords(mode);
+          for (let i = 0; i < appts.length; i++) {
+            const ev = appts[i];
+            const est = await fetchRouteEstimate(originCoords, ev.location, ev.start.getHours());
+            const cardEl = document.getElementById(`appt-card-${i}`);
+            if (cardEl && est) {
+              cardEl.outerHTML = renderApptCard(ev, i, est);
+            }
+          }
+        })();
       }
     }
 
@@ -3153,69 +3270,6 @@
           }).join('') : '<div class="mcb-sub">All records logged.</div>'}
         </div>
       `;
-    }
-
-    function renderCommutePage() {
-      const mode = resolveActiveLocationState();
-      document.getElementById('btn-loc-home').classList.toggle('active', mode === 'home');
-      document.getElementById('btn-loc-work').classList.toggle('active', mode === 'work');
-      document.getElementById('btn-loc-gps').classList.toggle('active', mode === 'device');
-      document.getElementById('commute-loc-badge').textContent = mode === 'device' ? `${deviceGeoState.source || 'GPS'} (${deviceGeoState.label || 'Active'})` : mode.toUpperCase();
-
-      const gpsBox = document.getElementById('commute-gps-container');
-      if (mode === 'device') {
-        gpsBox.innerHTML = `<div class="commute-gps-box">
-          <strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>
-          ${deviceGeoState.ok ? `${deviceGeoState.label} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})` : (deviceGeoState.error || 'Waiting for device location...')}
-        </div>`;
-      } else {
-        gpsBox.innerHTML = '';
-      }
-
-      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase();
-      const dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
-      const hr = new Date().getHours();
-      const isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
-      const mins = isRush ? 35 : 26;
-
-      document.getElementById('commute-hero-container').innerHTML = `
-        <div class="commute-hero">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span>
-            <span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span>
-          </div>
-          <div style="font-size:2rem;font-weight:800;line-height:1.1;">${mins} min</div>
-          <div style="font-size:0.76rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div>
-        </div>
-      `;
-
-      const now = new Date();
-      const appts = getFilteredEvents()
-        .filter(e => !e.allDay && e.start > now && e.location && !/teams|zoom|webex|meet\.google/i.test(e.location))
-        .slice(0, 8);
-      document.getElementById('appt-skipped-badge').textContent = `${appts.length} off-site`;
-      document.getElementById('appt-commute-list').innerHTML = appts.length
-        ? appts.map(ev => {
-            const evHr = ev.start.getHours();
-            const evRush = (evHr >= 7 && evHr <= 9) || (evHr >= 16 && evHr <= 18);
-            const driveMins = evRush ? 35 : 26;
-            const leaveTime = new Date(ev.start.getTime() - (driveMins + 10) * 60000);
-            const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-            const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-            const leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-            const loc = formatEventLocation(ev.location);
-            return `<div class="event-card" style="border-left-color:${ev.color || 'var(--accent)'}">
-              <div class="event-top">
-                <div class="event-title">${ev.title}</div>
-                <div class="event-time">${dateStr} • ${startStr}</div>
-              </div>
-              <div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span>📍 ${loc}</span>
-                <span style="color:var(--gold);font-weight:700;">Leave by ${leaveStr} (${driveMins}m drive)</span>
-              </div>
-            </div>`;
-          }).join('')
-        : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
     }
 
     function renderNwsAndHeadlines() {
