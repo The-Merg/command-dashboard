@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.45</title>
+  <title>Command Dashboard v1.46</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1195,7 +1195,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.45</span>
+          <span class="corner-version" id="hdr-version">v1.46</span>
         </div>
       </div>
     </header>
@@ -1367,7 +1367,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.45</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.46</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1382,6 +1382,14 @@
                 <option value="modern">Modern Glass</option>
                 <option value="scifi">Sci-Fi HUD</option>
                 <option value="solari">Split-Flap Solari</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cfg-font-scale">TV Font Size</label>
+              <select id="cfg-font-scale">
+                <option value="1">Standard (100%)</option>
+                <option value="1.125">Large / TV (112%)</option>
+                <option value="1.25">XL / Distance (125%)</option>
               </select>
             </div>
             <div class="field">
@@ -1625,7 +1633,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.45';
+    const APP_VERSION = 'v1.46';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1656,6 +1664,7 @@
 
     const BUILTIN_DEFAULTS = {
       theme: 'modern',
+      fontScale: 1.125,
       clock24h: false,
       lat: 38.91,
       lon: -77.04,
@@ -1809,6 +1818,13 @@
       document.body.classList.add(`theme-${t}`);
       config.theme = t;
       if (!silent) saveConfig();
+    }
+
+    function applyFontScale(scale) {
+      const s = parseFloat(scale);
+      const safe = (isFinite(s) && s >= 0.85 && s <= 1.5) ? s : 1.125;
+      document.documentElement.style.fontSize = `${Math.round(16 * safe)}px`;
+      config.fontScale = safe;
     }
 
     // Keep #dashboard-root filling 100vw × 100vh at native crisp size on desktops/1080p TVs;
@@ -3303,6 +3319,7 @@
     function openSettingsModal() {
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       setVal('cfg-theme', config.theme);
+      setVal('cfg-font-scale', String(config.fontScale || 1.125));
       setVal('cfg-autocycle', String(config.autoCycleEnabled));
       setVal('cfg-dur-0', config.pageDurationsMin[0]);
       setVal('cfg-dur-1', config.pageDurationsMin[1]);
@@ -3338,6 +3355,7 @@
     function readModalInputsIntoConfig() {
       const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
       config.theme = getVal('cfg-theme') || 'modern';
+      config.fontScale = parseFloat(getVal('cfg-font-scale')) || 1.125;
       config.autoCycleEnabled = getVal('cfg-autocycle') === 'true';
       config.pageDurationsMin = sanitizePageDurationsMin([
         getVal('cfg-dur-0'), getVal('cfg-dur-1'), getVal('cfg-dur-2'), getVal('cfg-dur-3')
@@ -3507,6 +3525,7 @@
       readModalInputsIntoConfig();
       saveConfig();
       setBoardTheme(config.theme, true);
+      applyFontScale(config.fontScale);
       updateClockAndDate();
       document.getElementById('settings-modal').classList.remove('open');
       refreshAllFeeds(true);
@@ -3657,6 +3676,7 @@
       window.addEventListener('resize', applyTvViewportScale);
       tryAutoImportConfigFromUrl();
       setBoardTheme(config.theme, true);
+      applyFontScale(config.fontScale);
       updateClockAndDate();
       renderCalendarLegend();
       renderSchedulePages();
