@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.49</title>
+  <title>Command Dashboard v1.50</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.49</span>
+          <span class="corner-version" id="hdr-version">v1.50</span>
         </div>
       </div>
     </header>
@@ -1318,7 +1318,7 @@
           <div class="panel" style="overflow:visible;">
             <div class="panel-header">
               <div class="panel-title">🚗 Commute Check</div>
-              <span class="badge-pill" id="commute-loc-badge">Auto (Time)</span>
+              <span class="badge-pill" id="commute-loc-badge" style="display:none;">Auto (Time)</span>
             </div>
             <div class="commute-controls">
               <div class="seg-group">
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.49</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.50</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.49';
+    const APP_VERSION = 'v1.50';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -3195,7 +3195,26 @@
         .slice(0, 8);
       document.getElementById('appt-skipped-badge').textContent = `${appts.length} off-site`;
       document.getElementById('appt-commute-list').innerHTML = appts.length
-        ? appts.map(formatEventCard).join('')
+        ? appts.map(ev => {
+            const evHr = ev.start.getHours();
+            const evRush = (evHr >= 7 && evHr <= 9) || (evHr >= 16 && evHr <= 18);
+            const driveMins = evRush ? 35 : 26;
+            const leaveTime = new Date(ev.start.getTime() - (driveMins + 10) * 60000);
+            const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            const leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            const loc = formatEventLocation(ev.location);
+            return `<div class="event-card" style="border-left-color:${ev.color || 'var(--accent)'}">
+              <div class="event-top">
+                <div class="event-title">${ev.title}</div>
+                <div class="event-time">${dateStr} • ${startStr}</div>
+              </div>
+              <div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span>📍 ${loc}</span>
+                <span style="color:var(--gold);font-weight:700;">Leave by ${leaveStr} (${driveMins}m drive)</span>
+              </div>
+            </div>`;
+          }).join('')
         : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
     }
 
