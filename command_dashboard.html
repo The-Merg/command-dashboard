@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.51</title>
+  <title>Command Dashboard v1.52</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1203,7 +1203,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.51</span>
+          <span class="corner-version" id="hdr-version">v1.52</span>
         </div>
       </div>
     </header>
@@ -1375,7 +1375,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.51</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.52</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1643,7 +1643,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.51';
+    const APP_VERSION = 'v1.52';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 04 • TACTICAL SCHEDULE',
@@ -1938,14 +1938,41 @@
       const now = new Date();
       const appts = getFilteredEvents()
         .filter(e => !e.allDay && e.start > now && e.location && !/teams|zoom|webex|meet\.google/i.test(e.location))
+        .sort((a, b) => a.start - b.start)
         .slice(0, 8);
       document.getElementById('appt-skipped-badge').textContent = `${appts.length} off-site`;
       const listEl = document.getElementById('appt-commute-list');
 
-      const renderApptCard = (ev, idx, est) => {
+      // Find any All-Day "Stay" events with a location to use as the origin during those dates
+      const stayEvents = allEvents.filter(e =>
+        e.allDay &&
+        /\bstay\b/i.test(e.title || '') &&
+        (e.location || '').trim() &&
+        !/teams|zoom|webex|meet\.google/i.test(e.location)
+      );
+
+      const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
+        // 1. Back-to-back check: if within 30 minutes of previous off-site appointment ending
+        if (prevEv && prevEv.end && prevEv.location) {
+          const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000;
+          if (gapMins >= -5 && gapMins <= 30) {
+            return { type: 'address', address: prevEv.location, label: prevEv.title };
+          }
+        }
+        // 2. All-Day "Stay" event check: if appointment falls inside an All-Day Stay event
+        const activeStay = stayEvents.find(s => ev.start >= s.start && ev.start < s.end);
+        if (activeStay) {
+          return { type: 'address', address: activeStay.location, label: activeStay.title };
+        }
+        // 3. Default active origin (Home / Work / GPS)
+        return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
+      };
+
+      const renderApptCard = (ev, idx, est, originLabel) => {
         const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         const loc = formatEventLocation(ev.location);
+        const fromTag = originLabel ? `<div style="font-size:0.7rem;color:var(--accent);font-weight:600;margin-top:2px;">From: ${originLabel}</div>` : '';
         let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
         if (est && isFinite(est.mins)) {
           const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000);
@@ -1958,6 +1985,7 @@
             <div class="event-title">${ev.title}</div>
             <div class="event-time">${dateStr} • ${startStr}</div>
           </div>
+          ${fromTag}
           <div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span>📍 ${loc}</span>
             ${leaveHtml}
@@ -1966,18 +1994,29 @@
       };
 
       listEl.innerHTML = appts.length
-        ? appts.map((ev, idx) => renderApptCard(ev, idx, null)).join('')
+        ? appts.map((ev, idx) => renderApptCard(ev, idx, null, '')).join('')
         : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
 
       if (appts.length) {
         (async () => {
-          const originCoords = await getActiveOriginCoords(mode);
+          const baseOriginCoords = await getActiveOriginCoords(mode);
           for (let i = 0; i < appts.length; i++) {
             const ev = appts[i];
+            const prevEv = i > 0 ? appts[i - 1] : null;
+            const resolved = resolveOriginForAppt(ev, prevEv, baseOriginCoords);
+            let originCoords = baseOriginCoords;
+            let originBadgeLabel = '';
+            if (resolved.type === 'address') {
+              const g = await geocodeAddressCached(resolved.address);
+              if (g) {
+                originCoords = { lat: g.lat, lon: g.lon, label: resolved.label };
+                originBadgeLabel = resolved.label;
+              }
+            }
             const est = await fetchRouteEstimate(originCoords, ev.location, ev.start.getHours());
             const cardEl = document.getElementById(`appt-card-${i}`);
             if (cardEl && est) {
-              cardEl.outerHTML = renderApptCard(ev, i, est);
+              cardEl.outerHTML = renderApptCard(ev, i, est, originBadgeLabel);
             }
           }
         })();
