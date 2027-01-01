@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.56</title>
+  <title>Command Dashboard v1.57</title>
   <style>
     :root {
       --bg: #070b14;
@@ -388,6 +388,13 @@
     .page-ch2 { grid-template-columns: 1.05fr 0.85fr 1fr; }
     .page-ch3 { grid-template-columns: 1fr 1fr 1fr; }
     .page-ch4 { grid-template-columns: 1.05fr 0.95fr 1fr; }
+    .page-ch5 { min-height: 0; }
+    .page-ch5.ch5-layout-split { grid-template-columns: 1.5fr 1fr; grid-template-rows: 1fr; }
+    .page-ch5.ch5-layout-stacked { grid-template-columns: 1fr; grid-template-rows: 0.58fr 0.42fr; }
+    .page-ch5.ch5-layout-stacked #ch5-radar-panel { order: -1; }
+    .page-ch5.ch5-layout-dynamic { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+    .page-ch5.ch5-layout-dynamic.radar-focus { grid-template-columns: 1fr 2.2fr; }
+    .page-ch5.ch5-layout-dynamic.sports-focus { grid-template-columns: 2.2fr 1fr; }
 
     .right-col-stack {
       display: grid;
@@ -397,13 +404,12 @@
     }
 
     .ch4-left-stack {
-      display: grid;
-      grid-template-rows: auto 1fr;
-      gap: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
       min-height: 0;
     }
 
-    /* Panels */
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -411,7 +417,9 @@
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
+      gap: 10px;
       min-height: 0;
+      min-width: 0;
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       overflow: hidden;
@@ -421,76 +429,84 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
       flex-shrink: 0;
     }
 
     .panel-title {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      gap: 7px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge-pill {
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      white-space: nowrap;
-      transition: all 0.15s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .badge-pill.ok { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.45); color: var(--green); }
-    .badge-pill.warn { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: var(--gold); }
-    .badge-pill.err { background: rgba(248, 113, 113, 0.16); border-color: rgba(248, 113, 113, 0.45); color: var(--red); }
+    .badge-pill.ok {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--green);
+    }
+
+    .badge-pill.warn {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--gold);
+    }
+
+    .badge-pill.err {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: var(--red);
+    }
 
     .clickable-pill {
       cursor: pointer;
     }
 
-    .clickable-pill:hover {
-      filter: brightness(1.18);
-      transform: translateY(-1px);
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
-    }
-
     .scroll-area {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
       padding-right: 4px;
-      min-height: 0;
     }
 
-    .scroll-area::-webkit-scrollbar { width: 5px; }
-    .scroll-area::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    .scroll-area::-webkit-scrollbar { width: 6px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
 
-    /* Cards */
     .day-heading {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 800;
       letter-spacing: 0.08em;
-      color: var(--accent);
       text-transform: uppercase;
-      margin-top: 6px;
-      margin-bottom: 2px;
+      color: var(--accent);
+      margin-top: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
     }
 
     .event-card {
@@ -498,12 +514,120 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent);
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 8px 11px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+    }
+
+    .sports-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-content: start;
+    }
+    .page-ch5.ch5-layout-stacked .sports-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .sport-league-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sport-league-head {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 4px;
+    }
+    .sport-game-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .sport-game-row.live {
+      border-left: 3px solid var(--green);
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .radar-frame {
+      flex: 1;
+      width: 100%;
+      min-height: 220px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #070d1a;
+    }
+    .leave-pulse {
+      animation: leavePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes leavePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .cycle-progress-wrap {
+      width: 240px;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0 auto;
+    }
+    .cycle-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 1s linear;
+    }
+    #night-dim-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 6, 2, 0.48);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      z-index: 85;
+    }
+    #night-dim-overlay.active {
+      opacity: 1;
+    }
+    .unlogged-row {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+      padding-top: 5px;
       cursor: pointer;
     }
+    .unlogged-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 6px;
+    }
+    .age-pill {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+      letter-spacing: 0.03em;
+    }
+    .age-pill.amber { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.5); }
+    .age-pill.crimson { background: rgba(248, 113, 113, 0.22); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.55); }
 
     .event-card.past {
       opacity: 0.45;
@@ -1146,7 +1270,7 @@
             </svg>
           </button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.56</span>
+          <span class="corner-version" id="hdr-version">v1.57</span>
         </div>
       </div>
     </header>
@@ -1300,17 +1424,43 @@
           <div class="scroll-area" id="headlines-list"></div>
         </div>
       </section>
+
+      <!-- CH 05: Live Sports Ticker & Local Weather Radar -->
+      <section class="page page-ch5 ch5-layout-split" id="page-4">
+        <div class="panel" id="ch5-sports-panel">
+          <div class="panel-header">
+            <div class="panel-title">🏆 Live Sports Scoreboard</div>
+            <span class="badge-pill ok" id="sports-status-pill">ESPN</span>
+          </div>
+          <div class="scroll-area">
+            <div class="sports-grid" id="sports-board-grid"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="ch5-radar-panel">
+          <div class="panel-header">
+            <div class="panel-title">🌧 Local Weather Radar</div>
+            <span class="badge-pill" id="radar-loc-pill">RainViewer</span>
+          </div>
+          <iframe class="radar-frame" id="radar-iframe" loading="lazy" referrerpolicy="no-referrer" title="Local Weather Radar Loop"></iframe>
+        </div>
+      </section>
     </main>
 
     <!-- Footer Page Indicator Dots -->
-    <footer class="page-dots">
-      <div class="dot active" data-page="0" title="CH 01 • Tactical Schedule"></div>
-      <div class="dot" data-page="1" title="CH 02 • Extended Horizon & Tasks"></div>
-      <div class="dot" data-page="2" title="CH 03 • Operations & Telemetry"></div>
-      <div class="dot" data-page="3" title="CH 04 • Commute & Regional"></div>
-      <span class="channel-label" id="channel-label">CH 01 / 04 • TACTICAL SCHEDULE</span>
+    <footer class="page-dots" style="flex-direction:column;gap:4px;">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
+        <div class="dot active" data-page="0" title="CH 01 • Tactical Schedule"></div>
+        <div class="dot" data-page="1" title="CH 02 • Extended Horizon & Tasks"></div>
+        <div class="dot" data-page="2" title="CH 03 • Operations & Telemetry"></div>
+        <div class="dot" data-page="3" title="CH 04 • Commute & Regional"></div>
+        <div class="dot" data-page="4" title="CH 05 • Sports & Radar"></div>
+        <span class="channel-label" id="channel-label">CH 01 / 05 • TACTICAL SCHEDULE</span>
+      </div>
+      <div class="cycle-progress-wrap"><div class="cycle-progress-bar" id="cycle-progress-bar"></div></div>
     </footer>
 
+  <div id="night-dim-overlay"></div>
   <div id="channel-osd">CH 01 • TACTICAL SCHEDULE</div>
   <div id="toast"></div>
 
@@ -1318,7 +1468,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.56</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.57</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1326,7 +1476,7 @@
         <!-- Board Style & Rotation -->
         <div class="cfg-section">
           <div class="cfg-section-title">Board Style &amp; Automatic Page Rotation</div>
-          <div class="cfg-grid cfg-cols-2">
+          <div class="cfg-grid cfg-cols-3">
             <div class="field">
               <label for="cfg-theme">Theme</label>
               <select id="cfg-theme">
@@ -1343,8 +1493,16 @@
                 <option value="1.25">XL / Distance (125%)</option>
               </select>
             </div>
+            <div class="field">
+              <label for="cfg-ch5-layout">CH 05 Layout</label>
+              <select id="cfg-ch5-layout">
+                <option value="split">Option A: 60/40 Split</option>
+                <option value="stacked">Option B: Top Radar / Bottom Sports</option>
+                <option value="dynamic">Option C: Dynamic Focus</option>
+              </select>
+            </div>
           </div>
-          <div class="cfg-grid cfg-cols-5">
+          <div class="cfg-grid cfg-cols-6">
             <div class="field">
               <label for="cfg-autocycle">Auto-Cycle Pages</label>
               <select id="cfg-autocycle">
@@ -1352,10 +1510,29 @@
                 <option value="false">Disabled</option>
               </select>
             </div>
-            <div class="field"><label for="cfg-dur-0">CH 01 (min)</label><input id="cfg-dur-0" type="number" min="0.5" step="0.5" /></div>
-            <div class="field"><label for="cfg-dur-1">CH 02 (min)</label><input id="cfg-dur-1" type="number" min="0.5" step="0.5" /></div>
-            <div class="field"><label for="cfg-dur-2">CH 03 (min)</label><input id="cfg-dur-2" type="number" min="0.5" step="0.5" /></div>
-            <div class="field"><label for="cfg-dur-3">CH 04 (min)</label><input id="cfg-dur-3" type="number" min="0.5" step="0.5" /></div>
+            <div class="field"><label><input type="checkbox" id="cfg-en-0" checked /> CH 01 (min)</label><input id="cfg-dur-0" type="number" min="0.5" step="0.5" /></div>
+            <div class="field"><label><input type="checkbox" id="cfg-en-1" checked /> CH 02 (min)</label><input id="cfg-dur-1" type="number" min="0.5" step="0.5" /></div>
+            <div class="field"><label><input type="checkbox" id="cfg-en-2" checked /> CH 03 (min)</label><input id="cfg-dur-2" type="number" min="0.5" step="0.5" /></div>
+            <div class="field"><label><input type="checkbox" id="cfg-en-3" checked /> CH 04 (min)</label><input id="cfg-dur-3" type="number" min="0.5" step="0.5" /></div>
+            <div class="field"><label><input type="checkbox" id="cfg-en-4" checked /> CH 05 (min)</label><input id="cfg-dur-4" type="number" min="0.5" step="0.5" /></div>
+          </div>
+          <div class="cfg-grid cfg-cols-4">
+            <div class="field">
+              <label for="cfg-dim-enabled">Night Auto-Dim</label>
+              <select id="cfg-dim-enabled">
+                <option value="false">Off</option>
+                <option value="true">On</option>
+              </select>
+            </div>
+            <div class="field"><label for="cfg-dim-start">Dim Start (24h)</label><input id="cfg-dim-start" type="text" placeholder="22:00" /></div>
+            <div class="field"><label for="cfg-dim-end">Dim End (24h)</label><input id="cfg-dim-end" type="text" placeholder="06:00" /></div>
+            <div class="field">
+              <label for="cfg-auto-reload">3 AM Auto-Reload</label>
+              <select id="cfg-auto-reload">
+                <option value="true">On</option>
+                <option value="false">Off</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1363,19 +1540,13 @@
         <div class="cfg-section">
           <div class="cfg-section-title">
             <span>🚗 Commute Check Locations &amp; Work Schedule (Page 4)</span>
-            <label style="font-size:0.74rem;color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer;text-transform:none;">
-              <input type="checkbox" id="cfg-same-hours" /> Use same hours for all days
+            <label style="font-size:0.72rem;color:var(--text);text-transform:none;display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="cfg-same-hours" checked /> Use same hours for all days
             </label>
           </div>
           <div class="cfg-grid cfg-cols-2">
-            <div class="field">
-              <label for="cfg-home-address">Home Address</label>
-              <input id="cfg-home-address" type="text" placeholder="Enter Home Address" />
-            </div>
-            <div class="field">
-              <label for="cfg-work-address">Primary Work Address</label>
-              <input id="cfg-work-address" type="text" placeholder="Enter Primary Work Address" />
-            </div>
+            <div class="field"><label for="cfg-home-address">Home Address</label><input id="cfg-home-address" type="text" placeholder="123 Main St, City, ST ZIP" /></div>
+            <div class="field"><label for="cfg-work-address">Primary Work Address</label><input id="cfg-work-address" type="text" placeholder="456 Office Pkwy, City, ST ZIP" /></div>
           </div>
           <div class="field">
             <label>Work Days &amp; Hours (24h HH:MM Start / End)</label>
@@ -1383,26 +1554,20 @@
           </div>
         </div>
 
-        <!-- Unified Location Section -->
+        <!-- Location -->
         <div class="cfg-section">
           <div class="cfg-section-title">📍 Location</div>
           <div class="cfg-grid cfg-cols-6">
             <div class="field">
               <label for="cfg-location-source">Source</label>
               <select id="cfg-location-source">
-                <option value="auto">Auto (Time)</option>
+                <option value="auto">Auto (Default)</option>
                 <option value="device">GPS</option>
                 <option value="manual">Manual</option>
               </select>
             </div>
-            <div class="field">
-              <label for="cfg-manual-weather-query">Manual City, State, Zip</label>
-              <input id="cfg-manual-weather-query" type="text" placeholder="Washington, DC 20001" />
-            </div>
-            <div class="field">
-              <label for="cfg-location-label">Display Label</label>
-              <input id="cfg-location-label" type="text" placeholder="Washington, DC" />
-            </div>
+            <div class="field"><label for="cfg-manual-weather-query">Manual City, State, Zip</label><input id="cfg-manual-weather-query" type="text" placeholder="Washington, DC 20001" /></div>
+            <div class="field"><label for="cfg-location-label">Display Label</label><input id="cfg-location-label" type="text" placeholder="Washington, DC" /></div>
             <div class="field">
               <label for="cfg-clock-24h">Clock Format</label>
               <select id="cfg-clock-24h">
@@ -1410,14 +1575,8 @@
                 <option value="true">24-Hour</option>
               </select>
             </div>
-            <div class="field">
-              <label for="cfg-lat">Lat</label>
-              <input id="cfg-lat" type="number" step="0.01" />
-            </div>
-            <div class="field">
-              <label for="cfg-lon">Lon</label>
-              <input id="cfg-lon" type="number" step="0.01" />
-            </div>
+            <div class="field"><label for="cfg-lat">Lat</label><input id="cfg-lat" type="number" step="0.01" /></div>
+            <div class="field"><label for="cfg-lon">Lon</label><input id="cfg-lon" type="number" step="0.01" /></div>
           </div>
         </div>
 
@@ -1586,13 +1745,14 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.56';
+    const APP_VERSION = 'v1.57';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
-      'CH 01 / 04 • TACTICAL SCHEDULE',
-      'CH 02 / 04 • EXTENDED HORIZON & TASKS',
-      'CH 03 / 04 • OPERATIONS & TELEMETRY',
-      'CH 04 / 04 • COMMUTE & REGIONAL'
+      'CH 01 / 05 • TACTICAL SCHEDULE',
+      'CH 02 / 05 • EXTENDED HORIZON & TASKS',
+      'CH 03 / 05 • OPERATIONS & TELEMETRY',
+      'CH 04 / 05 • COMMUTE & REGIONAL',
+      'CH 05 / 05 • SPORTS & WEATHER RADAR'
     ];
     const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const EMPTY_SLOGANS = [
@@ -1631,7 +1791,13 @@
       showPersonalCalendars: true,
       showAllDayEvents: true,
       autoCycleEnabled: true,
-      pageDurationsMin: [1, 1, 1, 1],
+      pageDurationsMin: [1, 1, 1, 1, 1],
+      pagesEnabled: [true, true, true, true, true],
+      ch5Layout: 'split',
+      autoDimEnabled: false,
+      autoDimStart: '22:00',
+      autoDimEnd: '06:00',
+      autoReload3am: true,
       icsRelayUrl: '',
       tasksUrl: '',
       tasksKey: '',
@@ -1663,8 +1829,8 @@
     }
 
     function sanitizePageDurationsMin(arr) {
-      const src = Array.isArray(arr) ? arr : [1, 1, 1, 1];
-      return [0, 1, 2, 3].map(i => {
+      const src = Array.isArray(arr) ? arr : [1, 1, 1, 1, 1];
+      return [0, 1, 2, 3, 4].map(i => {
         const n = parseFloat(src[i]);
         return isFinite(n) && n >= 0.5 ? n : 1;
       });
@@ -1677,6 +1843,15 @@
       out.lat = isFinite(parseFloat(src.lat)) ? parseFloat(src.lat) : BUILTIN_DEFAULTS.lat;
       out.lon = isFinite(parseFloat(src.lon)) ? parseFloat(src.lon) : BUILTIN_DEFAULTS.lon;
       out.pageDurationsMin = sanitizePageDurationsMin(src.pageDurationsMin);
+      out.pagesEnabled = Array.isArray(src.pagesEnabled) && src.pagesEnabled.length === 5
+        ? src.pagesEnabled.map(Boolean)
+        : [true, true, true, true, true];
+      if (!out.pagesEnabled.some(Boolean)) out.pagesEnabled[0] = true;
+      out.ch5Layout = ['split', 'stacked', 'dynamic'].includes(src.ch5Layout) ? src.ch5Layout : 'split';
+      out.autoDimEnabled = Boolean(src.autoDimEnabled);
+      out.autoDimStart = normalizeTimeHHMM(src.autoDimStart, '22:00');
+      out.autoDimEnd = normalizeTimeHHMM(src.autoDimEnd, '06:00');
+      out.autoReload3am = src.autoReload3am !== false;
       out.workSchedule = Array.isArray(src.workSchedule) && src.workSchedule.length === 7
         ? src.workSchedule.map(d => ({
             enabled: Boolean(d && d.enabled),
@@ -1737,6 +1912,11 @@
     let config = loadSavedConfig();
     let currentPage = 0;
     let autoCycleTimer = null;
+    let cycleProgressTimer = null;
+    let cycleStartedAt = 0;
+    let cycleDurationMs = 60000;
+    let sportsData = {};
+    let wakeLockObj = null;
     let osdTimer = null;
     let toastTimer = null;
     let allEvents = [];
@@ -1935,7 +2115,18 @@
           const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000);
           const leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
           const miStr = isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : '';
-          leaveHtml = `<span style="color:var(--gold);font-weight:700;">Leave by ${leaveStr} (${est.mins}m drive${miStr})</span>`;
+          const minsUntilLeave = (leaveTime.getTime() - Date.now()) / 60000;
+          let color = 'var(--gold)';
+          let cls = '';
+          let prefix = `Leave by ${leaveStr}`;
+          if (minsUntilLeave <= 10) {
+            color = 'var(--red)';
+            cls = 'leave-pulse';
+            prefix = minsUntilLeave < 0 ? `LEAVE NOW (${leaveStr})` : `Leave by ${leaveStr}`;
+          } else if (minsUntilLeave <= 30) {
+            color = 'var(--orange)';
+          }
+          leaveHtml = `<span class="${cls}" style="color:${color};font-weight:700;">${prefix} (${est.mins}m drive${miStr})</span>`;
         }
         return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}">
           <div class="event-top">
@@ -2108,8 +2299,26 @@
     }
 
     // Navigation
+    function getEnabledPageIndices() {
+      const enabled = (config.pagesEnabled || [true, true, true, true, true])
+        .map((on, i) => (on ? i : -1))
+        .filter(i => i >= 0);
+      return enabled.length ? enabled : [0];
+    }
+
+    function applyPageVisibilityDots() {
+      document.querySelectorAll('.dot').forEach(d => {
+        const i = Number(d.dataset.page);
+        d.style.display = (config.pagesEnabled && config.pagesEnabled[i] === false) ? 'none' : '';
+      });
+    }
+
     function showPage(idx) {
-      currentPage = (idx + 4) % 4;
+      const total = 5;
+      const enabled = getEnabledPageIndices();
+      let target = (idx + total) % total;
+      if (!enabled.includes(target)) target = enabled[0];
+      currentPage = target;
       document.querySelectorAll('.page').forEach((p, i) => p.classList.toggle('active', i === currentPage));
       document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentPage));
       document.getElementById('channel-label').textContent = PAGE_TITLES[currentPage];
@@ -2123,11 +2332,129 @@
 
     function scheduleAutoCycle() {
       clearTimeout(autoCycleTimer);
+      clearInterval(cycleProgressTimer);
+      const bar = document.getElementById('cycle-progress-bar');
+      if (bar) bar.style.width = '0%';
       if (!config.autoCycleEnabled) return;
       const modal = document.getElementById('settings-modal');
       if (modal && modal.classList.contains('open')) return;
+      const enabled = getEnabledPageIndices();
+      if (enabled.length <= 1) return;
       const mins = config.pageDurationsMin[currentPage] || 1;
-      autoCycleTimer = setTimeout(() => showPage(currentPage + 1), mins * 60000);
+      cycleDurationMs = mins * 60000;
+      cycleStartedAt = Date.now();
+      const nextIdx = enabled[(enabled.indexOf(currentPage) + 1) % enabled.length];
+      cycleProgressTimer = setInterval(() => {
+        const el = document.getElementById('cycle-progress-bar');
+        if (!el) return;
+        const pct = Math.min(100, ((Date.now() - cycleStartedAt) / cycleDurationMs) * 100);
+        el.style.width = `${pct}%`;
+      }, 1000);
+      autoCycleTimer = setTimeout(() => showPage(nextIdx), cycleDurationMs);
+    }
+
+    function applyNightDimming() {
+      const overlay = document.getElementById('night-dim-overlay');
+      if (!overlay) return;
+      if (!config.autoDimEnabled) {
+        overlay.classList.remove('active');
+        return;
+      }
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const sMin = timeToMinutes(config.autoDimStart || '22:00');
+      const eMin = timeToMinutes(config.autoDimEnd || '06:00');
+      const shouldDim = sMin <= eMin ? (nowMin >= sMin && nowMin < eMin) : (nowMin >= sMin || nowMin < eMin);
+      overlay.classList.toggle('active', shouldDim);
+    }
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        wakeLockObj = await navigator.wakeLock.request('screen');
+      } catch (e) {}
+    }
+
+    function checkSilent3amReload() {
+      if (!config.autoReload3am) return;
+      const now = new Date();
+      if (now.getHours() === 3 && now.getMinutes() === 0) {
+        window.location.reload();
+      }
+    }
+
+    // CH 05: Sports Scoreboard & RainViewer Radar
+    function applyCh5Layout() {
+      const el = document.getElementById('page-4');
+      if (!el) return;
+      el.classList.remove('ch5-layout-split', 'ch5-layout-stacked', 'ch5-layout-dynamic', 'radar-focus', 'sports-focus');
+      const mode = config.ch5Layout || 'split';
+      el.classList.add(`ch5-layout-${mode}`);
+      if (mode === 'dynamic') {
+        if (nwsAlerts.length > 0) {
+          el.classList.add('radar-focus');
+        } else {
+          const hasLive = Object.values(sportsData).flat().some(g => g && g.isLive);
+          if (hasLive) el.classList.add('sports-focus');
+        }
+      }
+    }
+
+    async function syncSportsData() {
+      const leagues = [
+        { key: 'NHL', url: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard' },
+        { key: 'NFL', url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard' },
+        { key: 'NBA', url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
+        { key: 'MLB', url: 'https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard' }
+      ];
+      await Promise.all(leagues.map(async (lg) => {
+        try {
+          const res = await fetch(lg.url);
+          if (!res.ok) return;
+          const data = await res.json();
+          sportsData[lg.key] = (data.events || []).slice(0, 4).map(ev => {
+            const comp = ev.competitions && ev.competitions[0];
+            const c = (comp && comp.competitors) || [];
+            const away = c.find(x => x.homeAway === 'away') || c[0];
+            const home = c.find(x => x.homeAway === 'home') || c[1];
+            const status = ev.status && ev.status.type ? ev.status.type : {};
+            return {
+              away: away ? `${away.team.abbreviation} ${away.score || ''}`.trim() : '',
+              home: home ? `${home.team.abbreviation} ${home.score || ''}`.trim() : '',
+              detail: status.shortDetail || '',
+              isLive: status.state === 'in'
+            };
+          });
+        } catch (e) {}
+      }));
+      renderSportsAndRadar();
+    }
+
+    async function renderSportsAndRadar() {
+      const grid = document.getElementById('sports-board-grid');
+      if (grid) {
+        const keys = ['NHL', 'NFL', 'NBA', 'MLB'];
+        grid.innerHTML = keys.map(k => {
+          const games = sportsData[k] || [];
+          return `<div class="sport-league-box">
+            <div class="sport-league-head"><span>${k}</span><span>${games.length}</span></div>
+            ${games.length ? games.map(g => `
+              <div class="sport-game-row${g.isLive ? ' live' : ''}">
+                <span>${g.away} @ ${g.home}</span>
+                <span style="color:var(--muted);font-size:0.7rem;">${g.detail}</span>
+              </div>`).join('') : '<div style="font-size:0.72rem;color:var(--muted);">No games scheduled.</div>'}
+          </div>`;
+        }).join('');
+      }
+      const target = await resolveWeatherTarget();
+      const pill = document.getElementById('radar-loc-pill');
+      if (pill) pill.textContent = target.label || 'RainViewer';
+      const iframe = document.getElementById('radar-iframe');
+      if (iframe && isFinite(target.lat) && isFinite(target.lon)) {
+        const nextSrc = `https://www.rainviewer.com/map.html?loc=${target.lat.toFixed(3)},${target.lon.toFixed(3)},8&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=radar&sm=1&sn=1`;
+        if (iframe.src !== nextSrc) iframe.src = nextSrc;
+      }
+      applyCh5Layout();
     }
 
     // Geolocation & Geocoding
@@ -3090,49 +3417,78 @@
           <div class="kpi-card"><span class="kpi-label">Training</span><span class="kpi-val" style="color:#a78bfa">${trainingCount}</span></div>
           <div class="kpi-card"><span class="kpi-label">ORCA</span><span class="kpi-val" style="color:#cbd5e1">${orcaCount}</span></div>
         </div>
-        <div class="day-heading">Calendar Activity Breakdown</div>
-        ${sortedCals.map(c => `
+        <div class="day-heading" style="margin-top:8px;">By Calendar</div>
+        ${sortedCals.length ? sortedCals.map(c => `
           <div class="agency-row">
-            <div class="agency-top"><span>${c.name}</span><span style="color:${c.color}">${c.count}</span></div>
+            <div class="agency-top">
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="cal-dot" style="background:${c.color}"></span>${c.name}
+              </span>
+              <span style="color:${c.color}">${c.count}</span>
+            </div>
             <div class="agency-bar-bg"><div class="agency-bar-fill" style="width:${Math.round((c.count / maxCount) * 100)}%;background:${c.color}"></div></div>
-          </div>`).join('') || '<div class="empty-slogan">No calendar events loaded.</div>'}
+          </div>`).join('') : '<div class="empty-slogan">No calendar events in the next 30 days.</div>'}
       `;
     }
 
     function renderTasksPanel() {
       const list = document.getElementById('tasks-list');
       const badge = document.getElementById('tasks-open-badge');
-      const openTasks = tasksData.filter(t => !t.completed && t.status !== 'completed');
-      badge.textContent = `${openTasks.length} Open`;
-      if (!tasksData.length) {
-        list.innerHTML = `<div class="empty-slogan">${config.tasksUrl ? (tasksLastError || 'No tasks returned.') : 'Configure Google Tasks URL in Settings.'}</div>`;
+      if (!list || !badge) return;
+
+      if (!config.tasksUrl) {
+        badge.textContent = 'Not Set';
+        badge.className = 'badge-pill';
+        list.innerHTML = '<div class="empty-slogan">Add your Google Tasks Apps Script URL in Settings.</div>';
         return;
       }
 
-      const dated = [];
-      const undated = [];
-      tasksData.forEach(t => {
-        const rawDue = t.due || t.dueDate || t.due_date || '';
-        const dt = rawDue ? new Date(rawDue) : null;
-        if (dt && !isNaN(dt.getTime())) {
-          dated.push({ task: t, dueDate: dt });
-        } else {
-          undated.push(t);
-        }
-      });
-      dated.sort((a, b) => a.dueDate - b.dueDate);
+      if (tasksLastError && !tasksData.length) {
+        badge.textContent = 'Error';
+        badge.className = 'badge-pill err';
+        list.innerHTML = `<div class="empty-slogan">${tasksLastError}</div>`;
+        return;
+      }
+
+      const openCount = tasksData.filter(t => !(t.completed || t.status === 'completed')).length;
+      badge.textContent = `${openCount} Open`;
+      badge.className = `badge-pill ${openCount === 0 ? 'ok' : 'warn'}`;
+
+      if (!tasksData.length) {
+        list.innerHTML = '<div class="empty-slogan">All tasks complete!</div>';
+        return;
+      }
 
       const groups = {};
-      dated.forEach(item => {
-        const label = item.dueDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        (groups[label] = groups[label] || []).push(item.task);
+      const undated = [];
+      tasksData.forEach(t => {
+        const dueRaw = t.due || t.dueDate || '';
+        if (!dueRaw) {
+          undated.push(t);
+          return;
+        }
+        const dt = new Date(dueRaw);
+        if (isNaN(dt)) {
+          undated.push(t);
+          return;
+        }
+        const label = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        (groups[label] = groups[label] || []).push(t);
       });
 
-      const renderTaskItem = (t) => `
-        <div class="task-item ${t.completed || t.status === 'completed' ? 'done' : ''}">
-          <span>${t.completed || t.status === 'completed' ? '☑' : '☐'}</span>
+      const renderTaskItem = (t) => {
+        const isDone = Boolean(t.completed || t.status === 'completed');
+        const taskId = String(t.id || t.taskId || '').trim();
+        const listId = String(t.listId || t.taskListId || config.tasksList || '').trim();
+        const safeId = taskId.replace(/'/g, "\\'");
+        const safeList = listId.replace(/'/g, "\\'");
+        const safeTitle = String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'");
+        return `
+        <div class="task-item ${isDone ? 'done' : ''}" onclick="toggleTaskComplete('${safeId}', '${safeList}', '${safeTitle}')" title="Click to mark ${isDone ? 'incomplete' : 'complete'}">
+          <span>${isDone ? '☑' : '☐'}</span>
           <div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div>
         </div>`;
+      };
 
       let html = '';
       Object.entries(groups).forEach(([label, items]) => {
@@ -3142,6 +3498,36 @@
         html += `<div class="day-heading">No Due Date</div>${undated.map(renderTaskItem).join('')}`;
       }
       list.innerHTML = html;
+    }
+
+    async function toggleTaskComplete(taskId, listId, title) {
+      const target = tasksData.find(t =>
+        (taskId && String(t.id || t.taskId || '') === taskId) ||
+        (!taskId && String(t.title || t.text || '') === title)
+      );
+      if (!target) return;
+
+      const wasDone = Boolean(target.completed || target.status === 'completed');
+      const nowDone = !wasDone;
+      target.completed = nowDone;
+      target.status = nowDone ? 'completed' : 'needsAction';
+      renderTasksPanel();
+      showToast(`${nowDone ? 'Completed' : 'Reopened'}: ${title}`);
+
+      if (config.tasksUrl && taskId) {
+        try {
+          const sep = config.tasksUrl.includes('?') ? '&' : '?';
+          const params = [
+            `action=${nowDone ? 'complete' : 'uncomplete'}`,
+            `id=${encodeURIComponent(taskId)}`
+          ];
+          if (listId) params.push(`list=${encodeURIComponent(listId)}`);
+          if (config.tasksKey) params.push(`key=${encodeURIComponent(config.tasksKey)}`);
+          await fetch(`${config.tasksUrl}${sep}${params.join('&')}`, { method: 'GET' });
+        } catch (e) {
+          showToast('Updated locally (sync failed)');
+        }
+      }
     }
 
     function renderWeatherPanels() {
@@ -3296,10 +3682,23 @@
             const consultType = r.consultType || r.type || '';
             const squadIncidentParts = [r.squad, incidentType].filter(Boolean).join(' • ');
             const consultTypeHtml = consultType ? ` <span style="color:#fb7185">(${singularizeType(consultType)})</span>` : '';
-            return `<div style="font-size:0.75rem;border-top:1px solid var(--border);padding-top:5px;">
-              <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}<br/>
-              <span style="color:var(--muted)">${r.dateOfNotification || r.date || ''}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
-            </div>`;
+            const dateStr = r.dateOfNotification || r.date || '';
+            let ageHtml = '';
+            if (dateStr) {
+              const dt = new Date(dateStr);
+              if (!isNaN(dt)) {
+                const hrs = (Date.now() - dt.getTime()) / 3600000;
+                if (hrs >= 168) ageHtml = `<span class="age-pill crimson">${Math.floor(hrs / 24)}d OLD</span>`;
+                else if (hrs >= 48) ageHtml = `<span class="age-pill amber">${Math.floor(hrs / 24)}d OLD</span>`;
+              }
+            }
+            const editUrl = r.editUrl || '';
+            const tagOpen = editUrl ? `<a class="unlogged-row" href="${editUrl}" target="_blank" rel="noopener" title="Open Google Form response to mark Log Updated">` : `<div class="unlogged-row">`;
+            const tagClose = editUrl ? `</a>` : `</div>`;
+            return `${tagOpen}
+              <strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}${ageHtml}<br/>
+              <span style="color:var(--muted)">${dateStr}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>
+            ${tagClose}`;
           }).join('') : '<div class="mcb-sub">All records logged.</div>'}
         </div>
       `;
@@ -3438,11 +3837,21 @@
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       setVal('cfg-theme', config.theme);
       setVal('cfg-font-scale', String(config.fontScale || 1.125));
+      setVal('cfg-ch5-layout', config.ch5Layout || 'split');
       setVal('cfg-autocycle', String(config.autoCycleEnabled));
       setVal('cfg-dur-0', config.pageDurationsMin[0]);
       setVal('cfg-dur-1', config.pageDurationsMin[1]);
       setVal('cfg-dur-2', config.pageDurationsMin[2]);
       setVal('cfg-dur-3', config.pageDurationsMin[3]);
+      setVal('cfg-dur-4', config.pageDurationsMin[4]);
+      [0, 1, 2, 3, 4].forEach(i => {
+        const cb = document.getElementById(`cfg-en-${i}`);
+        if (cb) cb.checked = config.pagesEnabled[i] !== false;
+      });
+      setVal('cfg-dim-enabled', String(Boolean(config.autoDimEnabled)));
+      setVal('cfg-dim-start', config.autoDimStart || '22:00');
+      setVal('cfg-dim-end', config.autoDimEnd || '06:00');
+      setVal('cfg-auto-reload', String(config.autoReload3am !== false));
       setVal('cfg-home-address', config.homeAddress || '');
       setVal('cfg-work-address', config.workAddress || '');
       setVal('cfg-location-source', config.locationSource || 'auto');
@@ -3474,10 +3883,17 @@
       const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
       config.theme = getVal('cfg-theme') || 'modern';
       config.fontScale = parseFloat(getVal('cfg-font-scale')) || 1.125;
+      config.ch5Layout = getVal('cfg-ch5-layout') || 'split';
       config.autoCycleEnabled = getVal('cfg-autocycle') === 'true';
       config.pageDurationsMin = sanitizePageDurationsMin([
-        getVal('cfg-dur-0'), getVal('cfg-dur-1'), getVal('cfg-dur-2'), getVal('cfg-dur-3')
+        getVal('cfg-dur-0'), getVal('cfg-dur-1'), getVal('cfg-dur-2'), getVal('cfg-dur-3'), getVal('cfg-dur-4')
       ]);
+      config.pagesEnabled = [0, 1, 2, 3, 4].map(i => Boolean(document.getElementById(`cfg-en-${i}`)?.checked));
+      if (!config.pagesEnabled.some(Boolean)) config.pagesEnabled[0] = true;
+      config.autoDimEnabled = getVal('cfg-dim-enabled') === 'true';
+      config.autoDimStart = normalizeTimeHHMM(getVal('cfg-dim-start'), '22:00');
+      config.autoDimEnd = normalizeTimeHHMM(getVal('cfg-dim-end'), '06:00');
+      config.autoReload3am = getVal('cfg-auto-reload') === 'true';
       config.homeAddress = getVal('cfg-home-address').trim();
       config.workAddress = getVal('cfg-work-address').trim();
       config.locationSource = getVal('cfg-location-source') || 'auto';
@@ -3616,11 +4032,13 @@
         syncChineseOtgData(),
         syncMcbConsultData(),
         syncRegionalHeadlines(),
+        syncSportsData(),
         testIpGeolocation(),
         geocodeAddressCached(geoQuery)
       ]);
       updateAllConnectorPills();
       renderCommutePage();
+      applyCh5Layout();
       if (showMsg) showToast('All feeds refreshed');
     }
 
@@ -3644,6 +4062,9 @@
       saveConfig();
       setBoardTheme(config.theme, true);
       applyFontScale(config.fontScale);
+      applyPageVisibilityDots();
+      applyCh5Layout();
+      applyNightDimming();
       updateClockAndDate();
       document.getElementById('settings-modal').classList.remove('open');
       refreshAllFeeds(true);
@@ -3782,7 +4203,7 @@
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (e.key === 'ChannelUp' || e.key === 'PageUp' || e.key === ']') showPage(currentPage + 1);
       else if (e.key === 'ChannelDown' || e.key === 'PageDown' || e.key === '[') showPage(currentPage - 1);
-      else if (['1', '2', '3', '4'].includes(e.key)) showPage(Number(e.key) - 1);
+      else if (['1', '2', '3', '4', '5'].includes(e.key)) showPage(Number(e.key) - 1);
       else if (e.key === 'Escape') {
         document.getElementById('settings-modal').classList.remove('open');
         scheduleAutoCycle();
@@ -3795,6 +4216,10 @@
       tryAutoImportConfigFromUrl();
       setBoardTheme(config.theme, true);
       applyFontScale(config.fontScale);
+      applyPageVisibilityDots();
+      applyCh5Layout();
+      applyNightDimming();
+      requestWakeLock();
       updateClockAndDate();
       renderCalendarLegend();
       renderSchedulePages();
@@ -3804,9 +4229,10 @@
       renderMcbConsultColumn();
       renderCommutePage();
       renderNwsAndHeadlines();
+      renderSportsAndRadar();
       refreshAllFeeds(false);
       scheduleAutoCycle();
-      setInterval(updateClockAndDate, 10000);
+      setInterval(() => { updateClockAndDate(); applyNightDimming(); checkSilent3amReload(); }, 10000);
       setInterval(() => refreshAllFeeds(false), 300000);
       setInterval(applySubtleBurnInShift, 180000);
     };
