@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.77</title>
+  <title>Command Dashboard v1.78</title>
   <style>
     :root {
       --bg: #070b14;
@@ -185,7 +185,7 @@
     #night-dim-overlay.active { opacity: 1; }
     .unlogged-row { display: block; text-decoration: none; color: inherit; font-size: 0.75rem; border-top: 1px solid var(--border); padding-top: 5px; cursor: pointer; }
     .unlogged-row:hover { background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
-    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.03em; }
+    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.03em; }
     .age-pill.amber { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.5); }
     .age-pill.crimson { background: rgba(248, 113, 113, 0.22); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.55); }
 
@@ -331,7 +331,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.77</span>
+          <span class="corner-version">v1.78</span>
         </div>
       </div>
     </header>
@@ -477,7 +477,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.77</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.78</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -531,8 +531,12 @@
 
           <div class="cfg-section">
             <div class="cfg-section-title">📍 Location</div>
-            <div class="cfg-grid cfg-cols-4">
-              <div class="field"><label for="cfg-location-source">Source</label><select id="cfg-location-source"><option value="device">GPS</option><option value="manual">Manual</option></select></div>
+            <div class="cfg-grid" style="grid-template-columns:180px 1fr 160px;">
+              <div class="field">
+                <label for="cfg-location-source">Source</label>
+                <select id="cfg-location-source"><option value="device">GPS</option><option value="manual">Manual</option></select>
+                <span id="cfg-gps-live-readout" style="font-size:0.68rem;color:var(--accent);line-height:1.25;"></span>
+              </div>
               <div class="field">
                 <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;"><span>Manual City, State, Zip</span><span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span></label>
                 <div class="zip-wrap">
@@ -540,7 +544,6 @@
                   <div class="zip-matches" id="cfg-zip-matches" role="listbox"></div>
                 </div>
               </div>
-              <div class="field"><label for="cfg-location-label">Display Label</label><input id="cfg-location-label" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Auto-filled from ZIP/GPS" /></div>
               <div class="field"><label for="cfg-clock-24h">Clock Format</label><select id="cfg-clock-24h"><option value="false">12-Hour</option><option value="true">24-Hour</option></select></div>
             </div>
           </div>
@@ -611,7 +614,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.77';
+    const APP_VERSION = 'v1.78';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -841,10 +844,7 @@
         return m ? m[1].trim() : s;
       };
       const candidates = Array.from(new Set([
-        rawClean,
-        stripCountry(rawClean),
-        stripSuite(stripCountry(rawClean)),
-        stripPrefixBeforeStreet(stripSuite(stripCountry(rawClean)))
+        rawClean, stripCountry(rawClean), stripSuite(stripCountry(rawClean)), stripPrefixBeforeStreet(stripSuite(stripCountry(rawClean)))
       ])).filter(Boolean);
 
       for (const q of candidates) {
@@ -867,12 +867,7 @@
           const coords = feat && feat.geometry && feat.geometry.coordinates;
           if (Array.isArray(coords) && coords.length >= 2) {
             const out = { lat: parseFloat(coords[1]), lon: parseFloat(coords[0]), label: (feat.properties && feat.properties.name) || q };
-            if (isFinite(out.lat) && isFinite(out.lon)) {
-              geocodeCache[key] = out;
-              externalApiDiagnostics.geocode = { ok: true, msg: 'FALLBACK OK' };
-              updateExternalApiPill('geocode');
-              return out;
-            }
+            if (isFinite(out.lat) && isFinite(out.lon)) { geocodeCache[key] = out; externalApiDiagnostics.geocode = { ok: true, msg: 'FALLBACK OK' }; updateExternalApiPill('geocode'); return out; }
           }
         } catch (e) {}
       }
@@ -882,15 +877,12 @@
 
     async function reverseGeocodeCoords(lat, lon) {
       const key = `${lat.toFixed(3)},${lon.toFixed(3)}`; if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
-
       const formatLabel = (locality, stateRaw, postcode) => {
-        const cleanLoc = String(locality || '').trim();
-        if (!cleanLoc) return '';
+        const cleanLoc = String(locality || '').trim(); if (!cleanLoc) return '';
         const state = String(stateRaw || '').trim();
         const st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
         return `${cleanLoc}${st ? `, ${st}` : ''}${postcode ? ` ${String(postcode).trim()}` : ''}`;
       };
-
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
         if (res.ok) {
@@ -902,7 +894,6 @@
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
-
       try {
         const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=en`);
         if (res.ok) {
@@ -911,7 +902,6 @@
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
-
       return '';
     }
 
@@ -923,6 +913,15 @@
       externalApiDiagnostics.ipgeo = { ok: false, msg: 'FAILED' }; updateExternalApiPill('ipgeo'); return null;
     }
 
+    function updateGpsSettingsReadout() {
+      const el = document.getElementById('cfg-gps-live-readout'); if (!el) return;
+      if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
+        el.textContent = `${deviceGeoState.label || 'GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})`;
+      } else {
+        el.textContent = deviceGeoState.error || 'Waiting for GPS...';
+      }
+    }
+
     async function syncDeviceLocation() {
       if (navigator.geolocation) {
         const pos = await new Promise(resolve => navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 6000 }));
@@ -931,17 +930,22 @@
           const resolvedLabel = revLabel || `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
           deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: resolvedLabel, source: 'GPS', error: '' };
           if (weatherData) weatherData = { ...weatherData, label: resolvedLabel };
-          renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
+          updateGpsSettingsReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
         }
       }
       const ipLoc = await testIpGeolocation();
       deviceGeoState = ipLoc ? { ok: true, lat: ipLoc.lat, lon: ipLoc.lon, label: ipLoc.label, source: 'IP', error: '' } : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
-      renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
+      updateGpsSettingsReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
     }
 
     async function resolveWeatherTarget() {
-      if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || config.locationLabel || 'GPS' };
-      if ((config.manualWeatherQuery || '').trim()) { const g = await geocodeAddressCached(config.manualWeatherQuery); if (g) return { lat: g.lat, lon: g.lon, label: config.locationLabel || g.label }; }
+      if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
+        return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || `${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)}` };
+      }
+      if ((config.manualWeatherQuery || '').trim()) {
+        const g = await geocodeAddressCached(config.manualWeatherQuery);
+        if (g) return { lat: g.lat, lon: g.lon, label: g.label || config.manualWeatherQuery };
+      }
       return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Buckhall, VA' };
     }
 
@@ -1152,10 +1156,7 @@
         }
       });
       document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
-        ? Object.entries(upGrouped)
-            .sort((a, b) => a[1].day - b[1].day)
-            .map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`)
-            .join('')
+        ? Object.entries(upGrouped).sort((a, b) => a[1].day - b[1].day).map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`).join('')
         : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
       const spans = buildMergedOnCallSpans(allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title))).filter(s => s.effectiveEnd >= now);
@@ -1186,10 +1187,7 @@
         }
       });
       document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length
-        ? Object.entries(grouped)
-            .sort((a, b) => a[1].day - b[1].day)
-            .map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`)
-            .join('')
+        ? Object.entries(grouped).sort((a, b) => a[1].day - b[1].day).map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`).join('')
         : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
       const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end > todayStart && ev.start < day30);
@@ -1375,6 +1373,20 @@
       } finally { routeInFlight.delete(cacheKey); }
     }
 
+    function formatStayOriginLabel(stayEv) {
+      const title = String((stayEv && stayEv.title) || '').trim();
+      const rawLoc = String((stayEv && stayEv.location) || '').trim();
+      const cityStateMatch = rawLoc.match(/,\s*([A-Za-z .'-]+?),\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:USA|United States))?$/i);
+      const cityState = cityStateMatch ? `${cityStateMatch[1].trim()}, ${cityStateMatch[2].toUpperCase()}` : '';
+      const firstSeg = rawLoc.split(',')[0].trim();
+      const hasVenue = firstSeg && !/^\d+\s+/.test(firstSeg) && !/\b(?:st|street|rd|road|ave|avenue|blvd|boulevard|pkwy|parkway|dr|drive|ln|lane|ct|court|way|cir|circle|pl|place)\b$/i.test(firstSeg);
+      const venue = hasVenue ? firstSeg.replace(/\s*-\s*.*$/, '').replace(/\s+by\s+IHG$/i, '').trim() : '';
+      if (venue && cityState) return `${venue} - ${cityState}`;
+      if (venue) return venue;
+      if (title && cityState) return `${title} - ${cityState}`;
+      return title || cityState || rawLoc;
+    }
+
     function renderCommutePage() {
       const mode = resolveActiveLocationState();
       document.getElementById('btn-loc-home').classList.toggle('active', mode === 'home');
@@ -1407,7 +1419,7 @@
       const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
         const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
         const activeStay = stayEvents.find(s => { const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate()), sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate()); return evDayStart >= sStart && evDayStart < sEnd && !(evDayStart.getTime() === sStart.getTime() && ev.start.getHours() < 15); });
-        if (activeStay) return { type: 'address', address: activeStay.location, label: activeStay.title };
+        if (activeStay) return { type: 'address', address: activeStay.location, label: formatStayOriginLabel(activeStay) };
         if (prevEv && prevEv.end && prevEv.location) { const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000; if (gapMins >= -5 && gapMins <= 30) return { type: 'address', address: prevEv.location, label: prevEv.title }; }
         return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
       };
@@ -1484,11 +1496,11 @@
       setVal('cfg-dim-enabled', String(Boolean(config.autoDimEnabled))); setVal('cfg-dim-start', config.autoDimStart || '22:00'); setVal('cfg-dim-end', config.autoDimEnd || '06:00'); setVal('cfg-auto-reload', String(config.autoReload3am !== false));
       setVal('cfg-home-address', config.homeAddress || ''); setVal('cfg-work-address', config.workAddress || '');
       setVal('cfg-location-source', config.locationSource === 'manual' ? 'manual' : 'device');
-      setVal('cfg-manual-weather-query', config.manualWeatherQuery || ''); setVal('cfg-location-label', config.locationLabel || 'Buckhall, VA'); setVal('cfg-clock-24h', String(config.clock24h));
+      setVal('cfg-manual-weather-query', config.manualWeatherQuery || ''); setVal('cfg-clock-24h', String(config.clock24h));
       setVal('cfg-ics-relay', config.icsRelayUrl || ''); setVal('cfg-tasks-url', config.tasksUrl || ''); setVal('cfg-tasks-key', config.tasksKey || '');
       setVal('cfg-otg-url', config.chineseOtgUrl || ''); setVal('cfg-otg-key', config.chineseOtgKey || ''); setVal('cfg-mcb-url', config.mcbConsultUrl || ''); setVal('cfg-mcb-key', config.mcbConsultKey || '');
       document.getElementById('cfg-same-hours').checked = Boolean(config.sameHoursForAllDays);
-      renderWorkDaysInputs(); renderCalendarSettingsRows(); updateAllConnectorPills();
+      updateGpsSettingsReadout(); renderWorkDaysInputs(); renderCalendarSettingsRows(); updateAllConnectorPills();
       Object.keys(externalApiDiagnostics).forEach(updateExternalApiPill);
       document.getElementById('settings-modal').classList.add('open'); clearTimeout(autoCycleTimer);
     }
@@ -1503,7 +1515,7 @@
       config.autoDimEnabled = getVal('cfg-dim-enabled') === 'true'; config.autoDimStart = normalizeTimeHHMM(getVal('cfg-dim-start'), '22:00'); config.autoDimEnd = normalizeTimeHHMM(getVal('cfg-dim-end'), '06:00'); config.autoReload3am = getVal('cfg-auto-reload') === 'true';
       config.homeAddress = getVal('cfg-home-address').trim(); config.workAddress = getVal('cfg-work-address').trim();
       config.locationSource = getVal('cfg-location-source') === 'manual' ? 'manual' : 'device';
-      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim(); config.locationLabel = getVal('cfg-location-label').trim() || 'Buckhall, VA'; config.clock24h = getVal('cfg-clock-24h') === 'true';
+      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim(); config.locationLabel = config.locationLabel || config.manualWeatherQuery || 'Buckhall, VA'; config.clock24h = getVal('cfg-clock-24h') === 'true';
       config.icsRelayUrl = getVal('cfg-ics-relay').trim(); config.tasksUrl = getVal('cfg-tasks-url').trim(); config.tasksKey = getVal('cfg-tasks-key').trim();
       config.chineseOtgUrl = getVal('cfg-otg-url').trim(); config.chineseOtgKey = getVal('cfg-otg-key').trim(); config.mcbConsultUrl = getVal('cfg-mcb-url').trim(); config.mcbConsultKey = getVal('cfg-mcb-key').trim();
       config.sameHoursForAllDays = Boolean(document.getElementById('cfg-same-hours')?.checked);
@@ -1574,7 +1586,8 @@
       const now = new Date(), winStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30), winEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 120, 23, 59, 59);
       const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const normUid = u => String(u || '').replace(/_\d{8}(T\d{6}Z?)?$/, '').trim();
-      const cancelledByUidDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
+      const normTitle = t => String(t || '').trim().toLowerCase();
+      const cancelledByUidDate = new Set(), cancelledByTitleDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
       blocks.forEach(blk => {
         const body = blk.split('END:VEVENT')[0] || '';
         const getField = n => ((body.match(new RegExp(`^${n}(?:;[^:]*)?:(.*)$`, 'mi')) || [])[1] || '').trim();
@@ -1584,8 +1597,20 @@
         let end = re[2] ? parseIcsDate(re[2], allDay) : new Date(start.getTime() + (allDay ? 86400000 : 3600000)); if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (allDay ? 86400000 : 3600000));
         const durMs = Math.max(allDay ? 86400000 : 3600000, end.getTime() - start.getTime());
         const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid };
-        if (recIdLine[2]) { const recDt = parseIcsDate(recIdLine[2], /VALUE=DATE/i.test(recIdLine[1] || '') || /^\d{8}$/.test(recIdLine[2].trim())), recKey = `${uid}|${recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start)}`; if (status === 'CANCELLED') cancelledByUidDate.add(recKey); else overridesByUidDate.set(recKey, item); return; }
-        if (status === 'CANCELLED') { cancelledByUidDate.add(`${uid}|${dayKey(start)}`); return; }
+        if (recIdLine[2]) {
+          const recDt = parseIcsDate(recIdLine[2], /VALUE=DATE/i.test(recIdLine[1] || '') || /^\d{8}$/.test(recIdLine[2].trim()));
+          const recDay = recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start);
+          const recKey = `${uid}|${recDay}`;
+          if (status === 'CANCELLED') { cancelledByUidDate.add(recKey); cancelledByTitleDate.add(`${normTitle(item.title)}|${recDay}`); }
+          else overridesByUidDate.set(recKey, item);
+          return;
+        }
+        if (status === 'CANCELLED') {
+          const cDay = dayKey(start);
+          cancelledByUidDate.add(`${uid}|${cDay}`);
+          cancelledByTitleDate.add(`${normTitle(item.title)}|${cDay}`);
+          return;
+        }
         parsedMasters.push({ item, body, durMs });
       });
       const out = [];
@@ -1605,17 +1630,21 @@
         });
         (item.rrule ? expandRruleDates(item.start, item.rrule, winStart, winEnd) : [item.start]).forEach(occStart => {
           const k = dayKey(occStart), uidKey = `${item.uid}|${k}`;
-          if (exdates.has(k) || cancelledByUidDate.has(uidKey)) return;
+          if (exdates.has(k) || cancelledByUidDate.has(uidKey) || cancelledByTitleDate.has(`${normTitle(item.title)}|${k}`)) return;
           if (overridesByUidDate.has(uidKey)) { const ov = overridesByUidDate.get(uidKey); if (ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: Boolean(item.rrule) }); return; }
           const occEnd = new Date(occStart.getTime() + durMs);
           if (occEnd >= winStart && occStart <= winEnd) out.push({ ...item, start: occStart, end: occEnd, fromRrule: Boolean(item.rrule) });
         });
       });
-      overridesByUidDate.forEach((ov, uidKey) => { if (!out.some(e => e.uid === ov.uid && dayKey(e.start) === uidKey.split('|')[1]) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true }); });
+      overridesByUidDate.forEach((ov, uidKey) => {
+        const ovDay = uidKey.split('|')[1];
+        if (cancelledByTitleDate.has(`${normTitle(ov.title)}|${ovDay}`)) return;
+        if (!out.some(e => e.uid === ov.uid && dayKey(e.start) === ovDay) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true });
+      });
       const seen = new Set();
       return out.filter(ev => {
         const baseUid = normUid(ev.uid);
-        const dedupeKey = `${cal.id}|${dayKey(ev.start)}|${ev.allDay ? 'ALLDAY' : ev.start.getTime()}|${String(ev.title || '').trim().toLowerCase()}|${baseUid}`;
+        const dedupeKey = `${cal.id}|${dayKey(ev.start)}|${ev.allDay ? 'ALLDAY' : ev.start.getTime()}|${normTitle(ev.title)}|${baseUid}`;
         if (seen.has(dedupeKey)) return false;
         seen.add(dedupeKey);
         return true;
@@ -1679,22 +1708,16 @@
     document.getElementById('btn-cancel-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
     document.getElementById('btn-save-settings').onclick = () => { readModalInputsIntoConfig(); saveConfig(); setBoardTheme(config.theme); applyFontScale(config.fontScale); applyPageVisibilityDots(); applyNightDimming(); updateClockAndDate(); document.getElementById('settings-modal').classList.remove('open'); refreshAllFeeds(true); scheduleAutoCycle(); };
     document.getElementById('btn-test-refresh').onclick = async () => {
-      readModalInputsIntoConfig();
-      saveConfig();
+      readModalInputsIntoConfig(); saveConfig();
       document.querySelectorAll('.cal-status-pill').forEach(setPillBusy);
       ['status-ics-relay', 'status-tasks', 'status-otg', 'status-mcb'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const hasUrl = (id === 'status-ics-relay' && config.icsRelayUrl)
-          || (id === 'status-tasks' && config.tasksUrl)
-          || (id === 'status-otg' && config.chineseOtgUrl)
-          || (id === 'status-mcb' && config.mcbConsultUrl);
+        const el = document.getElementById(id); if (!el) return;
+        const hasUrl = (id === 'status-ics-relay' && config.icsRelayUrl) || (id === 'status-tasks' && config.tasksUrl) || (id === 'status-otg' && config.chineseOtgUrl) || (id === 'status-mcb' && config.mcbConsultUrl);
         if (!hasUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
         setPillBusy(el);
       });
       Object.keys(externalApiDiagnostics).forEach(k => setPillBusy(document.getElementById(`status-api-${k}`)));
-      await refreshAllFeeds(true);
-      renderCalendarSettingsRows();
+      await refreshAllFeeds(true); renderCalendarSettingsRows();
     };
     document.getElementById('btn-add-cal').onclick = () => { config.calendars.push({ id: `cal_${Date.now()}`, name: 'New Calendar', color: '#38bdf8', url: '', isPersonal: false }); renderCalendarSettingsRows(); };
     document.getElementById('cfg-same-hours').onchange = renderWorkDaysInputs;
@@ -1702,7 +1725,7 @@
     let manualGeoTimer = null, manualGeoSeq = 0;
     const manualGeoInput = document.getElementById('cfg-manual-weather-query'), manualGeoStatus = document.getElementById('cfg-zip-live-status'), manualGeoMatches = document.getElementById('cfg-zip-matches');
     function hideManualGeoMatches() { if (!manualGeoMatches) return; manualGeoMatches.classList.remove('open'); manualGeoMatches.innerHTML = ''; }
-    function applyManualGeoSelection(item) { config.lat = item.lat; config.lon = item.lon; config.locationLabel = item.label; const li = document.getElementById('cfg-location-label'); if (li) li.value = item.label; if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--green)'; manualGeoStatus.title = item.label; manualGeoStatus.textContent = '✓'; } hideManualGeoMatches(); }
+    function applyManualGeoSelection(item) { config.lat = item.lat; config.lon = item.lon; config.locationLabel = item.label; if (manualGeoInput) manualGeoInput.value = item.label; if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--green)'; manualGeoStatus.title = item.label; manualGeoStatus.textContent = '✓'; } hideManualGeoMatches(); }
     async function runLiveManualGeocode() {
       const q = (manualGeoInput?.value || '').trim(); if (!q || q.length < 2) { if (manualGeoStatus) manualGeoStatus.textContent = ''; hideManualGeoMatches(); return; }
       const seq = ++manualGeoSeq; if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--gold)'; manualGeoStatus.textContent = '…'; }
