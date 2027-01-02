@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.93</title>
+  <title>Command Dashboard v1.95</title>
   <style>
     :root {
       --bg: #070b14;
@@ -369,7 +369,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.93</span>
+          <span class="corner-version">v1.95</span>
         </div>
       </div>
     </header>
@@ -515,7 +515,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.93</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.95</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -654,7 +654,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.93';
+    const APP_VERSION = 'v1.95';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1169,6 +1169,20 @@
       return cands.includes(ev.awayAbbr) || cands.includes(ev.homeAbbr);
     }
 
+    const SPORTS_CACHE_KEY = 'cmd_dash_sports_cache_v1';
+    let sportsErrors = {};
+
+    function loadSportsCache() {
+      try {
+        const raw = localStorage.getItem(SPORTS_CACHE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+
+    function saveSportsCache(cacheObj) {
+      try { localStorage.setItem(SPORTS_CACHE_KEY, JSON.stringify(cacheObj)); } catch (e) {}
+    }
+
     function isDivisionGroupName(name) {
       const s = String(name || '').trim().toLowerCase();
       if (!s) return false;
@@ -1212,8 +1226,10 @@
             winPct = v >= 1 ? '.1000' : (v === 0 ? '.000' : v.toFixed(3).replace(/^0/, ''));
           }
           const streak = formatStreak(findStat(['streak', 'strk']));
-          const divRankStat = findStat(['divisionrank', 'divrank']);
-          const rankVal = divRankStat ? Number(divRankStat) : (isDiv ? (idx + 1) : 0);
+          const divRankStat = findStat(['divisionrank', 'divrank', 'division_rank', 'gamesbehind']);
+          const rankVal = divRankStat && isFinite(Number(divRankStat)) && Number(divRankStat) > 0
+            ? Number(divRankStat)
+            : (isDiv ? (idx + 1) : 0);
           const prev = map[abbr] || {};
           const nextDivName = isDiv && cleanGroup ? cleanGroup : (prev.divisionName || '');
           const nextDivRank = (isDiv && rankVal > 0)
@@ -1244,7 +1260,27 @@
       return map;
     }
 
-    let sportsErrors = {};
+    async function enrichLiveGameSummary(leaguePath, ev) {
+      if (!ev || !ev.id || !ev.isLive) return ev;
+      try {
+        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${leaguePath}/summary?event=${encodeURIComponent(ev.id)}`, { cache: 'no-store' });
+        if (!res.ok) return ev;
+        const sumJson = await res.json();
+        const header = sumJson.header || {};
+        const comp = (header.competitions && header.competitions[0]) || {};
+        const st = (comp.status && comp.status.type) || {};
+        const sit = (sumJson.drives && sumJson.drives.current) || sumJson.situation || {};
+        return {
+          ...ev,
+          clock: (comp.status && comp.status.displayClock) || ev.clock,
+          period: (comp.status && comp.status.period) || ev.period,
+          detail: st.shortDetail || ev.detail,
+          cue: sit.shortDownDistanceText || ev.cue
+        };
+      } catch (e) {
+        return ev;
+      }
+    }
 
     async function syncSportsData() {
       const leagues = [
@@ -1253,21 +1289,27 @@
         { key: 'NBA', path: 'basketball/nba' },
         { key: 'MLB', path: 'baseball/mlb' }
       ];
-      let okCount = 0; const ticker = [];
+      let okCount = 0;
+      const ticker = [];
+      const cachedSports = loadSportsCache();
+
       await Promise.all(leagues.map(async lg => {
         sportsErrors[lg.key] = '';
+        const prevCache = cachedSports[lg.key] || {};
         try {
           const favAbbr = String((config.favTeams && config.favTeams[lg.key]) || '').toUpperCase();
           const [sbRes, newsRes, teamsRes, standRes] = await Promise.all([
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`),
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null),
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams`).catch(() => null),
-            fetch(`https://site.api.espn.com/apis/v2/sports/${lg.path}/standings`).catch(() => null)
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`, { cache: 'no-store' }),
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`, { cache: 'no-store' }).catch(() => null),
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams`, { cache: 'no-store' }).catch(() => null),
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/standings`, { cache: 'no-store' }).catch(() => null)
           ]);
+
           const seasonState = { isOffSeason: false, seasonType: '' };
           let sbEvents = [];
           if (sbRes && sbRes.ok) {
-            const data = await sbRes.json(); okCount++;
+            const data = await sbRes.json();
+            okCount++;
             const stType = (data.leagues && data.leagues[0] && data.leagues[0].season && data.leagues[0].season.type) || {};
             seasonState.seasonType = String(stType.name || stType.abbreviation || '');
             seasonState.isOffSeason = stType.type === 4 || /off[\s-]*season/i.test(seasonState.seasonType);
@@ -1275,10 +1317,12 @@
             sportsData[lg.key] = sbEvents;
           } else {
             sportsErrors[lg.key] = `HTTP ${sbRes ? sbRes.status : 'ERR'}`;
+            sbEvents = Array.isArray(prevCache.scoreboard) ? prevCache.scoreboard : [];
+            sportsData[lg.key] = sbEvents;
           }
 
           const standingsMap = (standRes && standRes.ok) ? parseStandingsMap(await standRes.json()) : {};
-          sportsLeagueMeta[lg.key] = sportsLeagueMeta[lg.key] || {};
+          sportsLeagueMeta[lg.key] = { ...(prevCache.leagueMeta || {}) };
           let matchedTeamId = '';
 
           if (teamsRes && teamsRes.ok) {
@@ -1306,16 +1350,17 @@
                 computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
               }
               const divSummary = x.team.standingSummary ? String(x.team.standingSummary) : '';
-              const isDivSummary = /division|east|west|north|south|central|atlantic|metropolitan|pacific/i.test(divSummary);
+              const isDivSummary = isDivisionGroupName(divSummary);
+              const prevTeam = sportsLeagueMeta[lg.key][abbr] || {};
               sportsLeagueMeta[lg.key][abbr] = {
                 id: x.team.id,
                 name: x.team.displayName || x.team.shortDisplayName || abbr,
-                record: stEntry.record || rawSummary,
-                winPct: stEntry.winPct || computedPct,
-                streak: stEntry.streak || (streakStat ? String(streakStat.displayValue ?? streakStat.value ?? '') : ''),
-                points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : ''),
-                divisionRank: stEntry.divisionRank || (isDivSummary ? divSummary : (rankStat ? `#${rankStat.value}` : '')),
-                divisionName: stEntry.divisionName || (isDivSummary ? divSummary : '')
+                record: stEntry.record || rawSummary || prevTeam.record || '',
+                winPct: stEntry.winPct || computedPct || prevTeam.winPct || '',
+                streak: stEntry.streak || (streakStat ? String(streakStat.displayValue ?? streakStat.value ?? '') : '') || prevTeam.streak || '',
+                points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : '') || prevTeam.points || '',
+                divisionRank: stEntry.divisionRank || (isDivSummary ? divSummary : '') || prevTeam.divisionRank || (rankStat ? `#${rankStat.value}` : ''),
+                divisionName: stEntry.divisionName || (isDivSummary ? divSummary : '') || prevTeam.divisionName || ''
               };
             });
             const cands = getTeamAbbrCandidates(lg.key, favAbbr);
@@ -1324,10 +1369,15 @@
           }
 
           Object.entries(standingsMap).forEach(([abbr, stEntry]) => {
-            sportsLeagueMeta[lg.key][abbr] = { ...(sportsLeagueMeta[lg.key][abbr] || {}), ...stEntry };
+            const prev = sportsLeagueMeta[lg.key][abbr] || {};
+            sportsLeagueMeta[lg.key][abbr] = {
+              ...prev,
+              ...stEntry,
+              divisionRank: stEntry.divisionRank || prev.divisionRank || ''
+            };
           });
 
-          const favMeta = getTeamAbbrCandidates(lg.key, favAbbr).map(a => sportsLeagueMeta[lg.key][a]).find(Boolean) || {};
+          const favMeta = getTeamAbbrCandidates(lg.key, favAbbr).map(a => sportsLeagueMeta[lg.key][a]).find(Boolean) || prevCache.teamMeta || {};
           sportsTeamMeta[lg.key] = {
             record: favMeta.record || '',
             winPct: favMeta.winPct || '',
@@ -1338,25 +1388,27 @@
           };
 
           const favSbEvents = sbEvents.filter(e => matchesTeamAbbr(lg.key, e, favAbbr));
-          const liveEv = favSbEvents.find(e => e.isLive) || null;
-          const sbFinals = favSbEvents.filter(e => e.isFinal).sort((a, b) => (b.date || 0) - (a.date || 0));
-          const sbUpcoming = favSbEvents.filter(e => !e.isFinal && !e.isLive).sort((a, b) => (a.date || 0) - (b.date || 0));
+          let liveEv = favSbEvents.find(e => e.isLive) || null;
+          if (liveEv) liveEv = await enrichLiveGameSummary(lg.path, liveEv);
+
+          const sbFinals = favSbEvents.filter(e => e.isFinal).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+          const sbUpcoming = favSbEvents.filter(e => !e.isFinal && !e.isLive).sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
 
           sportsSchedule[lg.key] = {
             ...seasonState,
-            lastGame: sbFinals[0] || null,
-            nextGame: liveEv || sbUpcoming[0] || null
+            lastGame: sbFinals[0] || (prevCache.schedule && prevCache.schedule.lastGame) || null,
+            nextGame: liveEv || sbUpcoming[0] || (prevCache.schedule && prevCache.schedule.nextGame) || null
           };
 
           if (matchedTeamId) {
             try {
-              const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(matchedTeamId)}/schedule`);
+              const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(matchedTeamId)}/schedule`, { cache: 'no-store' });
               if (schedRes && schedRes.ok) {
                 const sJson = await schedRes.json();
-                const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
+                const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(new Date(e.date)));
                 const now = new Date();
-                const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre && e.awayScore !== null && e.homeScore !== null)).sort((a, b) => b.date - a.date);
-                const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
+                const finals = events.filter(e => e.isFinal || (new Date(e.date) < now && !e.isPre && e.awayScore !== null && e.homeScore !== null)).sort((a, b) => new Date(b.date) - new Date(a.date));
+                const upcoming = events.filter(e => e.isLive || new Date(e.date) >= now).sort((a, b) => new Date(a.date) - new Date(b.date));
                 if (finals[0]) sportsSchedule[lg.key].lastGame = finals[0];
                 if (liveEv) sportsSchedule[lg.key].nextGame = liveEv;
                 else if (upcoming[0]) sportsSchedule[lg.key].nextGame = upcoming[0];
@@ -1367,14 +1419,27 @@
             } catch (eSched) {}
           }
 
+          cachedSports[lg.key] = {
+            scoreboard: sbEvents,
+            leagueMeta: sportsLeagueMeta[lg.key],
+            teamMeta: sportsTeamMeta[lg.key],
+            schedule: sportsSchedule[lg.key]
+          };
+
           if (newsRes && newsRes.ok) ((await newsRes.json()).articles || []).slice(0, 3).forEach(a => { if (a && a.headline) ticker.push(`${lg.key}: ${a.headline}`); });
         } catch (e) {
           sportsErrors[lg.key] = e.message || 'Fetch error';
+          if (prevCache.leagueMeta) sportsLeagueMeta[lg.key] = prevCache.leagueMeta;
+          if (prevCache.teamMeta) sportsTeamMeta[lg.key] = prevCache.teamMeta;
+          if (prevCache.schedule) sportsSchedule[lg.key] = prevCache.schedule;
         }
       }));
+
+      saveSportsCache(cachedSports);
       sportsTickerItems = ticker;
       externalApiDiagnostics.sports = okCount > 0 ? { ok: true, msg: okCount === 4 ? 'CONNECTED' : `OK (${okCount}/4)` } : { ok: false, msg: 'FAILED' };
-      updateExternalApiPill('sports'); renderSportsAndRadar();
+      updateExternalApiPill('sports');
+      renderSportsAndRadar();
     }
 
     async function renderSportsAndRadar() {
@@ -1631,6 +1696,7 @@
     function getDayEventPriority(ev) {
       const title = String(ev.title || '').trim();
       const calName = String(ev.calName || '').trim();
+      if (/on[\s-]*call/i.test(title)) return 3;
       if (/^leave\b/i.test(title) || /\bleave\b/i.test(calName)) return 0;
       if (/^work\b|\bwork\s*-/i.test(title) || /^work$/i.test(calName)) return 1;
       return 2;
