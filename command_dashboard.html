@@ -1284,36 +1284,91 @@
               const ptsStat = stats.find(s => /^(?:pts|points)$/i.test(String(s.name || s.abbreviation || '')));
               const rankStat = stats.find(s => /^(?:playoffseed|divisionrank|rank)$/i.test(String(s.name || s.abbreviation || '')));
               const stEntry = standingsMap[abbr] || {};
-              const streakStat = stats.find(s => /^(?:streak|strk)$/i.test(String(s.n      if (grid) {
-        const leaguePath = { NHL: 'nhl', NFL: 'nfl', NBA: 'nba', MLB: 'mlb' };
-        grid.innerHTML = ['NHL', 'NFL', 'NBA', 'MLB'].map(k => {
-          const favAbbr = String((config.favTeams && config.favTeams[k]) || '').toUpperCase();
-          const teamEntry = (SPORTS_TEAMS[k] || []).find(([a]) => a === favAbbr);
-          const name = teamEntry ? teamEntry[1] : (favAbbr || 'No Team Selected');
-          const sched = sportsSchedule[k] || {};
-          const meta = sportsTeamMeta[k] || {};
-          const lMap = sportsLeagueMeta[k] || {};
-          const liveGame = favAbbr ? ((sportsData[k] || []).find(x => x.isLive && matchesTeamAbbr(k, x, favAbbr)) || null) : null;
-          const lastGame = sched.lastGame || null;
-          const nextGame = sched.nextGame || null;
-          const isOffSeason = Boolean(sched.isOffSeason && !liveGame && !nextGame);
-          const errMsg = sportsErrors[k] || '';
-          const logo = favAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${favAbbr.toLowerCase()}.png` : '';
-          const divClean = String(meta.divisionRank || '').replace(/\s*(division|conference)$/i, '').trim();
-          const headSubParts = [k, divClean].filter(Boolean);
-          const recText = meta.record ? (k === 'NHL' && meta.points ? `${meta.record} (${meta.points} PTS)` : (meta.winPct ? `${meta.record} (${meta.winPct})` : meta.record)) : '—';
-          const streakText = meta.streak ? `STREAK: ${meta.streak}` : (isOffSeason ? 'OFFSEASON' : '');
-          const daysToNext = (nextGame && nextGame.date && !isNaN(nextGame.date)) ? Math.max(0, Math.ceil((nextGame.date.getTime() - Date.now()) / 86400000)) : null;
+              const streakStat = stats.find(s => /^(?:streak|strk)$/i.test(String(s.name || s.abbreviation || '')));
+              const pctStat = stats.find(s => /^(?:winpercent|pct)$/i.test(String(s.name || s.abbreviation || '')));
+              const rawSummary = totalRec ? String(totalRec.summary || '') : '';
+              const partsRec = rawSummary.split('-').map(Number);
+              let computedPct = '';
+              if (pctStat && isFinite(Number(pctStat.value))) {
+                const v = Number(pctStat.value);
+                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
+              } else if (partsRec.length >= 2 && isFinite(partsRec[0]) && isFinite(partsRec[1]) && (partsRec[0] + partsRec[1]) > 0) {
+                const v = partsRec[0] / (partsRec[0] + partsRec[1]);
+                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
+              }
+              const divSummary = x.team.standingSummary ? String(x.team.standingSummary) : '';
+              const isDivSummary = /division|east|west|north|south|central|atlantic|metropolitan|pacific/i.test(divSummary);
+              sportsLeagueMeta[lg.key][abbr] = {
+                id: x.team.id,
+                name: x.team.displayName || x.team.shortDisplayName || abbr,
+                record: stEntry.record || rawSummary,
+                winPct: stEntry.winPct || computedPct,
+                streak: stEntry.streak || (streakStat ? String(streakStat.displayValue ?? streakStat.value ?? '') : ''),
+                points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : ''),
+                divisionRank: stEntry.divisionRank || (isDivSummary ? divSummary : (rankStat ? `#${rankStat.value}` : '')),
+                divisionName: stEntry.divisionName || (isDivSummary ? divSummary : '')
+              };
+            });
+            const cands = getTeamAbbrCandidates(lg.key, favAbbr);
+            const matched = entries.find(x => x && x.team && cands.includes(String(x.team.abbreviation || '').toUpperCase()));
+            if (matched && matched.team && matched.team.id) matchedTeamId = matched.team.id;
+          }
 
-          const resolveSide = (abbr, fallbackName) => {
-            const info = getTeamAbbrCandidates(k, abbr).map(a => lMap[a]).find(Boolean) || {};
-            const sLogo = abbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${abbr.toLowerCase()}.png` : '';
-            return { abbr, name: info.name || fallbackName || abbr, record: info.record || '', divRank: info.divisionRank || '', logo: sLogo };
+          Object.entries(standingsMap).forEach(([abbr, stEntry]) => {
+            sportsLeagueMeta[lg.key][abbr] = { ...(sportsLeagueMeta[lg.key][abbr] || {}), ...stEntry };
+          });
+
+          const favMeta = getTeamAbbrCandidates(lg.key, favAbbr).map(a => sportsLeagueMeta[lg.key][a]).find(Boolean) || {};
+          sportsTeamMeta[lg.key] = {
+            record: favMeta.record || '',
+            winPct: favMeta.winPct || '',
+            streak: favMeta.streak || '',
+            points: favMeta.points || '',
+            divisionRank: favMeta.divisionRank || '',
+            divisionName: favMeta.divisionName || ''
           };
 
-          const renderLeftTile = () => {
-            if (liveGame) {
-              const away = resolveSide(liveGame.awayAbbr, liveGame.awayName);
+          const favSbEvents = sbEvents.filter(e => matchesTeamAbbr(lg.key, e, favAbbr));
+          const liveEv = favSbEvents.find(e => e.isLive) || null;
+          const sbFinals = favSbEvents.filter(e => e.isFinal).sort((a, b) => (b.date || 0) - (a.date || 0));
+          const sbUpcoming = favSbEvents.filter(e => !e.isFinal && !e.isLive).sort((a, b) => (a.date || 0) - (b.date || 0));
+
+          sportsSchedule[lg.key] = {
+            ...seasonState,
+            lastGame: sbFinals[0] || null,
+            nextGame: liveEv || sbUpcoming[0] || null
+          };
+
+          if (matchedTeamId) {
+            try {
+              const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(matchedTeamId)}/schedule`);
+              if (schedRes && schedRes.ok) {
+                const sJson = await schedRes.json();
+                const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
+                const now = new Date();
+                const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre)).sort((a, b) => b.date - a.date);
+                const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
+                if (finals[0]) sportsSchedule[lg.key].lastGame = finals[0];
+                if (liveEv) sportsSchedule[lg.key].nextGame = liveEv;
+                else if (upcoming[0]) sportsSchedule[lg.key].nextGame = upcoming[0];
+                if (!seasonState.isOffSeason && !finals.length && !upcoming.length && !sbFinals.length && !sbUpcoming.length) {
+                  sportsSchedule[lg.key].isOffSeason = true;
+                }
+              }
+            } catch (eSched) {}
+          }
+
+          if (newsRes && newsRes.ok) ((await newsRes.json()).articles || []).slice(0, 3).forEach(a => { if (a && a.headline) ticker.push(`${lg.key}: ${a.headline}`); });
+        } catch (e) {
+          sportsErrors[lg.key] = e.message || 'Fetch error';
+        }
+      }));
+      sportsTickerItems = ticker;
+      externalApiDiagnostics.sports = okCount > 0 ? { ok: true, msg: okCount === 4 ? 'CONNECTED' : `OK (${okCount}/4)` } : { ok: false, msg: 'FAILED' };
+      updateExternalApiPill('sports'); renderSportsAndRadar();
+    }
+
+    async function renderSportsAndRadar() {
               const home = resolveSide(liveGame.homeAbbr, liveGame.homeName);
               const periodLabel = liveGame.detail || (liveGame.period ? `PERIOD ${liveGame.period}` : 'LIVE');
               if (k === 'MLB') {
