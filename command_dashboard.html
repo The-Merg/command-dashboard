@@ -871,11 +871,21 @@
 
     async function syncDeviceLocation() {
       if (navigator.geolocation) {
-        const pos = await new Promise(r => navigator.geolocation.getCurrentPosition(r, () => r(null), { timeout: 6000 }));
-        if (pos && pos.coords) { const lbl = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude); deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: lbl || 'Device GPS', source: 'GPS', error: '' }; return deviceGeoState; }
+        const pos = await new Promise(resolve => navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 6000 }));
+        if (pos && pos.coords) {
+          const revLabel = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
+          deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: revLabel || 'Device GPS', source: 'GPS', error: '' };
+          renderCommutePage();
+          renderWeatherPanels();
+          return deviceGeoState;
+        }
       }
-      const ip = await testIpGeolocation();
-      deviceGeoState = ip ? { ok: true, lat: ip.lat, lon: ip.lon, label: ip.label, source: 'IP', error: '' } : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
+      const ipLoc = await testIpGeolocation();
+      deviceGeoState = ipLoc
+        ? { ok: true, lat: ipLoc.lat, lon: ipLoc.lon, label: ipLoc.label, source: 'IP', error: '' }
+        : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
+      renderCommutePage();
+      renderWeatherPanels();
       return deviceGeoState;
     }
 
@@ -1266,59 +1276,49 @@
       document.getElementById('btn-loc-home').classList.toggle('active', mode === 'home');
       document.getElementById('btn-loc-work').classList.toggle('active', mode === 'work');
       document.getElementById('btn-loc-gps').classList.toggle('active', mode === 'device');
-      document.getElementById('commute-gps-container').innerHTML = mode === 'device' ? `<div class="commute-gps-box"><strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>${deviceGeoState.ok ? `${deviceGeoState.label} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})` : (deviceGeoState.error || 'Waiting for device location...')}</div>` : '';
-      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase(), dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
-      const hr = new Date().getHours(), isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
+      const gpsBox = document.getElementById('commute-gps-container');
+      const gpsLabel = deviceGeoState.ok
+        ? `${deviceGeoState.label || 'Device GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})`
+        : (weatherData && weatherData.label ? `${weatherData.label} (Active)` : (deviceGeoState.error || 'Waiting for device location...'));
+      gpsBox.innerHTML = mode === 'device'
+        ? `<div class="commute-gps-box"><strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>${gpsLabel}</div>`
+        : '';
+      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase();
+      const dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
+      const hr = new Date().getHours();
+      const isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
       document.getElementById('commute-hero-container').innerHTML = `<div class="commute-hero"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span><span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span></div><div style="font-size:2rem;font-weight:800;">${isRush ? 35 : 26} min</div><div style="font-size:0.76rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div></div>`;
 
-      const now = new Date(), currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
-      const isVirtualLoc = loc => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com|https?:\/\//i.test(loc || '');
+      const now = new Date();
+      const currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
+      const isVirtualLoc = (loc) => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com/i.test(loc || '');
+      const candidates = allEvents.filter(e => {
+        if (hiddenCalIds.has(e.calId)) return false;
+        if (!config.showPersonalCalendars && e.isPersonal) return false;
+        return !e.allDay && e.end >= now && (e.location || '').trim() && !isVirtualLoc(e.location);
+      });
+
       let skippedAtCurrent = 0;
-      const appts = getFilteredEvents().filter(e => !e.allDay && e.start > now && (e.location || '').trim() && !isVirtualLoc(e.location)).filter(e => {
+      const appts = candidates.filter(e => {
         const locNorm = String(e.location || '').trim().toLowerCase();
-        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) { skippedAtCurrent += 1; return false; }
+        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) {
+          skippedAtCurrent += 1;
+          return false;
+        }
         return true;
       }).sort((a, b) => a.start - b.start).slice(0, 8);
-      document.getElementById('appt-skipped-badge').textContent = `${skippedAtCurrent} skipped`;
 
-      const stayEvents = allEvents.filter(e => e.allDay && /\bstay\b/i.test(e.title || '') && (e.location || '').trim() && !isVirtualLoc(e.location));
-      const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
-        const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
-        const activeStay = stayEvents.find(s => { const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate()), sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate()); return !(evDayStart < sStart || evDayStart >= sEnd || (evDayStart.getTime() === sStart.getTime() && ev.start.getHours() < 15)); });
-        if (activeStay) return { type: 'address', address: activeStay.location, label: activeStay.title };
-        if (prevEv && prevEv.end && prevEv.location && ((ev.start.getTime() - prevEv.end.getTime()) / 60000) >= -5 && ((ev.start.getTime() - prevEv.end.getTime()) / 60000) <= 30) return { type: 'address', address: prevEv.location, label: prevEv.title };
-        return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
-      };
-      const renderApptCard = (ev, idx, est, originLabel) => {
-        const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-        let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
-        if (est && est.unavailable) leaveHtml = `<span style="color:var(--muted);font-weight:600;">Route unavailable</span>`;
-        else if (est && isFinite(est.mins)) {
-          const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000), minsUntil = (leaveTime.getTime() - Date.now()) / 60000;
-          const color = minsUntil <= 10 ? 'var(--red)' : (minsUntil <= 30 ? 'var(--orange)' : 'var(--gold)');
-          leaveHtml = `<span class="${minsUntil <= 10 ? 'leave-pulse' : ''}" style="color:${color};font-weight:700;">${minsUntil < 0 ? 'LEAVE NOW' : 'Leave by'} ${leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} (${est.mins}m drive${isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : ''})</span>`;
-        }
-        return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${dateStr} • ${startStr}</div></div>${originLabel ? `<div style="font-size:0.7rem;color:var(--accent);font-weight:600;margin-top:2px;">From: ${originLabel}</div>` : ''}<div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📍 ${formatEventLocation(ev.location)}</span>${leaveHtml}</div></div>`;
-      };
+      const skippedBadge = document.getElementById('appt-skipped-badge');
+      if (skippedBadge) skippedBadge.textContent = `${skippedAtCurrent} skipped`;
+
       const listEl = document.getElementById('appt-commute-list');
-      listEl.innerHTML = appts.length ? appts.map((ev, idx) => renderApptCard(ev, idx, null, '')).join('') : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
-      if (appts.length) {
-        const myRunId = ++commuteRenderRunId;
-        (async () => {
-          const sleep = ms => new Promise(r => setTimeout(r, ms)), baseOrigin = await getActiveOriginCoords(mode);
-          for (let i = 0; i < appts.length; i++) {
-            if (myRunId !== commuteRenderRunId) return;
-            const resolved = resolveOriginForAppt(appts[i], i > 0 ? appts[i - 1] : null, baseOrigin);
-            let originCoords = baseOrigin, originLabel = '';
-            if (resolved.type === 'address') { originLabel = resolved.label; const g = await geocodeAddressCached(resolved.address); if (g) originCoords = { lat: g.lat, lon: g.lon, label: resolved.label }; await sleep(150); }
-            if (myRunId !== commuteRenderRunId) return;
-            const est = await fetchRouteEstimate(originCoords, appts[i].location, appts[i].start.getHours());
-            const cardEl = document.getElementById(`appt-card-${i}`);
-            if (cardEl) cardEl.outerHTML = renderApptCard(appts[i], i, est || { unavailable: true }, originLabel);
-            await sleep(150);
-          }
-        })();
-      }
+      listEl.innerHTML = appts.length
+        ? appts.map((ev, idx) => {
+            const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${dateStr} • ${startStr}</div></div><div class="event-loc">📍 ${formatEventLocation(ev.location)}</div></div>`;
+          }).join('')
+        : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
     }
 
     function renderNwsAndHeadlines() {
