@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.79</title>
+  <title>Command Dashboard v1.80</title>
   <style>
     :root {
       --bg: #070b14;
@@ -112,8 +112,8 @@
     .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease; text-decoration: none; }
     .icon-btn:hover, .icon-btn.dpad-focus { background: var(--accent-soft); border-color: var(--accent); color: #fff; outline: none; }
     @keyframes iconSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .icon-btn.spinning { pointer-events: none; opacity: 0.85; border-color: var(--accent); color: var(--accent); }
-    .icon-btn.spinning .refresh-glyph { display: inline-block; animation: iconSpin 0.9s linear infinite; }
+    .icon-btn.spinning { pointer-events: none; opacity: 0.92; color: var(--accent); }
+    .icon-btn.spinning .spin-arrow { display: inline-block; animation: iconSpin 0.9s linear infinite; }
 
     .cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 14px; flex-shrink: 0; }
     .cal-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
@@ -186,7 +186,7 @@
     #night-dim-overlay.active { opacity: 1; }
     .unlogged-row { display: block; text-decoration: none; color: inherit; font-size: 0.75rem; border-top: 1px solid var(--border); padding-top: 5px; cursor: pointer; }
     .unlogged-row:hover { background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
-    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.03em; }
+    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.03em; }
     .age-pill.amber { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.5); }
     .age-pill.crimson { background: rgba(248, 113, 113, 0.22); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.55); }
 
@@ -263,10 +263,14 @@
     .cfg-section-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.07em; color: var(--accent); text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .cfg-grid { display: grid; gap: 10px; }
     .cfg-cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .cfg-cols-3 { grid-template-columns: 1.35fr 0.95fr 0.8fr; }
     .cfg-cols-4 { grid-template-columns: repeat(4, 1fr); }
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .field label { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
     .field input, .field select { background: #070d1a; border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 7px 10px; font-size: 0.82rem; font-family: inherit; }
+    .loc-source-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .loc-source-row select { flex: 0 0 92px; min-width: 0; }
+    .gps-inline-readout { font-size: 0.7rem; color: var(--accent); line-height: 1.25; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .pw-wrap { display: flex; gap: 4px; align-items: center; }
     .pw-wrap input { flex: 1; min-width: 0; }
 
@@ -329,10 +333,10 @@
 
         <div class="corner-controls">
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" target="_blank" rel="noopener" title="Project Menu">⌂</a>
-          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="refresh-glyph">↻</span></button>
+          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.79</span>
+          <span class="corner-version">v1.80</span>
         </div>
       </div>
     </header>
@@ -478,7 +482,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.79</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.80</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -532,18 +536,18 @@
 
           <div class="cfg-section">
             <div class="cfg-section-title">📍 Location</div>
-            <div class="cfg-grid" style="grid-template-columns:minmax(260px,1.2fr) minmax(200px,0.95fr) 150px;align-items:start;">
+            <div class="cfg-grid cfg-cols-3">
               <div class="field">
                 <label for="cfg-location-source">Source</label>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <select id="cfg-location-source" style="flex:0 0 112px;"><option value="device">GPS</option><option value="manual">Manual</option></select>
-                  <span id="cfg-gps-live-readout" style="font-size:0.68rem;color:var(--accent);line-height:1.25;flex:1;min-width:120px;"></span>
+                <div class="loc-source-row">
+                  <select id="cfg-location-source"><option value="device">GPS</option><option value="manual">Manual</option></select>
+                  <div class="gps-inline-readout" id="cfg-gps-inline-readout"></div>
                 </div>
               </div>
               <div class="field">
-                <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;"><span>Manual City, State, Zip</span><span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span></label>
+                <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;"><span>City, State, Zip</span><span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span></label>
                 <div class="zip-wrap">
-                  <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112" />
+                  <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112 or Manassas, VA" />
                   <div class="zip-matches" id="cfg-zip-matches" role="listbox"></div>
                 </div>
               </div>
@@ -617,7 +621,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.79';
+    const APP_VERSION = 'v1.80';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -847,7 +851,10 @@
         return m ? m[1].trim() : s;
       };
       const candidates = Array.from(new Set([
-        rawClean, stripCountry(rawClean), stripSuite(stripCountry(rawClean)), stripPrefixBeforeStreet(stripSuite(stripCountry(rawClean)))
+        rawClean,
+        stripCountry(rawClean),
+        stripSuite(stripCountry(rawClean)),
+        stripPrefixBeforeStreet(stripSuite(stripCountry(rawClean)))
       ])).filter(Boolean);
 
       for (const q of candidates) {
@@ -870,7 +877,12 @@
           const coords = feat && feat.geometry && feat.geometry.coordinates;
           if (Array.isArray(coords) && coords.length >= 2) {
             const out = { lat: parseFloat(coords[1]), lon: parseFloat(coords[0]), label: (feat.properties && feat.properties.name) || q };
-            if (isFinite(out.lat) && isFinite(out.lon)) { geocodeCache[key] = out; externalApiDiagnostics.geocode = { ok: true, msg: 'FALLBACK OK' }; updateExternalApiPill('geocode'); return out; }
+            if (isFinite(out.lat) && isFinite(out.lon)) {
+              geocodeCache[key] = out;
+              externalApiDiagnostics.geocode = { ok: true, msg: 'FALLBACK OK' };
+              updateExternalApiPill('geocode');
+              return out;
+            }
           }
         } catch (e) {}
       }
@@ -880,12 +892,15 @@
 
     async function reverseGeocodeCoords(lat, lon) {
       const key = `${lat.toFixed(3)},${lon.toFixed(3)}`; if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
+
       const formatLabel = (locality, stateRaw, postcode) => {
-        const cleanLoc = String(locality || '').trim(); if (!cleanLoc) return '';
+        const cleanLoc = String(locality || '').trim();
+        if (!cleanLoc) return '';
         const state = String(stateRaw || '').trim();
         const st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
         return `${cleanLoc}${st ? `, ${st}` : ''}${postcode ? ` ${String(postcode).trim()}` : ''}`;
       };
+
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
         if (res.ok) {
@@ -897,6 +912,7 @@
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
+
       try {
         const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=en`);
         if (res.ok) {
@@ -905,7 +921,17 @@
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
+
       return '';
+    }
+
+    function updateGpsInlineReadout() {
+      const el = document.getElementById('cfg-gps-inline-readout'); if (!el) return;
+      if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
+        el.textContent = `${deviceGeoState.label || 'GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})`;
+      } else {
+        el.textContent = deviceGeoState.error || 'Locating...';
+      }
     }
 
     async function testIpGeolocation() {
@@ -916,15 +942,6 @@
       externalApiDiagnostics.ipgeo = { ok: false, msg: 'FAILED' }; updateExternalApiPill('ipgeo'); return null;
     }
 
-    function updateGpsSettingsReadout() {
-      const el = document.getElementById('cfg-gps-live-readout'); if (!el) return;
-      if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
-        el.textContent = `${deviceGeoState.label || 'GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})`;
-      } else {
-        el.textContent = deviceGeoState.error || 'Waiting for GPS...';
-      }
-    }
-
     async function syncDeviceLocation() {
       if (navigator.geolocation) {
         const pos = await new Promise(resolve => navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 6000 }));
@@ -932,22 +949,25 @@
           const revLabel = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
           const resolvedLabel = revLabel || `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
           deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: resolvedLabel, source: 'GPS', error: '' };
-          if (weatherData) weatherData = { ...weatherData, label: resolvedLabel };
-          updateGpsSettingsReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
+          if (weatherData && config.locationSource !== 'manual') weatherData = { ...weatherData, label: resolvedLabel };
+          updateGpsInlineReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
         }
       }
       const ipLoc = await testIpGeolocation();
       deviceGeoState = ipLoc ? { ok: true, lat: ipLoc.lat, lon: ipLoc.lon, label: ipLoc.label, source: 'IP', error: '' } : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
-      updateGpsSettingsReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
+      updateGpsInlineReadout(); renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
     }
 
     async function resolveWeatherTarget() {
       if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
-        return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || `${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)}` };
+        return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || 'GPS' };
       }
       if ((config.manualWeatherQuery || '').trim()) {
         const g = await geocodeAddressCached(config.manualWeatherQuery);
-        if (g) return { lat: g.lat, lon: g.lon, label: g.label || config.manualWeatherQuery };
+        if (g) return { lat: g.lat, lon: g.lon, label: config.locationLabel || g.label };
+      }
+      if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
+        return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || 'GPS' };
       }
       return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Buckhall, VA' };
     }
@@ -1090,7 +1110,7 @@
       const isPast = !ev.allDay && ev.end && ev.end < new Date();
       let timeStr = '';
       if (ev.allDay) {
-        if (/\b(stay|trip\s+to)\b/i.test(ev.title || '') && ev.start && ev.end) {
+        if (/\b(?:stay|trip\s+to)\b/i.test(ev.title || '') && ev.start && ev.end) {
           const sDay = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
           const eDay = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate());
           const totalDays = Math.max(1, Math.round((eDay - sDay) / 86400000));
@@ -1109,15 +1129,36 @@
 
     function renderCalendarLegend() {
       const bar = document.getElementById('cal-legend-bar'); bar.innerHTML = '<span class="cal-bar-label">CALENDARS</span>';
+      const groups = new Map();
       config.calendars.forEach(cal => {
+        const key = String(cal.name || '').trim().toLowerCase() || cal.id;
+        if (!groups.has(key)) {
+          groups.set(key, { name: cal.name, color: cal.color, cals: [cal] });
+        } else {
+          groups.get(key).cals.push(cal);
+        }
+      });
+
+      groups.forEach(grp => {
         const btn = document.createElement('button');
-        const hidden = hiddenCalIds.has(cal.id) || (!config.showPersonalCalendars && cal.isPersonal);
-        const diag = calendarDiagnostics[cal.id], hasErr = diag && diag.ok === false && !(diag.cachedCount > 0);
-        btn.className = `cal-pill${hidden ? ' inactive' : ''}${hasErr ? ' error' : ''}`;
-        btn.innerHTML = `<span class="cal-dot" style="background:${hasErr ? 'var(--red)' : cal.color}"></span>${cal.name}`;
-        btn.onclick = () => { if (hiddenCalIds.has(cal.id)) hiddenCalIds.delete(cal.id); else hiddenCalIds.add(cal.id); renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderCommutePage(); };
+        const allHidden = grp.cals.every(c => hiddenCalIds.has(c.id) || (!config.showPersonalCalendars && c.isPersonal));
+        const hasErr = grp.cals.every(c => {
+          const d = calendarDiagnostics[c.id];
+          return d && d.ok === false && !(d.cachedCount > 0);
+        });
+        btn.className = `cal-pill${allHidden ? ' inactive' : ''}${hasErr ? ' error' : ''}`;
+        btn.innerHTML = `<span class="cal-dot" style="background:${hasErr ? 'var(--red)' : grp.color}"></span>${grp.name}`;
+        btn.onclick = () => {
+          const currentlyAllHidden = grp.cals.every(c => hiddenCalIds.has(c.id));
+          grp.cals.forEach(c => {
+            if (currentlyAllHidden) hiddenCalIds.delete(c.id);
+            else hiddenCalIds.add(c.id);
+          });
+          renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderCommutePage();
+        };
         bar.appendChild(btn);
       });
+
       document.getElementById('btn-toggle-personal').classList.toggle('active-toggle', Boolean(config.showPersonalCalendars));
       document.getElementById('btn-toggle-allday').classList.toggle('active-toggle', Boolean(config.showAllDayEvents));
     }
@@ -1143,23 +1184,17 @@
       document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomorrowEvs.length} items`;
       document.getElementById('today-tomorrow-list').innerHTML = `<div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${todayEvs.length ? todayEvs.map(e => formatEventCard(e, todayStart)).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`}<div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${tomorrowEvs.length ? tomorrowEvs.map(e => formatEventCard(e, tomorrowStart)).join('') : '<div class="empty-slogan">Tomorrow is wide open.</div>'}`;
 
-      const upcomingEvs = evs.filter(e => e.end > day3Start && e.start < day15Start).sort((a, b) => a.start - b.start);
-      document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} Upcoming`;
-      const upGrouped = {};
-      upcomingEvs.forEach(e => {
-        const sDay = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
-        const eDay = e.allDay ? new Date(e.end.getFullYear(), e.end.getMonth(), e.end.getDate()) : new Date(sDay.getTime() + 86400000);
-        const startLoop = sDay < day3Start ? new Date(day3Start.getTime()) : sDay;
-        const endLoop = eDay > day15Start ? new Date(day15Start.getTime()) : eDay;
-        for (let d = new Date(startLoop.getTime()); d < endLoop; d.setDate(d.getDate() + 1)) {
-          const dayCopy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-          const k = dayCopy.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-          if (!upGrouped[k]) upGrouped[k] = { day: dayCopy, items: [] };
-          upGrouped[k].items.push(e);
-        }
-      });
-      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
-        ? Object.entries(upGrouped).sort((a, b) => a[1].day - b[1].day).map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`).join('')
+      const upcomingList = [];
+      for (let d = 2; d < 14; d++) {
+        const dStart = new Date(todayStart.getTime() + d * 86400000);
+        const dEnd = new Date(dStart.getTime() + 86400000);
+        const dayEvs = evs.filter(e => isOnDay(e, dStart, dEnd));
+        if (dayEvs.length) upcomingList.push({ dStart, dayEvs });
+      }
+      const totalUpcomingItems = upcomingList.reduce((sum, g) => sum + g.dayEvs.length, 0);
+      document.getElementById('ch1-upcoming-count').textContent = `${totalUpcomingItems} Upcoming`;
+      document.getElementById('upcoming-list').innerHTML = upcomingList.length
+        ? upcomingList.map(g => `<div class="day-heading">${g.dStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${g.dayEvs.map(e => formatEventCard(e, g.dStart)).join('')}`).join('')
         : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
       const spans = buildMergedOnCallSpans(allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title))).filter(s => s.effectiveEnd >= now);
@@ -1176,21 +1211,16 @@
     function renderExtendedHorizonPage() {
       const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start), now = new Date(), todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const day15 = new Date(todayStart.getTime() + 14 * 86400000), day30 = new Date(todayStart.getTime() + 30 * 86400000);
-      const horEvs = evs.filter(e => e.end > day15 && e.start < day30).sort((a, b) => a.start - b.start), grouped = {};
-      horEvs.forEach(e => {
-        const sDay = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
-        const eDay = e.allDay ? new Date(e.end.getFullYear(), e.end.getMonth(), e.end.getDate()) : new Date(sDay.getTime() + 86400000);
-        const startLoop = sDay < day15 ? new Date(day15.getTime()) : sDay;
-        const endLoop = eDay > day30 ? new Date(day30.getTime()) : eDay;
-        for (let d = new Date(startLoop.getTime()); d < endLoop; d.setDate(d.getDate() + 1)) {
-          const dayCopy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-          const k = dayCopy.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-          if (!grouped[k]) grouped[k] = { day: dayCopy, items: [] };
-          grouped[k].items.push(e);
-        }
-      });
-      document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length
-        ? Object.entries(grouped).sort((a, b) => a[1].day - b[1].day).map(([k, grp]) => `<div class="day-heading">${k}</div>${grp.items.map(e => formatEventCard(e, grp.day)).join('')}`).join('')
+      const isOnDay = (ev, dStart, dEnd) => ev.start < dEnd && ev.end > dStart;
+      const horizonGroups = [];
+      for (let d = 14; d <= 30; d++) {
+        const dStart = new Date(todayStart.getTime() + d * 86400000);
+        const dEnd = new Date(dStart.getTime() + 86400000);
+        const dayEvs = evs.filter(e => isOnDay(e, dStart, dEnd));
+        if (dayEvs.length) horizonGroups.push({ dStart, dayEvs });
+      }
+      document.getElementById('horizon-list').innerHTML = horizonGroups.length
+        ? horizonGroups.map(g => `<div class="day-heading">${g.dStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${g.dayEvs.map(e => formatEventCard(e, g.dStart)).join('')}`).join('')
         : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
       const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end > todayStart && ev.start < day30);
@@ -1274,10 +1304,11 @@
     function renderWeatherPanels() {
       if (!weatherData || !weatherData.current) return;
       const cur = weatherData.current, info = wxCodeToInfo(cur.weather_code);
+      const displayLoc = (config.locationSource !== 'manual' && deviceGeoState.ok && deviceGeoState.label) ? deviceGeoState.label : weatherData.label;
       document.getElementById('hdr-wx-icon').textContent = info.icon;
       document.getElementById('hdr-wx-temp').textContent = `${Math.round(cur.temperature_2m)}°F`;
-      document.getElementById('hdr-wx-loc').textContent = weatherData.label;
-      document.getElementById('wx-outlook-loc').textContent = weatherData.label;
+      document.getElementById('hdr-wx-loc').textContent = displayLoc;
+      document.getElementById('wx-outlook-loc').textContent = displayLoc;
       const d = weatherData.daily;
       const html = d.time.slice(0, 5).map((iso, i) => { const di = wxCodeToInfo(d.weather_code[i]); return `<div class="wx-tile"><div class="wx-tile-day">${new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</div><div class="wx-tile-icon">${di.icon}</div><div class="wx-tile-desc">${di.text}</div><div class="wx-tile-temps">${Math.round(d.temperature_2m_max[i])}° / <span style="color:var(--muted)">${Math.round(d.temperature_2m_min[i])}°</span></div></div>`; }).join('');
       document.getElementById('wx-5day-row').innerHTML = html; document.getElementById('ch5-wx-5day-row').innerHTML = html;
@@ -1376,18 +1407,23 @@
       } finally { routeInFlight.delete(cacheKey); }
     }
 
-    function formatStayOriginLabel(stayEv) {
-      const title = String((stayEv && stayEv.title) || '').trim();
-      const rawLoc = String((stayEv && stayEv.location) || '').trim();
-      const cityStateMatch = rawLoc.match(/,\s*([A-Za-z .'-]+?),\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:,\s*(?:USA|United States))?$/i);
-      const cityState = cityStateMatch ? `${cityStateMatch[1].trim()}, ${cityStateMatch[2].toUpperCase()}` : '';
-      const firstSeg = rawLoc.split(',')[0].trim();
-      const hasVenue = firstSeg && !/^\d+\s+/.test(firstSeg) && !/\b(?:st|street|rd|road|ave|avenue|blvd|boulevard|pkwy|parkway|dr|drive|ln|lane|ct|court|way|cir|circle|pl|place)\b$/i.test(firstSeg);
-      const venue = hasVenue ? firstSeg.replace(/\s*-\s*.*$/, '').replace(/\s+by\s+IHG$/i, '').trim() : '';
-      if (venue && cityState) return `${venue} - ${cityState}`;
-      if (venue) return venue;
-      if (title && cityState) return `${title} - ${cityState}`;
-      return title || cityState || rawLoc;
+    function formatStayOriginLabel(ev) {
+      const loc = String(ev.location || '').trim();
+      const parts = loc.split(',').map(p => p.trim()).filter(Boolean);
+      let cityState = '';
+      if (parts.length >= 2) {
+        const stateZip = parts[parts.length - 1].toLowerCase() === 'usa' && parts.length >= 3 ? parts[parts.length - 2] : parts[parts.length - 1];
+        const stateMatch = stateZip.match(/\b([A-Z]{2})\b/);
+        const city = parts.length >= 3 && parts[parts.length - 1].toLowerCase() === 'usa' ? parts[parts.length - 3] : parts[parts.length - 2];
+        if (city && stateMatch) cityState = `${city}, ${stateMatch[1]}`;
+        else if (city) cityState = city;
+      }
+      const firstPart = parts[0] || '';
+      const hasVenue = firstPart && !/^\d+\s/.test(firstPart) && !/^(?:usa|united states)$/i.test(firstPart);
+      if (hasVenue && cityState) return `${firstPart} - ${cityState}`;
+      if (hasVenue) return firstPart;
+      if (cityState) return `${ev.title || 'Stay'} - ${cityState}`;
+      return ev.title || loc;
     }
 
     function renderCommutePage() {
@@ -1418,12 +1454,12 @@
       const skippedBadge = document.getElementById('appt-skipped-badge'); if (skippedBadge) skippedBadge.textContent = `${skippedAtCurrent} skipped`;
 
       const listEl = document.getElementById('appt-commute-list');
-      const stayEvents = allEvents.filter(e => e.allDay && /\b(stay|trip\s+to)\b/i.test(e.title || '') && (e.location || '').trim() && !isVirtualLoc(e.location));
+      const stayEvents = allEvents.filter(e => e.allDay && /\b(?:stay|trip\s+to)\b/i.test(e.title || '') && (e.location || '').trim() && !isVirtualLoc(e.location));
       const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
         const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
         const activeStay = stayEvents.find(s => { const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate()), sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate()); return evDayStart >= sStart && evDayStart < sEnd && !(evDayStart.getTime() === sStart.getTime() && ev.start.getHours() < 15); });
         if (activeStay) return { type: 'address', address: activeStay.location, label: formatStayOriginLabel(activeStay) };
-        if (prevEv && prevEv.end && prevEv.location) { const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000; if (gapMins >= -5 && gapMins <= 30) return { type: 'address', address: prevEv.location, label: prevEv.title }; }
+        if (prevEv && prevEv.end && prevEv.location) { const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000; if (gapMins >= -5 && gapMins <= 30) return { type: 'address', address: prevEv.location, label: formatStayOriginLabel(prevEv) }; }
         return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
       };
       const renderApptCard = (ev, idx, est, originLabel) => {
@@ -1499,11 +1535,12 @@
       setVal('cfg-dim-enabled', String(Boolean(config.autoDimEnabled))); setVal('cfg-dim-start', config.autoDimStart || '22:00'); setVal('cfg-dim-end', config.autoDimEnd || '06:00'); setVal('cfg-auto-reload', String(config.autoReload3am !== false));
       setVal('cfg-home-address', config.homeAddress || ''); setVal('cfg-work-address', config.workAddress || '');
       setVal('cfg-location-source', config.locationSource === 'manual' ? 'manual' : 'device');
-      setVal('cfg-manual-weather-query', config.manualWeatherQuery || ''); setVal('cfg-clock-24h', String(config.clock24h));
+      setVal('cfg-manual-weather-query', config.manualWeatherQuery || config.locationLabel || ''); setVal('cfg-clock-24h', String(config.clock24h));
+      updateGpsInlineReadout();
       setVal('cfg-ics-relay', config.icsRelayUrl || ''); setVal('cfg-tasks-url', config.tasksUrl || ''); setVal('cfg-tasks-key', config.tasksKey || '');
       setVal('cfg-otg-url', config.chineseOtgUrl || ''); setVal('cfg-otg-key', config.chineseOtgKey || ''); setVal('cfg-mcb-url', config.mcbConsultUrl || ''); setVal('cfg-mcb-key', config.mcbConsultKey || '');
       document.getElementById('cfg-same-hours').checked = Boolean(config.sameHoursForAllDays);
-      updateGpsSettingsReadout(); renderWorkDaysInputs(); renderCalendarSettingsRows(); updateAllConnectorPills();
+      renderWorkDaysInputs(); renderCalendarSettingsRows(); updateAllConnectorPills();
       Object.keys(externalApiDiagnostics).forEach(updateExternalApiPill);
       document.getElementById('settings-modal').classList.add('open'); clearTimeout(autoCycleTimer);
     }
@@ -1518,7 +1555,9 @@
       config.autoDimEnabled = getVal('cfg-dim-enabled') === 'true'; config.autoDimStart = normalizeTimeHHMM(getVal('cfg-dim-start'), '22:00'); config.autoDimEnd = normalizeTimeHHMM(getVal('cfg-dim-end'), '06:00'); config.autoReload3am = getVal('cfg-auto-reload') === 'true';
       config.homeAddress = getVal('cfg-home-address').trim(); config.workAddress = getVal('cfg-work-address').trim();
       config.locationSource = getVal('cfg-location-source') === 'manual' ? 'manual' : 'device';
-      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim(); config.locationLabel = config.locationLabel || config.manualWeatherQuery || 'Buckhall, VA'; config.clock24h = getVal('cfg-clock-24h') === 'true';
+      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim();
+      if (config.manualWeatherQuery) config.locationLabel = config.manualWeatherQuery;
+      config.clock24h = getVal('cfg-clock-24h') === 'true';
       config.icsRelayUrl = getVal('cfg-ics-relay').trim(); config.tasksUrl = getVal('cfg-tasks-url').trim(); config.tasksKey = getVal('cfg-tasks-key').trim();
       config.chineseOtgUrl = getVal('cfg-otg-url').trim(); config.chineseOtgKey = getVal('cfg-otg-key').trim(); config.mcbConsultUrl = getVal('cfg-mcb-url').trim(); config.mcbConsultKey = getVal('cfg-mcb-key').trim();
       config.sameHoursForAllDays = Boolean(document.getElementById('cfg-same-hours')?.checked);
@@ -1563,13 +1602,66 @@
       return m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
     }
 
+    function getNthWeekdayOfMonth(year, monthIndex, weekdayIndex, nth) {
+      if (nth > 0) {
+        const firstDay = new Date(year, monthIndex, 1).getDay();
+        const day = 1 + ((weekdayIndex - firstDay + 7) % 7) + (nth - 1) * 7;
+        const cand = new Date(year, monthIndex, day);
+        return cand.getMonth() === monthIndex ? cand : null;
+      }
+      const lastDate = new Date(year, monthIndex + 1, 0);
+      const lastDay = lastDate.getDay();
+      const day = lastDate.getDate() - ((lastDay - weekdayIndex + 7) % 7) + (nth + 1) * 7;
+      const cand = new Date(year, monthIndex, day);
+      return cand.getMonth() === monthIndex ? cand : null;
+    }
+
     function expandRruleDates(start, rruleStr, winStart, winEnd) {
       const parts = {}; rruleStr.split(';').forEach(p => { const [k, v] = p.split('='); if (k && v) parts[k.toUpperCase()] = v.toUpperCase(); });
       const freq = parts.FREQ || '', interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10) || 1), countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : 500;
       let untilDate = winEnd;
       if (parts.UNTIL) { const u = parseIcsDate(parts.UNTIL, false); if (u && !isNaN(u) && u < untilDate) untilDate = u; }
-      const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, byDays = parts.BYDAY ? parts.BYDAY.split(',').map(d => dayMap[d.slice(-2)]).filter(n => n !== undefined) : null;
+      const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+      const byDayTokens = parts.BYDAY ? parts.BYDAY.split(',').map(d => d.trim()).filter(Boolean) : null;
+      const byDays = byDayTokens ? byDayTokens.map(d => dayMap[d.slice(-2)]).filter(n => n !== undefined) : null;
       const dates = []; let cur = new Date(start.getTime()), generated = 0, guard = 0;
+
+      if (freq === 'MONTHLY' && byDayTokens && byDayTokens.length) {
+        const startMonthIndex = start.getFullYear() * 12 + start.getMonth();
+        const endMonthIndex = untilDate.getFullYear() * 12 + untilDate.getMonth();
+        for (let mIdx = startMonthIndex; mIdx <= endMonthIndex && generated < countLimit; mIdx += interval) {
+          const yr = Math.floor(mIdx / 12), mo = mIdx % 12;
+          const monthCands = [];
+          byDayTokens.forEach(tok => {
+            const m = tok.match(/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/);
+            if (!m) return;
+            const wd = dayMap[m[2]];
+            if (wd === undefined) return;
+            if (m[1]) {
+              const nth = parseInt(m[1], 10);
+              const dt = getNthWeekdayOfMonth(yr, mo, wd, nth);
+              if (dt) monthCands.push(dt);
+            } else {
+              const lastDay = new Date(yr, mo + 1, 0).getDate();
+              for (let day = 1; day <= lastDay; day++) {
+                const dt = new Date(yr, mo, day);
+                if (dt.getDay() === wd) monthCands.push(dt);
+              }
+            }
+          });
+          monthCands.sort((a, b) => a - b);
+          for (const dt of monthCands) {
+            const cand = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), start.getHours(), start.getMinutes(), start.getSeconds());
+            if (cand < start) continue;
+            if (cand > untilDate) break;
+            generated++;
+            if (cand >= winStart && cand <= winEnd) dates.push(cand);
+            if (generated >= countLimit) break;
+          }
+        }
+        return dates;
+      }
+
       while (cur <= untilDate && generated < countLimit && guard < 2500) {
         guard++;
         if (freq === 'DAILY') { if (cur >= winStart && cur <= winEnd) dates.push(new Date(cur.getTime())); generated++; cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + interval, start.getHours(), start.getMinutes(), start.getSeconds()); }
@@ -1588,77 +1680,37 @@
       const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, ''), blocks = unfolded.split('BEGIN:VEVENT').slice(1);
       const now = new Date(), winStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30), winEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 120, 23, 59, 59);
       const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const shiftDayKey = (d, deltaDays) => {
-        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + deltaDays);
-        return dayKey(x);
-      };
-      const normUid = u => String(u || '').replace(/_\d{8}(T\d{6}Z?)?$/, '').trim();
-      const normTitle = t => String(t || '').trim().toLowerCase();
-      const cancelledByUidDate = new Set(), cancelledByTitleDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
+      const normUid = u => String(u || '').trim().replace(/_R\d{8}(T\d{6}Z?)?$/i, '').replace(/_\d{8}(T\d{6}Z?)?$/, '');
+      const cancelledByUidDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
       blocks.forEach(blk => {
         const body = blk.split('END:VEVENT')[0] || '';
         const getField = n => ((body.match(new RegExp(`^${n}(?:;[^:]*)?:(.*)$`, 'mi')) || [])[1] || '').trim();
-        const uid = normUid(getField('UID')), status = getField('STATUS').toUpperCase(), recIdLine = body.match(/^RECURRENCE-ID([^:]*):(.*)$/mi) || [];
+        const uid = getField('UID'), baseUid = normUid(uid), status = getField('STATUS').toUpperCase(), recIdLine = body.match(/^RECURRENCE-ID([^:]*):(.*)$/mi) || [];
         const rs = body.match(/^DTSTART([^:]*):(.*)$/mi) || [], re = body.match(/^DTEND([^:]*):(.*)$/mi) || []; if (!rs[2]) return;
         const allDay = /VALUE=DATE/i.test(rs[1] || '') || /^\d{8}$/.test(rs[2].trim()), start = parseIcsDate(rs[2], allDay); if (!start || isNaN(start)) return;
         let end = re[2] ? parseIcsDate(re[2], allDay) : new Date(start.getTime() + (allDay ? 86400000 : 3600000)); if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (allDay ? 86400000 : 3600000));
         const durMs = Math.max(allDay ? 86400000 : 3600000, end.getTime() - start.getTime());
-        const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid };
-        if (recIdLine[2]) {
-          const recDt = parseIcsDate(recIdLine[2], /VALUE=DATE/i.test(recIdLine[1] || '') || /^\d{8}$/.test(recIdLine[2].trim()));
-          const baseDt = recDt && !isNaN(recDt) ? recDt : start;
-          const recDay = dayKey(baseDt);
-          const recKey = `${uid}|${recDay}`;
-          if (status === 'CANCELLED') {
-            [recKey, `${uid}|${shiftDayKey(baseDt, -1)}`, `${uid}|${shiftDayKey(baseDt, 1)}`].forEach(k => cancelledByUidDate.add(k));
-            [recDay, shiftDayKey(baseDt, -1), shiftDayKey(baseDt, 1)].forEach(dk => cancelledByTitleDate.add(`${normTitle(item.title)}|${dk}`));
-          } else overridesByUidDate.set(recKey, item);
-          return;
-        }
-        if (status === 'CANCELLED') {
-          const cDay = dayKey(start);
-          [cDay, shiftDayKey(start, -1), shiftDayKey(start, 1)].forEach(dk => {
-            cancelledByUidDate.add(`${uid}|${dk}`);
-            cancelledByTitleDate.add(`${normTitle(item.title)}|${dk}`);
-          });
-          return;
-        }
+        const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid, baseUid };
+        if (recIdLine[2]) { const recDt = parseIcsDate(recIdLine[2], allDay || /^\d{8}$/.test(recIdLine[2].trim())), recKey = `${baseUid}|${recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start)}`; if (status === 'CANCELLED') cancelledByUidDate.add(recKey); else overridesByUidDate.set(recKey, item); return; }
+        if (status === 'CANCELLED') { cancelledByUidDate.add(`${baseUid}|${dayKey(start)}`); return; }
         parsedMasters.push({ item, body, durMs });
       });
       const out = [];
       parsedMasters.forEach(({ item, body, durMs }) => {
         const exdates = new Set();
-        body.split(/\r?\n/).forEach(line => {
-          if (/^EXDATE/i.test(line)) {
-            const parts = line.split(':');
-            const valPart = (parts.slice(1).join(':') || '').trim();
-            const isDateOnly = /VALUE=DATE/i.test(parts[0] || '');
-            valPart.split(',').forEach(tok => {
-              const cleanTok = tok.trim();
-              const d = parseIcsDate(cleanTok, isDateOnly || item.allDay || /^\d{8}$/.test(cleanTok));
-              if (d && !isNaN(d)) {
-                [dayKey(d), shiftDayKey(d, -1), shiftDayKey(d, 1)].forEach(dk => exdates.add(dk));
-              }
-            });
-          }
-        });
+        body.split(/\r?\n/).forEach(line => { if (/^EXDATE/i.test(line)) (line.split(':')[1] || '').trim().split(',').forEach(tok => { const d = parseIcsDate(tok.trim(), item.allDay || /^\d{8}$/.test(tok.trim())); if (d && !isNaN(d)) exdates.add(dayKey(d)); }); });
         (item.rrule ? expandRruleDates(item.start, item.rrule, winStart, winEnd) : [item.start]).forEach(occStart => {
-          const k = dayKey(occStart), uidKey = `${item.uid}|${k}`;
-          if (exdates.has(k) || cancelledByUidDate.has(uidKey) || cancelledByTitleDate.has(`${normTitle(item.title)}|${k}`)) return;
+          const k = dayKey(occStart), uidKey = `${item.baseUid}|${k}`;
+          if (exdates.has(k) || cancelledByUidDate.has(uidKey)) return;
           if (overridesByUidDate.has(uidKey)) { const ov = overridesByUidDate.get(uidKey); if (ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: Boolean(item.rrule) }); return; }
           const occEnd = new Date(occStart.getTime() + durMs);
           if (occEnd >= winStart && occStart <= winEnd) out.push({ ...item, start: occStart, end: occEnd, fromRrule: Boolean(item.rrule) });
         });
       });
-      overridesByUidDate.forEach((ov, uidKey) => {
-        const ovDay = uidKey.split('|')[1];
-        if (cancelledByTitleDate.has(`${normTitle(ov.title)}|${ovDay}`)) return;
-        if (!out.some(e => e.uid === ov.uid && dayKey(e.start) === ovDay) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true });
-      });
+      overridesByUidDate.forEach((ov, uidKey) => { if (!out.some(e => e.baseUid === ov.baseUid && dayKey(e.start) === uidKey.split('|')[1]) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true }); });
       const seen = new Set();
       return out.filter(ev => {
-        const baseUid = normUid(ev.uid);
-        const dedupeKey = `${cal.id}|${dayKey(ev.start)}|${ev.allDay ? 'ALLDAY' : ev.start.getTime()}|${normTitle(ev.title)}|${baseUid}`;
+        const dedupeKey = `${cal.id}|${dayKey(ev.start)}|${ev.allDay ? 'ALLDAY' : ev.start.getTime()}|${String(ev.title || '').trim().toLowerCase()}|${ev.baseUid}`;
         if (seen.has(dedupeKey)) return false;
         seen.add(dedupeKey);
         return true;
@@ -1722,16 +1774,22 @@
     document.getElementById('btn-cancel-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
     document.getElementById('btn-save-settings').onclick = () => { readModalInputsIntoConfig(); saveConfig(); setBoardTheme(config.theme); applyFontScale(config.fontScale); applyPageVisibilityDots(); applyNightDimming(); updateClockAndDate(); document.getElementById('settings-modal').classList.remove('open'); refreshAllFeeds(true); scheduleAutoCycle(); };
     document.getElementById('btn-test-refresh').onclick = async () => {
-      readModalInputsIntoConfig(); saveConfig();
+      readModalInputsIntoConfig();
+      saveConfig();
       document.querySelectorAll('.cal-status-pill').forEach(setPillBusy);
       ['status-ics-relay', 'status-tasks', 'status-otg', 'status-mcb'].forEach(id => {
-        const el = document.getElementById(id); if (!el) return;
-        const hasUrl = (id === 'status-ics-relay' && config.icsRelayUrl) || (id === 'status-tasks' && config.tasksUrl) || (id === 'status-otg' && config.chineseOtgUrl) || (id === 'status-mcb' && config.mcbConsultUrl);
+        const el = document.getElementById(id);
+        if (!el) return;
+        const hasUrl = (id === 'status-ics-relay' && config.icsRelayUrl)
+          || (id === 'status-tasks' && config.tasksUrl)
+          || (id === 'status-otg' && config.chineseOtgUrl)
+          || (id === 'status-mcb' && config.mcbConsultUrl);
         if (!hasUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
         setPillBusy(el);
       });
       Object.keys(externalApiDiagnostics).forEach(k => setPillBusy(document.getElementById(`status-api-${k}`)));
-      await refreshAllFeeds(true); renderCalendarSettingsRows();
+      await refreshAllFeeds(true);
+      renderCalendarSettingsRows();
     };
     document.getElementById('btn-add-cal').onclick = () => { config.calendars.push({ id: `cal_${Date.now()}`, name: 'New Calendar', color: '#38bdf8', url: '', isPersonal: false }); renderCalendarSettingsRows(); };
     document.getElementById('cfg-same-hours').onchange = renderWorkDaysInputs;
