@@ -1369,6 +1369,37 @@
     }
 
     async function renderSportsAndRadar() {
+      const grid = document.getElementById('sports-board-grid');
+      if (grid) {
+        const leaguePath = { NHL: 'nhl', NFL: 'nfl', NBA: 'nba', MLB: 'mlb' };
+        grid.innerHTML = ['NHL', 'NFL', 'NBA', 'MLB'].map(k => {
+          const favAbbr = String((config.favTeams && config.favTeams[k]) || '').toUpperCase();
+          const teamEntry = (SPORTS_TEAMS[k] || []).find(([a]) => a === favAbbr);
+          const name = teamEntry ? teamEntry[1] : (favAbbr || 'No Team Selected');
+          const sched = sportsSchedule[k] || {};
+          const meta = sportsTeamMeta[k] || {};
+          const lMap = sportsLeagueMeta[k] || {};
+          const liveGame = favAbbr ? ((sportsData[k] || []).find(x => x.isLive && matchesTeamAbbr(k, x, favAbbr)) || null) : null;
+          const lastGame = sched.lastGame || null;
+          const nextGame = sched.nextGame || null;
+          const isOffSeason = Boolean(sched.isOffSeason && !liveGame && !nextGame);
+          const errMsg = sportsErrors[k] || '';
+          const logo = favAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${favAbbr.toLowerCase()}.png` : '';
+          const divClean = String(meta.divisionRank || '').replace(/\s*(division|conference)$/i, '').trim();
+          const headSubParts = [k, divClean].filter(Boolean);
+          const recText = meta.record ? (k === 'NHL' && meta.points ? `${meta.record} (${meta.points} PTS)` : (meta.winPct ? `${meta.record} (${meta.winPct})` : meta.record)) : '—';
+          const streakText = meta.streak ? `STREAK: ${meta.streak}` : (isOffSeason ? 'OFFSEASON' : '');
+          const daysToNext = (nextGame && nextGame.date && !isNaN(nextGame.date)) ? Math.max(0, Math.ceil((nextGame.date.getTime() - Date.now()) / 86400000)) : null;
+
+          const resolveSide = (abbr, fallbackName) => {
+            const info = getTeamAbbrCandidates(k, abbr).map(a => lMap[a]).find(Boolean) || {};
+            const sLogo = abbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${abbr.toLowerCase()}.png` : '';
+            return { abbr, name: info.name || fallbackName || abbr, record: info.record || '', divRank: info.divisionRank || '', logo: sLogo };
+          };
+
+          const renderLeftTile = () => {
+            if (liveGame) {
+              const away = resolveSide(liveGame.awayAbbr, liveGame.awayName);
               const home = resolveSide(liveGame.homeAbbr, liveGame.homeName);
               const periodLabel = liveGame.detail || (liveGame.period ? `PERIOD ${liveGame.period}` : 'LIVE');
               if (k === 'MLB') {
@@ -1498,89 +1529,6 @@
             ${!favAbbr
               ? `<div class="empty-slogan" style="text-align:center;margin:auto 0;">No team pinned for ${k}.</div>`
               : `<div class="sb-split-row">${renderLeftTile()}${renderRightTile()}</div>`}
-          </div>`;
-        }).join('');
-      }
-Name);
-            const favIsHome = getTeamAbbrCandidates(k, favAbbr).includes(ev.homeAbbr);
-            const favScore = favIsHome ? ev.homeScore : ev.awayScore;
-            const oppScore = favIsHome ? ev.awayScore : ev.homeScore;
-            const isWin = favScore !== null && oppScore !== null && favScore > oppScore;
-            const awayWin = ev.awayScore !== null && ev.homeScore !== null && ev.awayScore > ev.homeScore;
-            const homeWin = ev.awayScore !== null && ev.homeScore !== null && ev.homeScore > ev.awayScore;
-            const dtStr = ev.date && !isNaN(ev.date) ? ev.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-            return `<div class="sb-box">
-              <div class="sb-box-top"><span class="muted">${dtStr ? `${dtStr} • ` : ''}FINAL</span><span class="sb-wl-pill ${isWin ? 'win' : 'loss'}">${isWin ? 'WIN' : 'LOSS'}</span></div>
-              <div class="sb-match-row">
-                <div class="sb-side">
-                  ${away.logo ? `<img class="sb-side-logo" src="${away.logo}" onerror="this.style.display='none'" alt="${away.abbr}" />` : ''}
-                  <span class="sb-side-abbr">${away.abbr}</span>
-                  <span class="sb-side-score${awayWin ? ' winner' : ''}">${ev.awayScore ?? '-'}</span>
-                </div>
-                <span class="sb-vs">VS</span>
-                <div class="sb-side">
-                  ${home.logo ? `<img class="sb-side-logo" src="${home.logo}" onerror="this.style.display='none'" alt="${home.abbr}" />` : ''}
-                  <span class="sb-side-abbr">${home.abbr}</span>
-                  <span class="sb-side-score${homeWin ? ' winner' : ''}">${ev.homeScore ?? '-'}</span>
-                </div>
-              </div>
-            </div>`;
-          };
-
-          const renderNextBox = ev => {
-            const topLabel = isOffSeason ? 'OPENING DAY' : 'NEXT GAME';
-            if (!ev) {
-              return `<div class="sb-box"><div class="sb-box-top"><span class="accent">${topLabel}</span></div><div class="empty-slogan" style="text-align:center;margin:auto 0;">None scheduled</div></div>`;
-            }
-            const favIsHome = getTeamAbbrCandidates(k, favAbbr).includes(ev.homeAbbr);
-            const oppAbbr = favIsHome ? ev.awayAbbr : ev.homeAbbr;
-            const opp = resolveSide(oppAbbr, favIsHome ? ev.awayName : ev.homeName);
-            const prefix = favIsHome ? 'vs' : '@';
-            const dtStr = ev.date && !isNaN(ev.date)
-              ? ev.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' • ' + ev.date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-              : (ev.detail || '');
-            return `<div class="sb-box">
-              <div class="sb-box-top"><span class="accent">${topLabel}</span><span class="muted" style="text-align:right;">${dtStr}</span></div>
-              <div class="sb-next-card">
-                <div class="sb-next-head">
-                  ${opp.logo ? `<img class="sb-side-logo" src="${opp.logo}" onerror="this.style.display='none'" alt="${opp.abbr}" />` : ''}
-                  <div style="min-width:0;">
-                    <div class="sb-next-title">${prefix} ${opp.name}</div>
-                    ${ev.venue ? `<div class="sb-next-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ev.venue}</div>` : ''}
-                  </div>
-                </div>
-                <div class="sb-next-meta">
-                  <span class="sb-next-rec">${opp.record || '—'}</span>
-                  <span class="sb-next-div">${opp.divRank ? opp.divRank.replace(/\s*(division|conference)$/i, '') : ''}</span>
-                </div>
-              </div>
-            </div>`;
-          };
-
-          const headBadge = errMsg
-            ? `<span class="badge-pill err">ERROR</span>`
-            : (liveGame ? `<span class="badge-pill ok">● LIVE</span>` : '');
-
-          return `<div class="sb-card${liveGame ? ' is-live' : ''}">
-            <div class="sb-head">
-              <div class="sb-brand">
-                ${logo ? `<img class="sb-logo" src="${logo}" onerror="this.style.display='none'" alt="${favAbbr}" />` : ''}
-                <div style="min-width:0;">
-                  <div class="sb-league-meta">${headSubParts.join(' • ')}</div>
-                  <div class="sb-team-name">${name}</div>
-                </div>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px;">
-                ${headBadge}
-                <div class="sb-head-right">
-                  <div class="sb-record">${recText}</div>
-                  ${streakText ? `<div class="sb-streak">${streakText}</div>` : ''}
-                </div>
-              </div>
-            </div>
-            ${!favAbbr
-              ? `<div class="empty-slogan" style="text-align:center;margin:auto 0;">No team pinned for ${k}.</div>`
-              : (liveGame ? renderLiveBody(liveGame) : `<div class="sb-body-grid">${renderLastBox(lastGame)}${renderNextBox(nextGame)}</div>`)}
           </div>`;
         }).join('');
       }
