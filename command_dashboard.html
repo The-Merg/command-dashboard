@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.89</title>
+  <title>Command Dashboard v1.90</title>
   <style>
     :root {
       --bg: #070b14;
@@ -405,7 +405,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.89</span>
+          <span class="corner-version">v1.90</span>
         </div>
       </div>
     </header>
@@ -551,7 +551,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.89</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.90</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -690,7 +690,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.89';
+    const APP_VERSION = 'v1.90';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1207,7 +1207,15 @@
 
     function parseStandingsMap(standingsJson) {
       const map = {};
-      const walkEntries = (entries, groupName) => {
+      const formatStreak = raw => {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        if (/^[WL]\d+$/i.test(s)) return s.toUpperCase();
+        const num = Number(s);
+        if (isFinite(num) && num !== 0) return num > 0 ? `W${num}` : `L${Math.abs(num)}`;
+        return s.toUpperCase();
+      };
+      const walkEntries = (entries, groupName, isDivisionGroup) => {
         (entries || []).forEach((ent, idx) => {
           const team = ent.team || {};
           const abbr = String(team.abbreviation || '').toUpperCase();
@@ -1222,29 +1230,42 @@
           const otl = findStat(['otlosses', 'otl', 'ties', 't']);
           const recSummary = findStat(['overall', 'record', 'summary']) || (wins !== '' && losses !== '' ? (otl !== '' && Number(otl) > 0 ? `${wins}-${losses}-${otl}` : `${wins}-${losses}`) : '');
           const pts = findStat(['points', 'pts']);
-          const pct = findStat(['winpercent', 'pct']);
-          const streak = findStat(['streak']);
-          const rankVal = findStat(['divisionrank', 'rank']);
-          const divLabel = rankVal ? `#${rankVal}${groupName ? ` ${groupName}` : ''}` : (groupName || '');
+          const pctRaw = findStat(['winpercent', 'pct', 'leaguewinpercent']);
+          let winPct = '';
+          if (pctRaw !== '' && isFinite(Number(pctRaw))) {
+            const v = Number(pctRaw);
+            winPct = v >= 1 ? '.1000' : (v === 0 ? '.000' : v.toFixed(3).replace(/^0/, ''));
+          }
+          const streak = formatStreak(findStat(['streak', 'strk']));
+          const divRankStat = findStat(['divisionrank', 'divrank']);
+          const rankVal = divRankStat ? Number(divRankStat) : (isDivisionGroup ? (idx + 1) : 0);
+          const cleanGroup = String(groupName || '').replace(/\s*(division|conference)$/i, '').trim();
+          const prev = map[abbr] || {};
+          const nextDivName = isDivisionGroup && cleanGroup ? cleanGroup : (prev.divisionName || '');
+          const nextDivRank = rankVal > 0
+            ? `#${rankVal}${nextDivName ? ` ${nextDivName}` : ''}`
+            : (prev.divisionRank || (cleanGroup ? cleanGroup : ''));
           map[abbr] = {
-            record: String(recSummary || ''),
-            winPct: pct !== '' ? String(pct) : '',
-            streak: streak !== '' ? String(streak) : '',
-            points: pts !== '' ? String(pts) : '',
-            divisionRank: String(divLabel || ''),
-            divisionName: String(groupName || '')
+            record: String(recSummary || prev.record || ''),
+            winPct: winPct || prev.winPct || '',
+            streak: streak || prev.streak || '',
+            points: pts !== '' ? String(pts) : (prev.points || ''),
+            divisionRank: String(nextDivRank || ''),
+            divisionName: String(nextDivName || '')
           };
         });
       };
       const groups = (standingsJson && (standingsJson.children || (standingsJson.content && standingsJson.content.standings && standingsJson.content.standings.groups))) || [];
       groups.forEach(g => {
-        const gName = String(g.shortName || g.name || '').replace(/\s*(division|conference)$/i, '').trim();
-        const entries = (g.standings && g.standings.entries) || g.entries || [];
-        walkEntries(entries, gName);
-        (g.children || []).forEach(sub => {
-          const subName = String(sub.shortName || sub.name || gName).replace(/\s*(division|conference)$/i, '').trim();
+        const gName = String(g.shortName || g.name || '').trim();
+        const subGroups = Array.isArray(g.children) ? g.children : [];
+        const hasDivChildren = subGroups.length > 0;
+        const gEntries = (g.standings && g.standings.entries) || g.entries || [];
+        if (gEntries.length) walkEntries(gEntries, gName, !hasDivChildren && /division|east|west|north|south|central|atlantic|metropolitan|pacific|al|nl|nfc|afc/i.test(gName));
+        subGroups.forEach(sub => {
+          const subName = String(sub.shortName || sub.name || gName).trim();
           const subEntries = (sub.standings && sub.standings.entries) || sub.entries || [];
-          walkEntries(subEntries, subName);
+          walkEntries(subEntries, subName, true);
         });
       });
       return map;
@@ -1299,12 +1320,29 @@
               const ptsStat = stats.find(s => /^(?:pts|points)$/i.test(String(s.name || s.abbreviation || '')));
               const rankStat = stats.find(s => /^(?:playoffseed|divisionrank|rank)$/i.test(String(s.name || s.abbreviation || '')));
               const stEntry = standingsMap[abbr] || {};
+              const streakStat = stats.find(s => /^(?:streak|strk)$/i.test(String(s.name || s.abbreviation || '')));
+              const pctStat = stats.find(s => /^(?:winpercent|pct)$/i.test(String(s.name || s.abbreviation || '')));
+              const rawSummary = totalRec ? String(totalRec.summary || '') : '';
+              const partsRec = rawSummary.split('-').map(Number);
+              let computedPct = '';
+              if (pctStat && isFinite(Number(pctStat.value))) {
+                const v = Number(pctStat.value);
+                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
+              } else if (partsRec.length >= 2 && isFinite(partsRec[0]) && isFinite(partsRec[1]) && (partsRec[0] + partsRec[1]) > 0) {
+                const v = partsRec[0] / (partsRec[0] + partsRec[1]);
+                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
+              }
+              const divSummary = x.team.standingSummary ? String(x.team.standingSummary) : '';
+              const isDivSummary = /division|east|west|north|south|central|atlantic|metropolitan|pacific/i.test(divSummary);
               sportsLeagueMeta[lg.key][abbr] = {
                 id: x.team.id,
                 name: x.team.displayName || x.team.shortDisplayName || abbr,
-                record: stEntry.record || (totalRec ? String(totalRec.summary || '') : ''),
+                record: stEntry.record || rawSummary,
+                winPct: stEntry.winPct || computedPct,
+                streak: stEntry.streak || (streakStat ? String(streakStat.displayValue ?? streakStat.value ?? '') : ''),
                 points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : ''),
-                divisionRank: stEntry.divisionRank || (x.team.standingSummary ? String(x.team.standingSummary) : (rankStat ? ordinalSuffix(rankStat.value) : ''))
+                divisionRank: stEntry.divisionRank || (isDivSummary ? divSummary : (rankStat ? `#${rankStat.value}` : '')),
+                divisionName: stEntry.divisionName || (isDivSummary ? divSummary : '')
               };
             });
             const cands = getTeamAbbrCandidates(lg.key, favAbbr);
@@ -1383,9 +1421,11 @@
           const isOffSeason = Boolean(sched.isOffSeason && !liveGame && !nextGame);
           const errMsg = sportsErrors[k] || '';
           const logo = favAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${favAbbr.toLowerCase()}.png` : '';
-          const headSubParts = [k, meta.divisionRank].filter(Boolean);
+          const divClean = String(meta.divisionRank || '').replace(/\s*(division|conference)$/i, '').trim();
+          const headSubParts = [k, divClean].filter(Boolean);
           const recText = meta.record ? (k === 'NHL' && meta.points ? `${meta.record} (${meta.points} PTS)` : (meta.winPct ? `${meta.record} (${meta.winPct})` : meta.record)) : '—';
           const streakText = meta.streak ? `STREAK: ${meta.streak}` : (isOffSeason ? 'OFFSEASON' : '');
+          const daysToNext = (nextGame && nextGame.date && !isNaN(nextGame.date)) ? Math.max(0, Math.ceil((nextGame.date.getTime() - Date.now()) / 86400000)) : null;
 
           const resolveSide = (abbr, fallbackName) => {
             const info = getTeamAbbrCandidates(k, abbr).map(a => lMap[a]).find(Boolean) || {};
@@ -1443,7 +1483,8 @@
 
           const renderLastBox = ev => {
             if (!ev) {
-              return `<div class="sb-box"><div class="sb-box-top"><span class="accent">${isOffSeason ? 'SEASON STATUS' : 'LAST GAME'}</span></div><div class="${isOffSeason ? 'sb-offseason-big' : 'empty-slogan'}" style="${isOffSeason ? '' : 'text-align:center;margin:auto 0;'}">${isOffSeason ? 'OFFSEASON' : 'No recent game'}</div></div>`;
+              const daysBadge = (isOffSeason && daysToNext !== null) ? `<span class="badge-pill warn">${daysToNext} DAYS AWAY</span>` : '';
+              return `<div class="sb-box"><div class="sb-box-top"><span class="accent">${isOffSeason ? 'SEASON STATUS' : 'LAST GAME'}</span>${daysBadge}</div><div class="${isOffSeason ? 'sb-offseason-big' : 'empty-slogan'}" style="${isOffSeason ? '' : 'text-align:center;margin:auto 0;'}">${isOffSeason ? 'OFFSEASON' : 'No recent game'}</div></div>`;
             }
             const away = resolveSide(ev.awayAbbr, ev.awayName);
             const home = resolveSide(ev.homeAbbr, ev.homeName);
@@ -1496,7 +1537,7 @@
                 </div>
                 <div class="sb-next-meta">
                   <span class="sb-next-rec">${opp.record || '—'}</span>
-                  <span class="sb-next-div">${opp.divRank || ''}</span>
+                  <span class="sb-next-div">${opp.divRank ? opp.divRank.replace(/\s*(division|conference)$/i, '') : ''}</span>
                 </div>
               </div>
             </div>`;
