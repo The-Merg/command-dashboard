@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.72</title>
+  <title>Command Dashboard v1.74</title>
   <style>
     :root {
       --bg: #070b14;
@@ -183,7 +183,7 @@
     #night-dim-overlay.active { opacity: 1; }
     .unlogged-row { display: block; text-decoration: none; color: inherit; font-size: 0.75rem; border-top: 1px solid var(--border); padding-top: 5px; cursor: pointer; }
     .unlogged-row:hover { background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
-    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.03em; }
+    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.03em; }
     .age-pill.amber { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.5); }
     .age-pill.crimson { background: rgba(248, 113, 113, 0.22); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.55); }
 
@@ -329,7 +329,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.73</span>
+          <span class="corner-version">v1.74</span>
         </div>
       </div>
     </header>
@@ -475,7 +475,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.73</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.74</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -609,7 +609,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.73';
+    const APP_VERSION = 'v1.74';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -657,7 +657,7 @@
       pagesEnabled: [true, true, true, true, true, true], favTeams: { NHL: 'WSH', NFL: 'WAS', NBA: 'WAS', MLB: 'WSH' },
       autoDimEnabled: false, autoDimStart: '22:00', autoDimEnd: '06:00', autoReload3am: true,
       homeAddress: '', workAddress: '', locationSource: 'device', manualWeatherQuery: '',
-      locationLabel: 'Washington, DC', clock24h: false, lat: 38.91, lon: -77.04,
+      locationLabel: 'Buckhall, VA', clock24h: false, lat: 38.7045, lon: -77.4681,
       sameHoursForAllDays: false, workSchedule: createDefaultWorkSchedule(),
       icsRelayUrl: '', tasksUrl: '', tasksKey: '', tasksList: '',
       chineseOtgUrl: '', chineseOtgKey: '', mcbConsultUrl: '', mcbConsultKey: '',
@@ -831,7 +831,6 @@
           }
         } catch (e) {}
       }
-      // Clean out venue/facility prefixes, suite/apt/floor numbers, and trailing country tags
       const rawClean = String(rawAddr || '').trim();
       const stripCountry = s => s.replace(/,?\s*\b(?:USA|United States)\b$/i, '').trim();
       const stripSuite = s => s.replace(/,?\s*\b(?:ste|suite|apt|unit|fl|floor|rm|room|bldg|building)\b\.?\s*[a-z0-9-]+/gi, '').replace(/\s+#\s*[a-z0-9-]+/gi, '').trim();
@@ -900,7 +899,7 @@
     async function resolveWeatherTarget() {
       if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || config.locationLabel || 'GPS' };
       if ((config.manualWeatherQuery || '').trim()) { const g = await geocodeAddressCached(config.manualWeatherQuery); if (g) return { lat: g.lat, lon: g.lon, label: config.locationLabel || g.label }; }
-      return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Washington, DC' };
+      return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Buckhall, VA' };
     }
 
     async function syncWeather() {
@@ -1386,7 +1385,7 @@
       setVal('cfg-dim-enabled', String(Boolean(config.autoDimEnabled))); setVal('cfg-dim-start', config.autoDimStart || '22:00'); setVal('cfg-dim-end', config.autoDimEnd || '06:00'); setVal('cfg-auto-reload', String(config.autoReload3am !== false));
       setVal('cfg-home-address', config.homeAddress || ''); setVal('cfg-work-address', config.workAddress || '');
       setVal('cfg-location-source', config.locationSource === 'manual' ? 'manual' : 'device');
-      setVal('cfg-manual-weather-query', config.manualWeatherQuery || ''); setVal('cfg-location-label', config.locationLabel || 'Washington, DC'); setVal('cfg-clock-24h', String(config.clock24h));
+      setVal('cfg-manual-weather-query', config.manualWeatherQuery || ''); setVal('cfg-location-label', config.locationLabel || 'Buckhall, VA'); setVal('cfg-clock-24h', String(config.clock24h));
       setVal('cfg-ics-relay', config.icsRelayUrl || ''); setVal('cfg-tasks-url', config.tasksUrl || ''); setVal('cfg-tasks-key', config.tasksKey || '');
       setVal('cfg-otg-url', config.chineseOtgUrl || ''); setVal('cfg-otg-key', config.chineseOtgKey || ''); setVal('cfg-mcb-url', config.mcbConsultUrl || ''); setVal('cfg-mcb-key', config.mcbConsultKey || '');
       document.getElementById('cfg-same-hours').checked = Boolean(config.sameHoursForAllDays);
@@ -1405,7 +1404,7 @@
       config.autoDimEnabled = getVal('cfg-dim-enabled') === 'true'; config.autoDimStart = normalizeTimeHHMM(getVal('cfg-dim-start'), '22:00'); config.autoDimEnd = normalizeTimeHHMM(getVal('cfg-dim-end'), '06:00'); config.autoReload3am = getVal('cfg-auto-reload') === 'true';
       config.homeAddress = getVal('cfg-home-address').trim(); config.workAddress = getVal('cfg-work-address').trim();
       config.locationSource = getVal('cfg-location-source') === 'manual' ? 'manual' : 'device';
-      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim(); config.locationLabel = getVal('cfg-location-label').trim() || 'Washington, DC'; config.clock24h = getVal('cfg-clock-24h') === 'true';
+      config.manualWeatherQuery = getVal('cfg-manual-weather-query').trim(); config.locationLabel = getVal('cfg-location-label').trim() || 'Buckhall, VA'; config.clock24h = getVal('cfg-clock-24h') === 'true';
       config.icsRelayUrl = getVal('cfg-ics-relay').trim(); config.tasksUrl = getVal('cfg-tasks-url').trim(); config.tasksKey = getVal('cfg-tasks-key').trim();
       config.chineseOtgUrl = getVal('cfg-otg-url').trim(); config.chineseOtgKey = getVal('cfg-otg-key').trim(); config.mcbConsultUrl = getVal('cfg-mcb-url').trim(); config.mcbConsultKey = getVal('cfg-mcb-key').trim();
       config.sameHoursForAllDays = Boolean(document.getElementById('cfg-same-hours')?.checked);
@@ -1434,7 +1433,7 @@
       readModalInputsIntoConfig(); setPillBusy(document.getElementById(`status-api-${key}`));
       if (key === 'weather') await syncWeather();
       else if (key === 'nws') { const t = await resolveWeatherTarget(); await syncNwsAlerts(t.lat, t.lon); }
-      else if (key === 'geocode') await geocodeAddressCached((config.manualWeatherQuery || config.locationLabel || 'Washington, DC').trim());
+      else if (key === 'geocode') await geocodeAddressCached((config.manualWeatherQuery || config.locationLabel || 'Buckhall, VA').trim());
       else if (key === 'zip') await testZipApi();
       else if (key === 'headlines') await syncRegionalHeadlines();
       else if (key === 'ipgeo') await testIpGeolocation();
@@ -1502,7 +1501,6 @@
         });
       });
       overridesByUidDate.forEach((ov, uidKey) => { if (!out.some(e => e.uid === ov.uid && dayKey(e.start) === uidKey.split('|')[1]) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true }); });
-      // Deduplicate recurring/override occurrences on the same day/title within a calendar feed
       const seen = new Set();
       return out.filter(ev => {
         const baseUid = String(ev.uid || '').replace(/_\d{8}(T\d{6}Z?)?$/, '');
@@ -1547,7 +1545,7 @@
 
     async function refreshAllFeeds(showMsg = false) {
       if (config.locationSource !== 'manual' || commuteOverrideMode === 'device') await syncDeviceLocation();
-      const q = (config.manualWeatherQuery || config.locationLabel || 'Washington, DC').trim();
+      const q = (config.manualWeatherQuery || config.locationLabel || 'Buckhall, VA').trim();
       await Promise.all([syncAllCalendars(), syncWeather(), syncTasksData(), syncChineseOtgData(), syncMcbConsultData(), syncRegionalHeadlines(), syncSportsData(), testOsrmApi(), testRadarApi(), testIpGeolocation(), testZipApi(), geocodeAddressCached(q)]);
       updateAllConnectorPills(); renderCalendarSettingsRows(); renderShiftTallyColumn(); renderCommutePage();
       if (showMsg) showToast('All feeds refreshed');
