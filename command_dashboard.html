@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.78</title>
+  <title>Command Dashboard v1.79</title>
   <style>
     :root {
       --bg: #070b14;
@@ -112,7 +112,8 @@
     .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease; text-decoration: none; }
     .icon-btn:hover, .icon-btn.dpad-focus { background: var(--accent-soft); border-color: var(--accent); color: #fff; outline: none; }
     @keyframes iconSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .icon-btn.spinning { animation: iconSpin 0.9s linear infinite; pointer-events: none; opacity: 0.85; border-color: var(--accent); color: var(--accent); }
+    .icon-btn.spinning { pointer-events: none; opacity: 0.85; border-color: var(--accent); color: var(--accent); }
+    .icon-btn.spinning .refresh-glyph { display: inline-block; animation: iconSpin 0.9s linear infinite; }
 
     .cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 14px; flex-shrink: 0; }
     .cal-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
@@ -328,10 +329,10 @@
 
         <div class="corner-controls">
           <a class="icon-btn" href="https://the-merg.github.io/project-menu/" target="_blank" rel="noopener" title="Project Menu">⌂</a>
-          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
+          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="refresh-glyph">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.78</span>
+          <span class="corner-version">v1.79</span>
         </div>
       </div>
     </header>
@@ -477,7 +478,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.78</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.79</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -531,16 +532,18 @@
 
           <div class="cfg-section">
             <div class="cfg-section-title">📍 Location</div>
-            <div class="cfg-grid" style="grid-template-columns:180px 1fr 160px;">
+            <div class="cfg-grid" style="grid-template-columns:minmax(260px,1.2fr) minmax(200px,0.95fr) 150px;align-items:start;">
               <div class="field">
                 <label for="cfg-location-source">Source</label>
-                <select id="cfg-location-source"><option value="device">GPS</option><option value="manual">Manual</option></select>
-                <span id="cfg-gps-live-readout" style="font-size:0.68rem;color:var(--accent);line-height:1.25;"></span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <select id="cfg-location-source" style="flex:0 0 112px;"><option value="device">GPS</option><option value="manual">Manual</option></select>
+                  <span id="cfg-gps-live-readout" style="font-size:0.68rem;color:var(--accent);line-height:1.25;flex:1;min-width:120px;"></span>
+                </div>
               </div>
               <div class="field">
                 <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;"><span>Manual City, State, Zip</span><span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span></label>
                 <div class="zip-wrap">
-                  <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112 or Manassas, VA" />
+                  <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112" />
                   <div class="zip-matches" id="cfg-zip-matches" role="listbox"></div>
                 </div>
               </div>
@@ -614,7 +617,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.78';
+    const APP_VERSION = 'v1.79';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1585,6 +1588,10 @@
       const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, ''), blocks = unfolded.split('BEGIN:VEVENT').slice(1);
       const now = new Date(), winStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30), winEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 120, 23, 59, 59);
       const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const shiftDayKey = (d, deltaDays) => {
+        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + deltaDays);
+        return dayKey(x);
+      };
       const normUid = u => String(u || '').replace(/_\d{8}(T\d{6}Z?)?$/, '').trim();
       const normTitle = t => String(t || '').trim().toLowerCase();
       const cancelledByUidDate = new Set(), cancelledByTitleDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
@@ -1599,16 +1606,21 @@
         const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid };
         if (recIdLine[2]) {
           const recDt = parseIcsDate(recIdLine[2], /VALUE=DATE/i.test(recIdLine[1] || '') || /^\d{8}$/.test(recIdLine[2].trim()));
-          const recDay = recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start);
+          const baseDt = recDt && !isNaN(recDt) ? recDt : start;
+          const recDay = dayKey(baseDt);
           const recKey = `${uid}|${recDay}`;
-          if (status === 'CANCELLED') { cancelledByUidDate.add(recKey); cancelledByTitleDate.add(`${normTitle(item.title)}|${recDay}`); }
-          else overridesByUidDate.set(recKey, item);
+          if (status === 'CANCELLED') {
+            [recKey, `${uid}|${shiftDayKey(baseDt, -1)}`, `${uid}|${shiftDayKey(baseDt, 1)}`].forEach(k => cancelledByUidDate.add(k));
+            [recDay, shiftDayKey(baseDt, -1), shiftDayKey(baseDt, 1)].forEach(dk => cancelledByTitleDate.add(`${normTitle(item.title)}|${dk}`));
+          } else overridesByUidDate.set(recKey, item);
           return;
         }
         if (status === 'CANCELLED') {
           const cDay = dayKey(start);
-          cancelledByUidDate.add(`${uid}|${cDay}`);
-          cancelledByTitleDate.add(`${normTitle(item.title)}|${cDay}`);
+          [cDay, shiftDayKey(start, -1), shiftDayKey(start, 1)].forEach(dk => {
+            cancelledByUidDate.add(`${uid}|${dk}`);
+            cancelledByTitleDate.add(`${normTitle(item.title)}|${dk}`);
+          });
           return;
         }
         parsedMasters.push({ item, body, durMs });
@@ -1624,7 +1636,9 @@
             valPart.split(',').forEach(tok => {
               const cleanTok = tok.trim();
               const d = parseIcsDate(cleanTok, isDateOnly || item.allDay || /^\d{8}$/.test(cleanTok));
-              if (d && !isNaN(d)) exdates.add(dayKey(d));
+              if (d && !isNaN(d)) {
+                [dayKey(d), shiftDayKey(d, -1), shiftDayKey(d, 1)].forEach(dk => exdates.add(dk));
+              }
             });
           }
         });
