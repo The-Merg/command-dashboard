@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.70</title>
+  <title>Command Dashboard v1.72</title>
   <style>
     :root {
       --bg: #070b14;
@@ -150,6 +150,7 @@
     .scroll-area::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
 
     .day-heading { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-top: 4px; padding-bottom: 3px; border-bottom: 1px solid rgba(56, 189, 248, 0.22); }
+    .day-heading.overdue { color: var(--red); border-bottom-color: rgba(248, 113, 113, 0.45); }
     .event-card { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 4px; }
     .event-card.past { opacity: 0.45; filter: grayscale(0.35); }
     .event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -199,6 +200,7 @@
 
     .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); cursor: pointer; }
     .task-item.done { opacity: 0.5; text-decoration: line-through; }
+    .task-item.overdue { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.09); color: #fecaca; }
 
     .kpi-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .kpi-card { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
@@ -221,13 +223,13 @@
     .mcb-num { font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
     .mcb-sub { font-size: 0.68rem; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; }
 
-    .commute-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .commute-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
     .seg-group { display: inline-flex; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 3px; }
     .seg-btn { border: none; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 800; padding: 5px 10px; border-radius: 7px; cursor: pointer; transition: all 0.15s ease; }
     .seg-btn:hover { color: var(--text); }
     .seg-btn.active { background: var(--accent); color: #05101c; }
-    .commute-hero { background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-    .commute-gps-box { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 8px 11px; font-size: 0.75rem; line-height: 1.35; margin-bottom: 8px; }
+    .commute-hero { background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .commute-gps-box { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 7px 10px; font-size: 0.74rem; line-height: 1.3; margin-bottom: 8px; }
 
     .page-dots { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 0; flex-shrink: 0; }
     .dot { width: 10px; height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.35); cursor: pointer; transition: all 0.2s ease; }
@@ -327,7 +329,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.70</span>
+          <span class="corner-version">v1.72</span>
         </div>
       </div>
     </header>
@@ -396,7 +398,7 @@
 
       <section class="page page-ch4" id="page-3">
         <div class="ch4-left-stack">
-          <div class="panel" style="overflow:visible;">
+          <div class="panel" style="flex-shrink:0;">
             <div class="panel-header"><div class="panel-title">🚗 Commute Check</div><span class="badge-pill" id="commute-loc-badge" style="display:none;">Auto (Time)</span></div>
             <div class="commute-controls">
               <div class="seg-group">
@@ -409,7 +411,7 @@
             <div id="commute-gps-container"></div>
             <div id="commute-hero-container"></div>
           </div>
-          <div class="panel">
+          <div class="panel" style="flex:1;min-height:0;">
             <div class="panel-header"><div class="panel-title">🧭 Appointment Commute Outlook</div><span class="badge-pill" id="appt-skipped-badge">0 skipped</span></div>
             <div class="scroll-area" id="appt-commute-list"></div>
           </div>
@@ -473,7 +475,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.70</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.72</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -607,7 +609,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.70';
+    const APP_VERSION = 'v1.72';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -645,12 +647,9 @@
       return [0, 1, 2, 3, 4, 5].map(i => { const n = parseFloat(src[i]); return (isFinite(n) && n >= 0.5) ? Math.min(60, n) : 1; });
     }
     function showToast(msg) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = String(msg || '');
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      const el = document.getElementById('toast'); if (!el) return;
+      el.textContent = String(msg || ''); el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
     const BUILTIN_DEFAULTS = {
@@ -703,8 +702,7 @@
     }
     function applyFontScale(scale) { document.documentElement.style.fontSize = `${Math.round(16 * (parseFloat(scale) || 1.125) * 100) / 100}px`; }
     function applyTvViewportScale() {
-      const root = document.getElementById('dashboard-root');
-      if (!root) return;
+      const root = document.getElementById('dashboard-root'); if (!root) return;
       const sx = parseFloat(root.dataset.shiftX || '0') || 0, sy = parseFloat(root.dataset.shiftY || '0') || 0;
       root.style.transform = (sx || sy) ? `translate(${sx}px, ${sy}px)` : '';
     }
@@ -732,8 +730,7 @@
     }
     function setPillBusy(el) { if (!el) return; el.classList.remove('ok', 'err'); el.classList.add('warn'); el.textContent = el.textContent.includes('CONNECTED') ? 'REFRESHING...' : 'TESTING...'; }
     function updateExternalApiPill(key) {
-      const el = document.getElementById(`status-api-${key}`), d = externalApiDiagnostics[key];
-      if (!el || !d) return;
+      const el = document.getElementById(`status-api-${key}`), d = externalApiDiagnostics[key]; if (!el || !d) return;
       el.classList.remove('ok', 'warn', 'err');
       if (d.ok === true) { el.classList.add('ok'); el.textContent = d.msg || 'CONNECTED'; }
       else if (d.ok === false) { el.classList.add('err'); el.textContent = d.msg || 'FAILED'; }
@@ -875,18 +872,12 @@
         if (pos && pos.coords) {
           const revLabel = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
           deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: revLabel || 'Device GPS', source: 'GPS', error: '' };
-          renderCommutePage();
-          renderWeatherPanels();
-          return deviceGeoState;
+          renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
         }
       }
       const ipLoc = await testIpGeolocation();
-      deviceGeoState = ipLoc
-        ? { ok: true, lat: ipLoc.lat, lon: ipLoc.lon, label: ipLoc.label, source: 'IP', error: '' }
-        : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
-      renderCommutePage();
-      renderWeatherPanels();
-      return deviceGeoState;
+      deviceGeoState = ipLoc ? { ok: true, lat: ipLoc.lat, lon: ipLoc.lon, label: ipLoc.label, source: 'IP', error: '' } : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
+      renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
     }
 
     async function resolveWeatherTarget() {
@@ -1065,7 +1056,8 @@
       const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start), now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()), tomorrowStart = new Date(todayStart.getTime() + 86400000);
       const day3Start = new Date(todayStart.getTime() + 2 * 86400000), day15Start = new Date(todayStart.getTime() + 14 * 86400000);
-      const todayEvs = evs.filter(e => e.start < tomorrowStart && e.end > todayStart), tomorrowEvs = evs.filter(e => e.start < day3Start && e.end > tomorrowStart);
+      const isOnDay = (ev, dStart, dEnd) => ev.start < dEnd && ev.end > dStart;
+      const todayEvs = evs.filter(e => isOnDay(e, todayStart, tomorrowStart)), tomorrowEvs = evs.filter(e => isOnDay(e, tomorrowStart, day3Start));
       document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomorrowEvs.length} items`;
       document.getElementById('today-tomorrow-list').innerHTML = `<div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${todayEvs.length ? todayEvs.map(formatEventCard).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`}<div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${tomorrowEvs.length ? tomorrowEvs.map(formatEventCard).join('') : '<div class="empty-slogan">Tomorrow is wide open.</div>'}`;
 
@@ -1092,9 +1084,9 @@
       horEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (grouped[k] = grouped[k] || []).push(e); });
       document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('') : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
-      const next30 = evs.filter(e => e.end >= todayStart && e.start <= day30);
-      const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end >= todayStart && e.start <= day30);
-      document.getElementById('lookahead-total').textContent = `${next30.length} events`;
+      const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end > todayStart && ev.start < day30);
+      const next30 = evs.filter(e => e.end > todayStart && e.start < day30);
+      document.getElementById('lookahead-total').textContent = `${next30All.length} events`;
       const counts = {}; next30.forEach(e => { counts[e.calName] = counts[e.calName] || { name: e.calName, color: e.color, count: 0 }; counts[e.calName].count++; });
       const sortedCals = Object.values(counts).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name)), maxCount = sortedCals.length ? sortedCals[0].count : 1;
       document.getElementById('lookahead-body').innerHTML = `<div class="kpi-grid-2">
@@ -1117,13 +1109,26 @@
       const open = tasksData.filter(t => !(t.completed || t.status === 'completed')).length;
       badge.textContent = `${open} Open`; badge.className = `badge-pill ${open === 0 ? 'ok' : 'warn'}`;
       if (!tasksData.length) { list.innerHTML = '<div class="empty-slogan">All tasks complete!</div>'; return; }
+      const now = new Date(), todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const groups = {}, undated = [];
-      tasksData.forEach(t => { const dt = (t.due || t.dueDate) ? new Date(t.due || t.dueDate) : null; if (!dt || isNaN(dt)) { undated.push(t); return; } const k = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (groups[k] = groups[k] || []).push(t); });
+      tasksData.forEach(t => {
+        const dt = (t.due || t.dueDate) ? new Date(t.due || t.dueDate) : null;
+        if (!dt || isNaN(dt)) { undated.push(t); return; }
+        const k = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        if (!groups[k]) groups[k] = { dt, items: [] };
+        groups[k].items.push(t);
+      });
       const renderItem = t => {
         const isDone = Boolean(t.completed || t.status === 'completed');
-        return `<div class="task-item ${isDone ? 'done' : ''}" onclick="toggleTaskComplete('${String(t.id || t.taskId || '').replace(/'/g, "\\'")}','${String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'")}','${String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'")}')"><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
+        const dt = (t.due || t.dueDate) ? new Date(t.due || t.dueDate) : null;
+        const isOverdue = !isDone && dt && !isNaN(dt) && new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()) < todayStart;
+        return `<div class="task-item ${isDone ? 'done' : ''} ${isOverdue ? 'overdue' : ''}" onclick="toggleTaskComplete('${String(t.id || t.taskId || '').replace(/'/g, "\\'")}','${String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'")}','${String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'")}')"><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
       };
-      let html = ''; Object.entries(groups).forEach(([k, items]) => { html += `<div class="day-heading">${k}</div>${items.map(renderItem).join('')}`; });
+      let html = '';
+      Object.entries(groups).forEach(([k, grp]) => {
+        const isOverdueGroup = grp.items.some(t => !(t.completed || t.status === 'completed') && new Date(grp.dt.getFullYear(), grp.dt.getMonth(), grp.dt.getDate()) < todayStart);
+        html += `<div class="day-heading ${isOverdueGroup ? 'overdue' : ''}">${k}${isOverdueGroup ? ' • OVERDUE' : ''}</div>${grp.items.map(renderItem).join('')}`;
+      });
       if (undated.length) html += `<div class="day-heading">No Due Date</div>${undated.map(renderItem).join('')}`;
       list.innerHTML = html;
     }
@@ -1187,16 +1192,9 @@
       pill.textContent = 'LIVE'; pill.className = 'badge-pill ok';
       const d = mcbConsultData;
       const getByType = (arr, re) => { const f = Array.isArray(arr) ? arr.find(x => re.test(String(x.type || ''))) : null; return f ? (Number(f.count) || 0) : 0; };
-      const overallTotal = d.totalConsults ?? d.overallConsults ?? 0;
-      const overallCallOuts = Array.isArray(d.totalByType) ? getByType(d.totalByType, /call[\s-]*out/i) : (d.overallCallOuts ?? 0);
-      const overallConsults = Array.isArray(d.totalByType) ? getByType(d.totalByType, /^consults?$/i) : (d.overallConsults ?? 0);
-      const overallSupervisor = Array.isArray(d.totalByType) ? getByType(d.totalByType, /supervisor/i) : (d.overallSupervisor ?? 0);
-      const last30Total = d.last30DaysCount ?? d.last30Consults ?? 0;
-      const last30CallOuts = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /call[\s-]*out/i) : (d.last30CallOuts ?? 0);
-      const last30Consults = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /^consults?$/i) : (d.last30Consults ?? 0);
-      const last30Supervisor = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /supervisor/i) : (d.last30Supervisor ?? 0);
-      const pending = Array.isArray(d.unloggedRecords) ? d.unloggedRecords : (Array.isArray(d.notLogged) ? d.notLogged : []);
-      const pendingCount = d.pendingLogCount ?? pending.length;
+      const overallTotal = d.totalConsults ?? d.overallConsults ?? 0, overallCallOuts = Array.isArray(d.totalByType) ? getByType(d.totalByType, /call[\s-]*out/i) : (d.overallCallOuts ?? 0), overallConsults = Array.isArray(d.totalByType) ? getByType(d.totalByType, /^consults?$/i) : (d.overallConsults ?? 0), overallSupervisor = Array.isArray(d.totalByType) ? getByType(d.totalByType, /supervisor/i) : (d.overallSupervisor ?? 0);
+      const last30Total = d.last30DaysCount ?? d.last30Consults ?? 0, last30CallOuts = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /call[\s-]*out/i) : (d.last30CallOuts ?? 0), last30Consults = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /^consults?$/i) : (d.last30Consults ?? 0), last30Supervisor = Array.isArray(d.last30ByType) ? getByType(d.last30ByType, /supervisor/i) : (d.last30Supervisor ?? 0);
+      const pending = Array.isArray(d.unloggedRecords) ? d.unloggedRecords : (Array.isArray(d.notLogged) ? d.notLogged : []), pendingCount = d.pendingLogCount ?? pending.length;
       const plural = (n, s, p) => (Number(n) === 1 ? s : p);
       const singularizeType = t => String(t || '').replace(/^supervisor\s+consults?$/i, 'Supv. Consult').replace(/^consults$/i, 'Consult').replace(/^call[\s-]*outs$/i, 'Call-Out');
 
@@ -1213,9 +1211,7 @@
             const dateStr = r.dateOfNotification || r.date || '';
             let ageHtml = '';
             if (dateStr) { const dt = new Date(dateStr); if (!isNaN(dt)) { const hrs = (Date.now() - dt.getTime()) / 3600000; if (hrs >= 168) ageHtml = `<span class="age-pill crimson">${Math.floor(hrs / 24)}d OLD</span>`; else if (hrs >= 48) ageHtml = `<span class="age-pill amber">${Math.floor(hrs / 24)}d OLD</span>`; } }
-            const editUrl = r.editUrl || '';
-            const tagOpen = editUrl ? `<a class="unlogged-row" href="${editUrl}" target="_blank" rel="noopener">` : `<div class="unlogged-row">`;
-            const tagClose = editUrl ? `</a>` : `</div>`;
+            const editUrl = r.editUrl || '', tagOpen = editUrl ? `<a class="unlogged-row" href="${editUrl}" target="_blank" rel="noopener">` : `<div class="unlogged-row">`, tagClose = editUrl ? `</a>` : `</div>`;
             const metaParts = [dateStr, (r.timeOfNotification || r.time) || ''].filter(Boolean).join(' • ');
             return `${tagOpen}<strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;"><span style="color:var(--muted)">${metaParts}</span>${ageHtml ? `<span style="margin-left:auto;flex-shrink:0;">${ageHtml}</span>` : ''}</div>${tagClose}`;
           }).join('') : '<div class="mcb-sub">All records logged.</div>'}
@@ -1260,10 +1256,7 @@
       try {
         const destGeo = await geocodeAddressCached(destAddr); if (!destGeo) return null;
         let mins = null, miles = null, source = 'est';
-        try {
-          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`);
-          if (res.ok) { const rt = ((await res.json()).routes || [])[0]; if (rt && isFinite(rt.duration) && isFinite(rt.distance)) { mins = Math.max(1, Math.round(rt.duration / 60)); miles = rt.distance / 1609.344; source = 'osrm'; } }
-        } catch (e) {}
+        try { const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`); if (res.ok) { const rt = ((await res.json()).routes || [])[0]; if (rt && isFinite(rt.duration) && isFinite(rt.distance)) { mins = Math.max(1, Math.round(rt.duration / 60)); miles = rt.distance / 1609.344; source = 'osrm'; } } } catch (e) {}
         if (mins === null) { miles = haversineMiles(origin.lat, origin.lon, destGeo.lat, destGeo.lon) * 1.28; mins = Math.max(5, Math.round((miles / 34) * 60)); }
         routeCache[cacheKey] = { mins, miles, source };
         const isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18);
@@ -1277,48 +1270,65 @@
       document.getElementById('btn-loc-work').classList.toggle('active', mode === 'work');
       document.getElementById('btn-loc-gps').classList.toggle('active', mode === 'device');
       const gpsBox = document.getElementById('commute-gps-container');
-      const gpsLabel = deviceGeoState.ok
-        ? `${deviceGeoState.label || 'Device GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})`
-        : (weatherData && weatherData.label ? `${weatherData.label} (Active)` : (deviceGeoState.error || 'Waiting for device location...'));
-      gpsBox.innerHTML = mode === 'device'
-        ? `<div class="commute-gps-box"><strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>${gpsLabel}</div>`
-        : '';
+      const gpsLabel = deviceGeoState.ok ? `${deviceGeoState.label || 'Device GPS'} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})` : (weatherData && weatherData.label ? `${weatherData.label} (Active)` : (deviceGeoState.error || 'Waiting for device location...'));
+      gpsBox.innerHTML = mode === 'device' ? `<div class="commute-gps-box"><strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>${gpsLabel}</div>` : '';
       const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase();
       const dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
-      const hr = new Date().getHours();
-      const isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
-      document.getElementById('commute-hero-container').innerHTML = `<div class="commute-hero"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span><span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span></div><div style="font-size:2rem;font-weight:800;">${isRush ? 35 : 26} min</div><div style="font-size:0.76rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div></div>`;
+      const hr = new Date().getHours(), isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
+      document.getElementById('commute-hero-container').innerHTML = `<div class="commute-hero"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span><span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span></div><div style="font-size:1.85rem;font-weight:800;">${isRush ? 35 : 26} min</div><div style="font-size:0.74rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div></div>`;
 
-      const now = new Date();
-      const currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
-      const isVirtualLoc = (loc) => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com/i.test(loc || '');
-      const candidates = allEvents.filter(e => {
-        if (hiddenCalIds.has(e.calId)) return false;
-        if (!config.showPersonalCalendars && e.isPersonal) return false;
-        return !e.allDay && e.end >= now && (e.location || '').trim() && !isVirtualLoc(e.location);
-      });
-
+      const now = new Date(), currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
+      const isVirtualLoc = loc => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com|https?:\/\//i.test(loc || '');
       let skippedAtCurrent = 0;
-      const appts = candidates.filter(e => {
+      const appts = getFilteredEvents().filter(e => !e.allDay && e.end > now && (e.location || '').trim() && !isVirtualLoc(e.location)).filter(e => {
         const locNorm = String(e.location || '').trim().toLowerCase();
-        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) {
-          skippedAtCurrent += 1;
-          return false;
-        }
+        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) { skippedAtCurrent += 1; return false; }
         return true;
       }).sort((a, b) => a.start - b.start).slice(0, 8);
-
-      const skippedBadge = document.getElementById('appt-skipped-badge');
-      if (skippedBadge) skippedBadge.textContent = `${skippedAtCurrent} skipped`;
+      const skippedBadge = document.getElementById('appt-skipped-badge'); if (skippedBadge) skippedBadge.textContent = `${skippedAtCurrent} skipped`;
 
       const listEl = document.getElementById('appt-commute-list');
-      listEl.innerHTML = appts.length
-        ? appts.map((ev, idx) => {
-            const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-            const startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-            return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${dateStr} • ${startStr}</div></div><div class="event-loc">📍 ${formatEventLocation(ev.location)}</div></div>`;
-          }).join('')
-        : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
+      const stayEvents = allEvents.filter(e => e.allDay && /\bstay\b/i.test(e.title || '') && (e.location || '').trim() && !isVirtualLoc(e.location));
+      const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
+        const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+        const activeStay = stayEvents.find(s => { const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate()), sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate()); return evDayStart >= sStart && evDayStart < sEnd && !(evDayStart.getTime() === sStart.getTime() && ev.start.getHours() < 15); });
+        if (activeStay) return { type: 'address', address: activeStay.location, label: activeStay.title };
+        if (prevEv && prevEv.end && prevEv.location) { const gapMins = (ev.start.getTime() - prevEv.end.getTime()) / 60000; if (gapMins >= -5 && gapMins <= 30) return { type: 'address', address: prevEv.location, label: prevEv.title }; }
+        return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
+      };
+      const renderApptCard = (ev, idx, est, originLabel) => {
+        const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), loc = formatEventLocation(ev.location);
+        const fromTag = originLabel ? `<div style="font-size:0.7rem;color:var(--accent);font-weight:600;margin-top:2px;">From: ${originLabel}</div>` : '';
+        let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
+        if (est && est.unavailable) leaveHtml = `<span style="color:var(--muted);font-weight:600;">Route unavailable</span>`;
+        else if (est && isFinite(est.mins)) {
+          const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000), leaveStr = leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), miStr = isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : '', minsUntilLeave = (leaveTime.getTime() - Date.now()) / 60000;
+          let color = 'var(--gold)', cls = '', prefix = `Leave by ${leaveStr}`;
+          if (minsUntilLeave <= 10) { color = 'var(--red)'; cls = 'leave-pulse'; prefix = minsUntilLeave < 0 ? `LEAVE NOW (${leaveStr})` : `Leave by ${leaveStr}`; } else if (minsUntilLeave <= 30) color = 'var(--orange)';
+          leaveHtml = `<span class="${cls}" style="color:${color};font-weight:700;">${prefix} (${est.mins}m drive${miStr})</span>`;
+        }
+        return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${dateStr} • ${startStr}</div></div>${fromTag}<div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📍 ${loc}</span>${leaveHtml}</div></div>`;
+      };
+      listEl.innerHTML = appts.length ? appts.map((ev, idx) => renderApptCard(ev, idx, null, '')).join('') : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
+
+      if (appts.length) {
+        const myRunId = ++commuteRenderRunId;
+        (async () => {
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          const baseOriginCoords = await getActiveOriginCoords(mode);
+          if (myRunId !== commuteRenderRunId) return;
+          for (let i = 0; i < appts.length; i++) {
+            if (myRunId !== commuteRenderRunId) return;
+            const ev = appts[i], prevEv = i > 0 ? appts[i - 1] : null, resolved = resolveOriginForAppt(ev, prevEv, baseOriginCoords);
+            let originCoords = baseOriginCoords, originBadgeLabel = '';
+            if (resolved.type === 'address') { originBadgeLabel = resolved.label; const g = await geocodeAddressCached(resolved.address); if (g) originCoords = { lat: g.lat, lon: g.lon, label: resolved.label }; await sleep(150); }
+            if (myRunId !== commuteRenderRunId) return;
+            const est = await fetchRouteEstimate(originCoords, ev.location, ev.start.getHours());
+            const cardEl = document.getElementById(`appt-card-${i}`); if (cardEl) cardEl.outerHTML = renderApptCard(ev, i, est || { unavailable: true }, originBadgeLabel);
+            await sleep(150);
+          }
+        })();
+      }
     }
 
     function renderNwsAndHeadlines() {
@@ -1428,7 +1438,7 @@
       let untilDate = winEnd;
       if (parts.UNTIL) { const u = parseIcsDate(parts.UNTIL, false); if (u && !isNaN(u) && u < untilDate) untilDate = u; }
       const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, byDays = parts.BYDAY ? parts.BYDAY.split(',').map(d => dayMap[d.slice(-2)]).filter(n => n !== undefined) : null;
-      const dates = [], durMs = start.getTime(); let cur = new Date(start.getTime()), generated = 0, guard = 0;
+      const dates = []; let cur = new Date(start.getTime()), generated = 0, guard = 0;
       while (cur <= untilDate && generated < countLimit && guard < 2500) {
         guard++;
         if (freq === 'DAILY') { if (cur >= winStart && cur <= winEnd) dates.push(new Date(cur.getTime())); generated++; cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + interval, start.getHours(), start.getMinutes(), start.getSeconds()); }
@@ -1448,7 +1458,6 @@
       const now = new Date(), winStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30), winEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 120, 23, 59, 59);
       const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const cancelledByUidDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
-
       blocks.forEach(blk => {
         const body = blk.split('END:VEVENT')[0] || '';
         const getField = n => ((body.match(new RegExp(`^${n}(?:;[^:]*)?:(.*)$`, 'mi')) || [])[1] || '').trim();
@@ -1458,21 +1467,15 @@
         let end = re[2] ? parseIcsDate(re[2], allDay) : new Date(start.getTime() + (allDay ? 86400000 : 3600000)); if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (allDay ? 86400000 : 3600000));
         const durMs = Math.max(allDay ? 86400000 : 3600000, end.getTime() - start.getTime());
         const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid };
-        if (recIdLine[2]) {
-          const recDt = parseIcsDate(recIdLine[2], allDay || /^\d{8}$/.test(recIdLine[2].trim())), recKey = `${uid}|${recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start)}`;
-          if (status === 'CANCELLED') cancelledByUidDate.add(recKey); else overridesByUidDate.set(recKey, item);
-          return;
-        }
+        if (recIdLine[2]) { const recDt = parseIcsDate(recIdLine[2], allDay || /^\d{8}$/.test(recIdLine[2].trim())), recKey = `${uid}|${recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start)}`; if (status === 'CANCELLED') cancelledByUidDate.add(recKey); else overridesByUidDate.set(recKey, item); return; }
         if (status === 'CANCELLED') { cancelledByUidDate.add(`${uid}|${dayKey(start)}`); return; }
         parsedMasters.push({ item, body, durMs });
       });
-
       const out = [];
       parsedMasters.forEach(({ item, body, durMs }) => {
         const exdates = new Set();
-        body.split(/\r?\n/).forEach(line => { if (/^EXDATE/i.test(line)) { const val = (line.split(':')[1] || '').trim(); val.split(',').forEach(tok => { const d = parseIcsDate(tok.trim(), item.allDay || /^\d{8}$/.test(tok.trim())); if (d && !isNaN(d)) exdates.add(dayKey(d)); }); } });
-        const occStarts = item.rrule ? expandRruleDates(item.start, item.rrule, winStart, winEnd) : [item.start];
-        occStarts.forEach(occStart => {
+        body.split(/\r?\n/).forEach(line => { if (/^EXDATE/i.test(line)) (line.split(':')[1] || '').trim().split(',').forEach(tok => { const d = parseIcsDate(tok.trim(), item.allDay || /^\d{8}$/.test(tok.trim())); if (d && !isNaN(d)) exdates.add(dayKey(d)); }); });
+        (item.rrule ? expandRruleDates(item.start, item.rrule, winStart, winEnd) : [item.start]).forEach(occStart => {
           const k = dayKey(occStart), uidKey = `${item.uid}|${k}`;
           if (exdates.has(k) || cancelledByUidDate.has(uidKey)) return;
           if (overridesByUidDate.has(uidKey)) { const ov = overridesByUidDate.get(uidKey); if (ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: Boolean(item.rrule) }); return; }
@@ -1498,7 +1501,7 @@
         allEvents = prevEvents.concat(evs); calendarDiagnostics[cal.id] = { ok: true, count: evs.length, cachedCount: evs.length, failStreak: 0 };
       } catch (e) {
         const failStreak = (prevDiag.failStreak || 0) + 1;
-        if (prevEvents.length > 0 && failStreak < 2) { allEvents = prevEvents.concat(allEvents.filter(e => e.calId === cal.id && false)); calendarDiagnostics[cal.id] = { ok: true, count: prevEvents.length, cachedCount: prevEvents.length, failStreak, error: e.message || 'Transient error' }; }
+        if (prevEvents.length > 0 && failStreak < 2) { allEvents = prevEvents; calendarDiagnostics[cal.id] = { ok: true, count: prevEvents.length, cachedCount: prevEvents.length, failStreak, error: e.message || 'Transient error' }; }
         else calendarDiagnostics[cal.id] = { ok: false, count: 0, cachedCount: prevEvents.length, failStreak, error: e.message || 'Fetch failed' };
       }
       renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderShiftTallyColumn(); renderCommutePage();
