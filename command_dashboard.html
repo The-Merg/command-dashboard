@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.80</title>
+  <title>Command Dashboard v1.81</title>
   <style>
     :root {
       --bg: #070b14;
@@ -336,7 +336,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.80</span>
+          <span class="corner-version">v1.81</span>
         </div>
       </div>
     </header>
@@ -482,7 +482,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.80</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.81</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -621,7 +621,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.80';
+    const APP_VERSION = 'v1.81';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1261,7 +1261,7 @@
         const isDone = Boolean(t.completed || t.status === 'completed');
         const dt = (t.due || t.dueDate) ? new Date(t.due || t.dueDate) : null;
         const isOverdue = !isDone && dt && !isNaN(dt) && new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()) < todayStart;
-        return `<div class="task-item ${isDone ? 'done' : ''} ${isOverdue ? 'overdue' : ''}" onclick="toggleTaskComplete('${String(t.id || t.taskId || '').replace(/'/g, "\\'")}','${String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'")}','${String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'")}')"><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
+        return `<div class="task-item ${isDone ? 'done' : ''} ${isOverdue ? 'overdue' : ''}" onclick="toggleTaskComplete('${String(t.id || t.taskId || '').replace(/'/g, "\\'")}','${String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'")}','${String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'")}')" ><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
       };
       let html = '';
       Object.entries(groups).forEach(([k, grp]) => {
@@ -1515,7 +1515,7 @@
     function renderCalendarSettingsRows() {
       const box = document.getElementById('cfg-calendars-list'); if (!box) return;
       box.innerHTML = config.calendars.map((c, idx) => {
-        const diag = calendarDiagnostics[c.id], statusText = diag ? (diag.ok ? `✓ ${diag.count} events` : (diag.cachedCount ? `⚠ ${diag.cachedCount} cached` : '✕ FAILED')) : 'NOT TESTED';
+        const diag = calendarDiagnostics[c.id], statusText = diag ? (diag.error && diag.error.startsWith('Ignored spike') ? `⚠ ${diag.count} (spike)` : (diag.ok ? `✓ ${diag.count} events` : (diag.cachedCount ? `⚠ ${diag.cachedCount} cached` : '✕ FAILED'))) : 'NOT TESTED';
         const statusCls = diag ? (diag.ok ? 'ok' : (diag.cachedCount ? 'warn' : 'err')) : '';
         return `<div class="cal-cfg-row" data-cal-idx="${idx}"><div class="cal-order-btns"><button type="button" class="btn btn-move-cal-up" data-cal-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn btn-move-cal-down" data-cal-idx="${idx}" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button></div><input type="text" class="cal-name" value="${c.name}" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" /><input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><label style="font-size:0.72rem;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cal-personal" ${c.isPersonal ? 'checked' : ''} /> Pers.</label><span class="badge-pill clickable-pill cal-status-pill ${statusCls}" data-cal-id="${c.id}" style="text-align:center;">${statusText}</span><button type="button" class="btn btn-danger btn-del-cal" data-cal-idx="${idx}" style="padding:5px 8px;">✕</button></div>`;
       }).join('');
@@ -1717,22 +1717,77 @@
       });
     }
 
-    async function fetchIcsText(url) {
-      if (config.icsRelayUrl) { const res = await fetch(`${config.icsRelayUrl}${config.icsRelayUrl.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}`); if (res.ok) { const t = await res.text(); if (t.includes('BEGIN:VCALENDAR')) return t; } }
-      const resD = await fetch(url); if (resD.ok) { const t = await resD.text(); if (t.includes('BEGIN:VCALENDAR')) return t; }
-      throw new Error('Could not fetch ICS');
+    function isValidIcsPayload(text) {
+      const s = String(text || '').trim();
+      if (!s || /^<!doctype html|^<html/i.test(s)) return false;
+      return s.includes('BEGIN:VCALENDAR') && s.includes('END:VCALENDAR');
     }
+
+    async function fetchIcsText(url) {
+      const bust = `_ts=${Date.now()}`;
+      if (config.icsRelayUrl) {
+        const relayUrl = `${config.icsRelayUrl}${config.icsRelayUrl.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}&${bust}`;
+        const res = await fetch(relayUrl, { cache: 'no-store' });
+        if (res.ok) {
+          const t = await res.text();
+          if (isValidIcsPayload(t)) return t;
+        }
+      }
+      const directUrl = `${url}${url.includes('?') ? '&' : '?'}${bust}`;
+      const resD = await fetch(directUrl, { cache: 'no-store' });
+      if (resD.ok) {
+        const t = await resD.text();
+        if (isValidIcsPayload(t)) return t;
+      }
+      throw new Error('Could not fetch valid ICS');
+    }
+
+    const calendarSyncSeq = {};
 
     async function syncSingleCalendar(calId) {
       const cal = config.calendars.find(c => c.id === calId); if (!cal || !cal.url) return;
-      const prevEvents = allEvents.filter(e => e.calId !== cal.id), prevDiag = calendarDiagnostics[cal.id] || {};
+      const seq = (calendarSyncSeq[cal.id] || 0) + 1;
+      calendarSyncSeq[cal.id] = seq;
+      const prevCalEvents = allEvents.filter(e => e.calId === cal.id);
+      const otherEvents = allEvents.filter(e => e.calId !== cal.id);
+      const prevDiag = calendarDiagnostics[cal.id] || {};
+      const baselineCount = Number(prevDiag.lastGoodCount || prevCalEvents.length || 0);
       try {
         const evs = parseIcsEvents(await fetchIcsText(cal.url), cal);
-        allEvents = prevEvents.concat(evs); calendarDiagnostics[cal.id] = { ok: true, count: evs.length, cachedCount: evs.length, failStreak: 0 };
+        if (calendarSyncSeq[cal.id] !== seq) return;
+        const isSpike = baselineCount >= 5 && evs.length > Math.max(baselineCount * 3, baselineCount + 80);
+        if (isSpike && prevCalEvents.length > 0 && (prevDiag.spikeStreak || 0) < 1) {
+          allEvents = otherEvents.concat(prevCalEvents);
+          calendarDiagnostics[cal.id] = {
+            ok: true,
+            count: prevCalEvents.length,
+            cachedCount: prevCalEvents.length,
+            lastGoodCount: baselineCount,
+            spikeStreak: (prevDiag.spikeStreak || 0) + 1,
+            failStreak: 0,
+            error: `Ignored spike (${evs.length} vs ${baselineCount})`
+          };
+          showToast(`${cal.name}: ignored anomalous spike (${evs.length} events)`);
+        } else {
+          allEvents = otherEvents.concat(evs);
+          calendarDiagnostics[cal.id] = {
+            ok: true,
+            count: evs.length,
+            cachedCount: evs.length,
+            lastGoodCount: evs.length > 0 ? evs.length : baselineCount,
+            spikeStreak: 0,
+            failStreak: 0
+          };
+        }
       } catch (e) {
+        if (calendarSyncSeq[cal.id] !== seq) return;
         const failStreak = (prevDiag.failStreak || 0) + 1;
-        if (prevEvents.length > 0 && failStreak < 2) { allEvents = prevEvents; calendarDiagnostics[cal.id] = { ok: true, count: prevEvents.length, cachedCount: prevEvents.length, failStreak, error: e.message || 'Transient error' }; }
-        else calendarDiagnostics[cal.id] = { ok: false, count: 0, cachedCount: prevEvents.length, failStreak, error: e.message || 'Fetch failed' };
+        allEvents = otherEvents.concat(prevCalEvents);
+        if (prevCalEvents.length > 0 && failStreak < 2) {
+          calendarDiagnostics[cal.id] = { ok: true, count: prevCalEvents.length, cachedCount: prevCalEvents.length, lastGoodCount: baselineCount, spikeStreak: 0, failStreak, error: e.message || 'Transient error' };
+        } else {
+          calendarDiagnostics[cal.id] = { ok: false, count: 0, cachedCount: prevCalEvents.length, lastGoodCount: baselineCount, spikeStreak: 0, failStreak, error: e.message || 'Fetch failed' };
+        }
       }
       renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderShiftTallyColumn(); renderCommutePage();
     }
