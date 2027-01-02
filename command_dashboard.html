@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.68</title>
+  <title>Command Dashboard v1.69</title>
   <style>
     :root {
       --bg: #070b14;
@@ -351,7 +351,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.68</span>
+          <span class="corner-version">v1.69</span>
         </div>
       </div>
     </header>
@@ -502,7 +502,6 @@
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">☁ 5-Day Outlook</div>
-              <span class="badge-pill" id="ch5-wx-loc"></span>
             </div>
             <div class="wx-day-row" id="ch5-wx-5day-row"></div>
           </div>
@@ -517,7 +516,6 @@
         <div class="panel" id="ch5-radar-panel">
           <div class="panel-header">
             <div class="panel-title">🌧 Local Weather Radar</div>
-            <span class="badge-pill" id="radar-loc-pill">RainViewer</span>
           </div>
           <iframe class="radar-frame" id="radar-iframe" loading="lazy" referrerpolicy="no-referrer" title="Local Weather Radar Loop"></iframe>
         </div>
@@ -565,7 +563,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.68</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.69</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
 
@@ -851,7 +849,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.68';
+    const APP_VERSION = 'v1.69';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1026,6 +1024,7 @@
     let weatherData = null, nwsAlerts = [], regionalHeadlines = [], tasksData = [], tasksLastError = null;
     let chineseOtgData = null, chineseOtgError = null, mcbConsultData = null, mcbConsultError = null;
     let calendarDiagnostics = {};
+    let calendarSyncInFlight = false;
     let externalApiDiagnostics = {
       weather: { ok: null, msg: 'NOT TESTED' }, nws: { ok: null, msg: 'NOT TESTED' }, geocode: { ok: null, msg: 'NOT TESTED' },
       zip: { ok: null, msg: 'NOT TESTED' }, headlines: { ok: null, msg: 'NOT TESTED' }, ipgeo: { ok: null, msg: 'NOT TESTED' },
@@ -1232,13 +1231,15 @@
       const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
       if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
         if (res.ok) {
           const a = ((await res.json()) || {}).address || {};
-          const city = a.town || a.city || a.village || a.hamlet || a.suburb || a.county || '';
+          const place = a.neighbourhood || a.suburb || a.quarter || a.hamlet || a.village || a.town || a.city || a.county || '';
+          const city = a.city || a.town || a.village || '';
+          const locality = (place && city && place.toLowerCase() !== city.toLowerCase()) ? `${place}, ${city}` : (place || city);
           const state = a.state || '';
           const st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
-          const label = city ? `${city}${st ? `, ${st}` : ''}${a.postcode ? ` ${a.postcode}` : ''}` : '';
+          const label = locality ? `${locality}${st ? `, ${st}` : ''}${a.postcode ? ` ${a.postcode}` : ''}` : '';
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
@@ -1458,8 +1459,6 @@
       const tickerEl = document.getElementById('sports-ticker-track');
       if (tickerEl) tickerEl.textContent = sportsTickerItems.length ? sportsTickerItems.join('   •   ') : 'ESPN live ticker standing by.';
       const target = await resolveWeatherTarget();
-      const pill = document.getElementById('radar-loc-pill');
-      if (pill) pill.textContent = target.label || 'RainViewer';
       const iframe = document.getElementById('radar-iframe');
       if (iframe && isFinite(target.lat) && isFinite(target.lon)) {
         const nextSrc = `https://www.rainviewer.com/map.html?loc=${target.lat.toFixed(3)},${target.lon.toFixed(3)},8&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=radar&sm=1&sn=1`;
@@ -1655,7 +1654,6 @@
       document.getElementById('hdr-wx-temp').textContent = `${Math.round(cur.temperature_2m)}°F`;
       document.getElementById('hdr-wx-loc').textContent = weatherData.label;
       document.getElementById('wx-outlook-loc').textContent = weatherData.label;
-      document.getElementById('ch5-wx-loc').textContent = weatherData.label;
       const d = weatherData.daily;
       const html = d.time.slice(0, 5).map((iso, i) => {
         const di = wxCodeToInfo(d.weather_code[i]);
@@ -1911,11 +1909,29 @@
       const windowStart = new Date(todayStart.getTime() - 30 * 86400000);
       const windowEnd = new Date(todayStart.getTime() + 120 * 86400000);
       const dayCodeMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-      const out = [];
+      const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const blocks = String(icsText || '').replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1);
+      const overriddenByUid = new Map();
+      const parsedBlocks = [];
 
-      String(icsText || '').replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1).forEach(blk => {
+      blocks.forEach(blk => {
         const body = blk.split('END:VEVENT')[0] || '';
         const getField = n => ((body.match(new RegExp(`^${n}(?:;[^:]*)?:(.*)$`, 'mi')) || [])[1] || '').trim();
+        const uid = getField('UID');
+        const status = getField('STATUS').toUpperCase();
+        const recIdMatch = body.match(/^RECURRENCE-ID([^:]*):(.*)$/mi);
+        const recIdAllDay = recIdMatch ? (/VALUE=DATE/i.test(recIdMatch[1] || '') || /^\d{8}$/.test(recIdMatch[2].trim())) : false;
+        const recIdDate = recIdMatch && recIdMatch[2] ? parseIcsDate(recIdMatch[2], recIdAllDay) : null;
+        if (uid && recIdDate && !isNaN(recIdDate)) {
+          if (!overriddenByUid.has(uid)) overriddenByUid.set(uid, new Set());
+          overriddenByUid.get(uid).add(dateKey(recIdDate));
+        }
+        parsedBlocks.push({ body, uid, status, getField });
+      });
+
+      const out = [];
+      parsedBlocks.forEach(({ body, uid, status, getField }) => {
+        if (status === 'CANCELLED') return;
         const rs = body.match(/^DTSTART([^:]*):(.*)$/mi) || [], re = body.match(/^DTEND([^:]*):(.*)$/mi) || [];
         if (!rs[2]) return;
         const allDay = /VALUE=DATE/i.test(rs[1] || '') || /^\d{8}$/.test(rs[2].trim()), start = parseIcsDate(rs[2], allDay);
@@ -1933,6 +1949,17 @@
           }
           return;
         }
+
+        const excludedKeys = new Set(overriddenByUid.get(uid) || []);
+        const exdateLines = body.match(/^EXDATE(?:;[^:]*)?:.*$/gmi) || [];
+        exdateLines.forEach(line => {
+          const valPart = line.slice(line.indexOf(':') + 1).trim();
+          valPart.split(',').forEach(tok => {
+            const exAllDay = /VALUE=DATE/i.test(line) || /^\d{8}$/.test(tok.trim());
+            const exDate = parseIcsDate(tok.trim(), exAllDay);
+            if (exDate && !isNaN(exDate)) excludedKeys.add(dateKey(exDate));
+          });
+        });
 
         const parts = {};
         rruleRaw.split(';').forEach(seg => { const [k, v] = seg.split('='); if (k && v) parts[k.toUpperCase()] = v.toUpperCase(); });
@@ -1953,6 +1980,7 @@
               cand.setDate(cand.getDate() + (targetDow - cand.getDay()));
               if (cand < start || cand > maxEnd || generated >= countLimit) continue;
               generated++;
+              if (excludedKeys.has(dateKey(cand))) continue;
               const candEnd = new Date(cand.getTime() + durationMs);
               if (candEnd >= windowStart && cand <= windowEnd) {
                 out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start: cand, end: candEnd, allDay, fromRrule: true });
@@ -1961,9 +1989,11 @@
             cur.setDate(cur.getDate() + 7 * interval);
           } else {
             generated++;
-            const candEnd = new Date(cur.getTime() + durationMs);
-            if (candEnd >= windowStart && cur <= windowEnd) {
-              out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start: new Date(cur.getTime()), end: candEnd, allDay, fromRrule: true });
+            if (!excludedKeys.has(dateKey(cur))) {
+              const candEnd = new Date(cur.getTime() + durationMs);
+              if (candEnd >= windowStart && cur <= windowEnd) {
+                out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start: new Date(cur.getTime()), end: candEnd, allDay, fromRrule: true });
+              }
             }
             if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
             else if (freq === 'WEEKLY') cur.setDate(cur.getDate() + 7 * interval);
@@ -1988,12 +2018,42 @@
     async function syncSingleCalendar(calId) {
       const cal = config.calendars.find(c => c.id === calId);
       if (!cal || !cal.url) return;
+      const prevDiag = calendarDiagnostics[cal.id] || {};
+      const hadEvents = allEvents.some(e => e.calId === cal.id);
       try {
         const evs = parseIcsEvents(await fetchIcsText(cal.url), cal);
         allEvents = allEvents.filter(e => e.calId !== cal.id).concat(evs);
-        calendarDiagnostics[cal.id] = { ok: true, count: evs.length };
-      } catch (e) { calendarDiagnostics[cal.id] = { ok: false, error: e.message || 'Fetch failed' }; }
+        calendarDiagnostics[cal.id] = { ok: true, count: evs.length, failStreak: 0, lastOkAt: Date.now() };
+      } catch (e) {
+        const nextStreak = (prevDiag.failStreak || 0) + 1;
+        const keepCached = hadEvents && nextStreak < 2;
+        calendarDiagnostics[cal.id] = {
+          ok: keepCached ? true : false,
+          count: keepCached ? (prevDiag.count ?? allEvents.filter(ev => ev.calId === cal.id).length) : 0,
+          failStreak: nextStreak,
+          stale: keepCached,
+          lastOkAt: prevDiag.lastOkAt || null,
+          error: e.message || 'Fetch failed'
+        };
+      }
       renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderShiftTallyColumn(); renderCommutePage();
+    }
+    async function syncAllCalendars() {
+      if (!config.calendars.length || calendarSyncInFlight) return;
+      calendarSyncInFlight = true;
+      try {
+        for (let i = 0; i < config.calendars.length; i++) {
+          const cal = config.calendars[i];
+          if (!cal || !cal.url) continue;
+          await syncSingleCalendar(cal.id);
+          if (i < config.calendars.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+          }
+        }
+        renderCalendarSettingsRows();
+      } finally {
+        calendarSyncInFlight = false;
+      }
     }
     async function syncAllCalendars() {
       if (!config.calendars.length) return;
