@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.75</title>
+  <title>Command Dashboard v1.76</title>
   <style>
     :root {
       --bg: #070b14;
@@ -111,6 +111,8 @@
     .corner-version { position: absolute; top: 100%; right: 4px; margin-top: 4px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.05em; line-height: 1; color: var(--muted); opacity: 0.78; pointer-events: none; white-space: nowrap; }
     .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease; text-decoration: none; }
     .icon-btn:hover, .icon-btn.dpad-focus { background: var(--accent-soft); border-color: var(--accent); color: #fff; outline: none; }
+    @keyframes iconSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .icon-btn.spinning { animation: iconSpin 0.9s linear infinite; pointer-events: none; opacity: 0.85; border-color: var(--accent); color: var(--accent); }
 
     .cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 14px; flex-shrink: 0; }
     .cal-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
@@ -329,7 +331,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.75</span>
+          <span class="corner-version">v1.76</span>
         </div>
       </div>
     </header>
@@ -475,7 +477,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.75</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.76</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -609,7 +611,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.75';
+    const APP_VERSION = 'v1.76';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1079,9 +1081,25 @@
       if (/webex\.com/i.test(raw)) return 'Webex Meeting';
       return raw;
     }
-    function formatEventCard(ev) {
-      const isPast = !ev.allDay && ev.end && ev.end < new Date(), timeStr = ev.allDay ? 'ALL DAY' : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), loc = formatEventLocation(ev.location);
-      return `<div class="event-card${isPast ? ' past' : ''}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${timeStr}</div></div>${loc ? `<div class="event-loc">📍 ${loc}</div>` : ''}</div>`;
+    function formatEventCard(ev, dayRef) {
+      const isPast = !ev.allDay && ev.end && ev.end < new Date();
+      let timeStr = '';
+      if (ev.allDay) {
+        if (/\bstay\b/i.test(ev.title || '') && ev.start && ev.end) {
+          const sDay = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+          const eDay = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate());
+          const totalDays = Math.max(1, Math.round((eDay - sDay) / 86400000));
+          if (totalDays > 1 && dayRef) {
+            const refDay = new Date(dayRef.getFullYear(), dayRef.getMonth(), dayRef.getDate());
+            const dayNum = Math.min(totalDays, Math.max(1, Math.round((refDay - sDay) / 86400000) + 1));
+            timeStr = `DAY ${dayNum} OF ${totalDays}`;
+          }
+        }
+      } else {
+        timeStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      }
+      const loc = formatEventLocation(ev.location);
+      return `<div class="event-card${isPast ? ' past' : ''}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div>${timeStr ? `<div class="event-time">${timeStr}</div>` : ''}</div>${loc ? `<div class="event-loc">📍 ${loc}</div>` : ''}</div>`;
     }
 
     function renderCalendarLegend() {
@@ -1118,12 +1136,12 @@
       const isOnDay = (ev, dStart, dEnd) => ev.start < dEnd && ev.end > dStart;
       const todayEvs = evs.filter(e => isOnDay(e, todayStart, tomorrowStart)), tomorrowEvs = evs.filter(e => isOnDay(e, tomorrowStart, day3Start));
       document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomorrowEvs.length} items`;
-      document.getElementById('today-tomorrow-list').innerHTML = `<div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${todayEvs.length ? todayEvs.map(formatEventCard).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`}<div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${tomorrowEvs.length ? tomorrowEvs.map(formatEventCard).join('') : '<div class="empty-slogan">Tomorrow is wide open.</div>'}`;
+      document.getElementById('today-tomorrow-list').innerHTML = `<div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${todayEvs.length ? todayEvs.map(e => formatEventCard(e, todayStart)).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`}<div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${tomorrowEvs.length ? tomorrowEvs.map(e => formatEventCard(e, tomorrowStart)).join('') : '<div class="empty-slogan">Tomorrow is wide open.</div>'}`;
 
       const upcomingEvs = evs.filter(e => e.start >= day3Start && e.start < day15Start).sort((a, b) => a.start - b.start);
       document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} Upcoming`;
       const upGrouped = {}; upcomingEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (upGrouped[k] = upGrouped[k] || []).push(e); });
-      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('') : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
+      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(e => formatEventCard(e, e.start)).join('')}`).join('') : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
       const spans = buildMergedOnCallSpans(allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title))).filter(s => s.effectiveEnd >= now);
       const active = spans.some(s => now >= s.firstDay && now <= s.effectiveEnd);
@@ -1141,7 +1159,7 @@
       const day15 = new Date(todayStart.getTime() + 14 * 86400000), day30 = new Date(todayStart.getTime() + 30 * 86400000);
       const horEvs = evs.filter(e => e.start >= day15 && e.start <= day30).sort((a, b) => a.start - b.start), grouped = {};
       horEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (grouped[k] = grouped[k] || []).push(e); });
-      document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('') : '<div class="empty-slogan">No events in Days 15–30.</div>';
+      document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(e => formatEventCard(e, e.start)).join('')}`).join('') : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
       const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end > todayStart && ev.start < day30);
       const next30 = evs.filter(e => e.end > todayStart && e.start < day30);
@@ -1594,11 +1612,17 @@
     }
 
     async function refreshAllFeeds(showMsg = false) {
-      if (config.locationSource !== 'manual' || commuteOverrideMode === 'device') await syncDeviceLocation();
-      const q = (config.manualWeatherQuery || config.locationLabel || 'Buckhall, VA').trim();
-      await Promise.all([syncAllCalendars(), syncWeather(), syncTasksData(), syncChineseOtgData(), syncMcbConsultData(), syncRegionalHeadlines(), syncSportsData(), testOsrmApi(), testRadarApi(), testIpGeolocation(), testZipApi(), geocodeAddressCached(q)]);
-      updateAllConnectorPills(); renderCalendarSettingsRows(); renderShiftTallyColumn(); renderCommutePage();
-      if (showMsg) showToast('All feeds refreshed');
+      const btnRefresh = document.getElementById('btn-refresh');
+      if (btnRefresh) { btnRefresh.classList.add('spinning'); btnRefresh.disabled = true; }
+      try {
+        if (config.locationSource !== 'manual' || commuteOverrideMode === 'device') await syncDeviceLocation();
+        const q = (config.manualWeatherQuery || config.locationLabel || 'Buckhall, VA').trim();
+        await Promise.all([syncAllCalendars(), syncWeather(), syncTasksData(), syncChineseOtgData(), syncMcbConsultData(), syncRegionalHeadlines(), syncSportsData(), testOsrmApi(), testRadarApi(), testIpGeolocation(), testZipApi(), geocodeAddressCached(q)]);
+        updateAllConnectorPills(); renderCalendarSettingsRows(); renderShiftTallyColumn(); renderCommutePage();
+        if (showMsg) showToast('All feeds refreshed');
+      } finally {
+        if (btnRefresh) { btnRefresh.classList.remove('spinning'); btnRefresh.disabled = false; }
+      }
     }
 
     document.getElementById('status-ics-relay').onclick = () => testSingleConnector('ics-relay');
@@ -1611,7 +1635,24 @@
     document.getElementById('btn-close-modal').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
     document.getElementById('btn-cancel-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
     document.getElementById('btn-save-settings').onclick = () => { readModalInputsIntoConfig(); saveConfig(); setBoardTheme(config.theme); applyFontScale(config.fontScale); applyPageVisibilityDots(); applyNightDimming(); updateClockAndDate(); document.getElementById('settings-modal').classList.remove('open'); refreshAllFeeds(true); scheduleAutoCycle(); };
-    document.getElementById('btn-test-refresh').onclick = async () => { readModalInputsIntoConfig(); saveConfig(); await refreshAllFeeds(true); renderCalendarSettingsRows(); };
+    document.getElementById('btn-test-refresh').onclick = async () => {
+      readModalInputsIntoConfig();
+      saveConfig();
+      document.querySelectorAll('.cal-status-pill').forEach(setPillBusy);
+      ['status-ics-relay', 'status-tasks', 'status-otg', 'status-mcb'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const hasUrl = (id === 'status-ics-relay' && config.icsRelayUrl)
+          || (id === 'status-tasks' && config.tasksUrl)
+          || (id === 'status-otg' && config.chineseOtgUrl)
+          || (id === 'status-mcb' && config.mcbConsultUrl);
+        if (!hasUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
+        setPillBusy(el);
+      });
+      Object.keys(externalApiDiagnostics).forEach(k => setPillBusy(document.getElementById(`status-api-${k}`)));
+      await refreshAllFeeds(true);
+      renderCalendarSettingsRows();
+    };
     document.getElementById('btn-add-cal').onclick = () => { config.calendars.push({ id: `cal_${Date.now()}`, name: 'New Calendar', color: '#38bdf8', url: '', isPersonal: false }); renderCalendarSettingsRows(); };
     document.getElementById('cfg-same-hours').onchange = renderWorkDaysInputs;
 
