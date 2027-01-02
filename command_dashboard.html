@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.62</title>
+  <title>Command Dashboard v1.63</title>
   <style>
     :root {
       --bg: #070b14;
@@ -324,7 +324,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.62</span>
+          <span class="corner-version">v1.63</span>
         </div>
       </div>
     </header>
@@ -549,7 +549,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.62</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.63</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
 
@@ -652,8 +652,14 @@
                   <option value="manual">Manual</option>
                 </select>
               </div>
-              <div class="field"><label for="cfg-manual-weather-query">Manual City, State, Zip</label><input id="cfg-manual-weather-query" type="text" placeholder="Washington, DC 20001" /></div>
-              <div class="field"><label for="cfg-location-label">Display Label</label><input id="cfg-location-label" type="text" placeholder="Washington, DC" /></div>
+              <div class="field">
+                <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span>Manual City, State, Zip</span>
+                  <span id="cfg-zip-live-status" style="font-size:0.65rem;font-weight:700;color:var(--accent);"></span>
+                </label>
+                <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112 or Manassas, VA" />
+              </div>
+              <div class="field"><label for="cfg-location-label">Display Label</label><input id="cfg-location-label" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Auto-filled from ZIP/GPS" /></div>
               <div class="field">
                 <label for="cfg-clock-24h">Clock Format</label>
                 <select id="cfg-clock-24h">
@@ -853,7 +859,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.62';
+    const APP_VERSION = 'v1.63';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1857,16 +1863,31 @@
     function renderCalendarSettingsRows() {
       const box = document.getElementById('cfg-calendars-list');
       if (!box) return;
-      box.innerHTML = config.calendars.map((c, idx) => `<div class="cal-cfg-row" data-cal-idx="${idx}">
-        <div class="cal-order-btns"><button type="button" class="btn btn-move-up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn btn-move-down" data-idx="${idx}" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button></div>
-        <input type="text" class="cal-name" value="${c.name}" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
-        <input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" />
-        <input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
-        <label style="font-size:0.72rem;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cal-personal" ${c.isPersonal ? 'checked' : ''} /> Pers.</label>
-        <span class="badge-pill clickable-pill">${calendarDiagnostics[c.id]?.ok ? `✓ ${calendarDiagnostics[c.id].count}` : 'NOT TESTED'}</span>
-        <button type="button" class="btn btn-danger btn-del-cal" data-idx="${idx}" style="padding:5px 8px;">✕</button>
-      </div>`).join('');
+      box.innerHTML = config.calendars.map((c, idx) => {
+        const diag = calendarDiagnostics[c.id];
+        const statusText = diag ? (diag.ok ? `✓ ${diag.count} events` : '✕ FAILED') : 'NOT TESTED';
+        const statusCls = diag ? (diag.ok ? 'ok' : 'err') : '';
+        return `<div class="cal-cfg-row" data-cal-idx="${idx}">
+          <div class="cal-order-btns"><button type="button" class="btn btn-move-up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn btn-move-down" data-idx="${idx}" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button></div>
+          <input type="text" class="cal-name" value="${c.name}" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
+          <input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" />
+          <input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" />
+          <label style="font-size:0.72rem;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cal-personal" ${c.isPersonal ? 'checked' : ''} /> Pers.</label>
+          <span class="badge-pill clickable-pill cal-status-pill ${statusCls}" data-cal-id="${c.id}" title="Click to test/refresh ${c.name}" style="text-align:center;">${statusText}</span>
+          <button type="button" class="btn btn-danger btn-del-cal" data-idx="${idx}" style="padding:5px 8px;">✕</button>
+        </div>`;
+      }).join('');
       box.querySelectorAll('.btn-del-cal').forEach(btn => { btn.onclick = () => { readModalInputsIntoConfig(); config.calendars.splice(Number(btn.dataset.idx), 1); renderCalendarSettingsRows(); }; });
+      box.querySelectorAll('.cal-status-pill').forEach(pill => {
+        pill.onclick = async () => {
+          readModalInputsIntoConfig();
+          saveConfig();
+          setPillBusy(pill);
+          await syncSingleCalendar(pill.dataset.calId);
+          renderCalendarSettingsRows();
+          updateAllConnectorPills();
+        };
+      });
     }
 
     function openSettingsModal() {
@@ -1914,7 +1935,12 @@
       config.pageDurationsMin = sanitizePageDurationsMin([0, 1, 2, 3, 4, 5].map(i => getVal(`cfg-dur-${i}`)));
       config.pagesEnabled = [0, 1, 2, 3, 4, 5].map(i => Boolean(document.getElementById(`cfg-en-${i}`)?.checked));
       if (!config.pagesEnabled.some(Boolean)) config.pagesEnabled[0] = true;
-      config.favTeams = { NHL: getVal('cfg-fav-nhl'), NFL: getVal('cfg-fav-nfl'), NBA: getVal('cfg-fav-nba'), MLB: getVal('cfg-fav-mlb') };
+      config.favTeams = {
+        NHL: getVal('cfg-fav-nhl').trim().toUpperCase(),
+        NFL: getVal('cfg-fav-nfl').trim().toUpperCase(),
+        NBA: getVal('cfg-fav-nba').trim().toUpperCase(),
+        MLB: getVal('cfg-fav-mlb').trim().toUpperCase()
+      };
       config.autoDimEnabled = getVal('cfg-dim-enabled') === 'true';
       config.autoDimStart = normalizeTimeHHMM(getVal('cfg-dim-start'), '22:00');
       config.autoDimEnd = normalizeTimeHHMM(getVal('cfg-dim-end'), '06:00');
@@ -1933,16 +1959,18 @@
       config.mcbConsultUrl = getVal('cfg-mcb-url').trim();
       config.mcbConsultKey = getVal('cfg-mcb-key').trim();
       config.sameHoursForAllDays = Boolean(document.getElementById('cfg-same-hours')?.checked);
+
       const grid = document.getElementById('work-days-grid');
       if (grid) {
-        const refS = normalizeTimeHHMM(grid.querySelector('.wd-start[data-day="1"]')?.value, '07:00');
-        const refE = normalizeTimeHHMM(grid.querySelector('.wd-end[data-day="1"]')?.value, '16:00');
+        const refStart = normalizeTimeHHMM(grid.querySelector('.wd-start[data-day="1"]')?.value, '07:00');
+        const refEnd = normalizeTimeHHMM(grid.querySelector('.wd-end[data-day="1"]')?.value, '16:00');
         config.workSchedule = DAY_NAMES.map((_, i) => ({
           enabled: Boolean(grid.querySelector(`.wd-en[data-day="${i}"]`)?.checked),
-          start: config.sameHoursForAllDays ? refS : normalizeTimeHHMM(grid.querySelector(`.wd-start[data-day="${i}"]`)?.value, '07:00'),
-          end: config.sameHoursForAllDays ? refE : normalizeTimeHHMM(grid.querySelector(`.wd-end[data-day="${i}"]`)?.value, '16:00')
+          start: config.sameHoursForAllDays ? refStart : normalizeTimeHHMM(grid.querySelector(`.wd-start[data-day="${i}"]`)?.value, '07:00'),
+          end: config.sameHoursForAllDays ? refEnd : normalizeTimeHHMM(grid.querySelector(`.wd-end[data-day="${i}"]`)?.value, '16:00')
         }));
       }
+
       document.querySelectorAll('.cal-cfg-row').forEach((row, idx) => {
         if (!config.calendars[idx]) return;
         config.calendars[idx].name = row.querySelector('.cal-name').value.trim() || `Calendar ${idx + 1}`;
@@ -1950,6 +1978,46 @@
         config.calendars[idx].url = row.querySelector('.cal-url').value.trim();
         config.calendars[idx].isPersonal = row.querySelector('.cal-personal').checked;
       });
+    }
+
+    async function testSingleConnector(type) {
+      readModalInputsIntoConfig();
+      saveConfig();
+      if (type === 'ics-relay') {
+        const el = document.getElementById('status-ics-relay');
+        if (!config.icsRelayUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; showToast('No ICS Relay URL configured'); return; }
+        setPillBusy(el);
+        await syncAllCalendars();
+        renderCalendarSettingsRows();
+        const anyOk = Object.values(calendarDiagnostics).some(d => d && d.ok);
+        el.className = `badge-pill clickable-pill ${anyOk ? 'ok' : 'err'}`;
+        el.textContent = anyOk ? 'CONNECTED' : 'FAILED';
+        showToast(`ICS Relay: ${el.textContent}`);
+      } else if (type === 'tasks') {
+        const el = document.getElementById('status-tasks');
+        if (!config.tasksUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
+        setPillBusy(el);
+        await syncTasksData();
+        el.className = `badge-pill clickable-pill ${tasksLastError ? 'err' : 'ok'}`;
+        el.textContent = tasksLastError ? 'FAILED' : 'CONNECTED';
+        showToast(`Google Tasks: ${el.textContent}`);
+      } else if (type === 'otg') {
+        const el = document.getElementById('status-otg');
+        if (!config.chineseOtgUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
+        setPillBusy(el);
+        await syncChineseOtgData();
+        el.className = `badge-pill clickable-pill ${chineseOtgError ? 'err' : 'ok'}`;
+        el.textContent = chineseOtgError ? 'FAILED' : 'CONNECTED';
+        showToast(`Chinese OTG: ${el.textContent}`);
+      } else if (type === 'mcb') {
+        const el = document.getElementById('status-mcb');
+        if (!config.mcbConsultUrl) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
+        setPillBusy(el);
+        await syncMcbConsultData();
+        el.className = `badge-pill clickable-pill ${mcbConsultError ? 'err' : 'ok'}`;
+        el.textContent = mcbConsultError ? 'FAILED' : 'CONNECTED';
+        showToast(`MCB-CID Call-Out Log: ${el.textContent}`);
+      }
     }
 
     async function testSingleExternalApi(key) {
@@ -1970,14 +2038,109 @@
       if (config.locationSource !== 'manual' || commuteOverrideMode === 'device') await syncDeviceLocation();
       const geoQuery = (config.manualWeatherQuery || config.locationLabel || 'Washington, DC').trim();
       await Promise.all([
-        syncWeather(), syncTasksData(), syncChineseOtgData(), syncMcbConsultData(),
+        syncAllCalendars(), syncWeather(), syncTasksData(), syncChineseOtgData(), syncMcbConsultData(),
         syncRegionalHeadlines(), syncSportsData(), testOsrmApi(), testRadarApi(),
         testIpGeolocation(), testZipApi(), geocodeAddressCached(geoQuery)
       ]);
       updateAllConnectorPills();
+      renderCalendarSettingsRows();
+      renderShiftTallyColumn();
       renderCommutePage();
       if (showMsg) showToast('All feeds refreshed');
     }
+
+    function parseIcsDate(rawVal, isAllDay) {
+      const s = String(rawVal || '').trim();
+      if (isAllDay || /^\d{8}$/.test(s)) {
+        return new Date(parseInt(s.slice(0, 4), 10), parseInt(s.slice(4, 6), 10) - 1, parseInt(s.slice(6, 8), 10), 0, 0, 0);
+      }
+      const m = s.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/);
+      if (!m) return null;
+      const y = parseInt(m[1], 10), mo = parseInt(m[2], 10) - 1, da = parseInt(m[3], 10);
+      const hr = parseInt(m[4], 10), mi = parseInt(m[5], 10), se = parseInt(m[6], 10);
+      return m[7] ? new Date(Date.UTC(y, mo, da, hr, mi, se)) : new Date(y, mo, da, hr, mi, se);
+    }
+
+    function parseIcsEvents(icsText, cal) {
+      const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, '');
+      const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
+      const out = [];
+      blocks.forEach(blk => {
+        const body = blk.split('END:VEVENT')[0] || '';
+        const getField = (name) => {
+          const m = body.match(new RegExp(`^${name}(?:;[^:]*)?:(.*)$`, 'mi'));
+          return m ? m[1].trim() : '';
+        };
+        const rawStartLine = (body.match(/^DTSTART([^:]*):(.*)$/mi) || []);
+        const rawEndLine = (body.match(/^DTEND([^:]*):(.*)$/mi) || []);
+        if (!rawStartLine[2]) return;
+        const isAllDay = /VALUE=DATE/i.test(rawStartLine[1] || '') || /^\d{8}$/.test(rawStartLine[2].trim());
+        const start = parseIcsDate(rawStartLine[2], isAllDay);
+        if (!start || isNaN(start)) return;
+        let end = rawEndLine[2] ? parseIcsDate(rawEndLine[2], isAllDay) : new Date(start.getTime() + (isAllDay ? 86400000 : 3600000));
+        if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (isAllDay ? 86400000 : 3600000));
+        out.push({
+          calId: cal.id,
+          calName: cal.name,
+          color: cal.color,
+          isPersonal: Boolean(cal.isPersonal),
+          title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event',
+          location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'),
+          start,
+          end,
+          allDay: isAllDay,
+          rawStart: rawStartLine[2].trim(),
+          fromRrule: /^RRULE:/mi.test(body)
+        });
+      });
+      return out;
+    }
+
+    async function fetchIcsText(url) {
+      if (config.icsRelayUrl) {
+        const sep = config.icsRelayUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${config.icsRelayUrl}${sep}url=${encodeURIComponent(url)}`);
+        if (res.ok) {
+          const text = await res.text();
+          if (text.includes('BEGIN:VCALENDAR')) return text;
+        }
+      }
+      const resDirect = await fetch(url);
+      if (resDirect.ok) {
+        const text = await resDirect.text();
+        if (text.includes('BEGIN:VCALENDAR')) return text;
+      }
+      throw new Error('Could not fetch ICS');
+    }
+
+    async function syncSingleCalendar(calId) {
+      const cal = config.calendars.find(c => c.id === calId);
+      if (!cal || !cal.url) return;
+      try {
+        const text = await fetchIcsText(cal.url);
+        const evs = parseIcsEvents(text, cal);
+        allEvents = allEvents.filter(e => e.calId !== cal.id).concat(evs);
+        calendarDiagnostics[cal.id] = { ok: true, count: evs.length };
+      } catch (e) {
+        calendarDiagnostics[cal.id] = { ok: false, error: e.message || 'Fetch failed' };
+      }
+      renderCalendarLegend();
+      renderSchedulePages();
+      renderExtendedHorizonPage();
+      renderShiftTallyColumn();
+      renderCommutePage();
+    }
+
+    async function syncAllCalendars() {
+      if (!config.calendars.length) return;
+      await Promise.all(config.calendars.map(c => syncSingleCalendar(c.id)));
+      renderCalendarSettingsRows();
+    }
+
+    document.getElementById('status-ics-relay').onclick = () => testSingleConnector('ics-relay');
+    document.getElementById('status-tasks').onclick = () => testSingleConnector('tasks');
+    document.getElementById('status-otg').onclick = () => testSingleConnector('otg');
+    document.getElementById('status-mcb').onclick = () => testSingleConnector('mcb');
 
     document.getElementById('btn-refresh').onclick = () => refreshAllFeeds(true);
     document.getElementById('btn-reload').onclick = () => window.location.reload();
@@ -1993,6 +2156,32 @@
     document.getElementById('btn-test-refresh').onclick = async () => { readModalInputsIntoConfig(); saveConfig(); await refreshAllFeeds(true); renderCalendarSettingsRows(); };
     document.getElementById('btn-add-cal').onclick = () => { config.calendars.push({ id: `cal_${Date.now()}`, name: 'New Calendar', color: '#38bdf8', url: '', isPersonal: false }); renderCalendarSettingsRows(); };
     document.getElementById('cfg-same-hours').onchange = renderWorkDaysInputs;
+    let manualGeoTimer = null;
+    const manualGeoInput = document.getElementById('cfg-manual-weather-query');
+    const manualGeoStatus = document.getElementById('cfg-zip-live-status');
+    async function runLiveManualGeocode() {
+      const q = (manualGeoInput?.value || '').trim();
+      if (!q) { if (manualGeoStatus) manualGeoStatus.textContent = ''; return; }
+      if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--gold)'; manualGeoStatus.textContent = 'Looking up...'; }
+      const hit = await geocodeAddressCached(q);
+      if (hit && isFinite(hit.lat) && isFinite(hit.lon)) {
+        config.lat = hit.lat;
+        config.lon = hit.lon;
+        const labelInput = document.getElementById('cfg-location-label');
+        if (labelInput) labelInput.value = hit.label;
+        config.locationLabel = hit.label;
+        if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--green)'; manualGeoStatus.textContent = `✓ ${hit.label}`; }
+      } else {
+        if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--red)'; manualGeoStatus.textContent = 'No match'; }
+      }
+    }
+    if (manualGeoInput) {
+      manualGeoInput.addEventListener('input', () => {
+        clearTimeout(manualGeoTimer);
+        manualGeoTimer = setTimeout(runLiveManualGeocode, 450);
+      });
+      manualGeoInput.addEventListener('change', runLiveManualGeocode);
+    }
     ['weather', 'nws', 'geocode', 'zip', 'headlines', 'ipgeo', 'osrm', 'radar', 'sports'].forEach(k => {
       const el = document.getElementById(`status-api-${k}`);
       if (el) el.onclick = () => testSingleExternalApi(k);
