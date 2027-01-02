@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.74</title>
+  <title>Command Dashboard v1.75</title>
   <style>
     :root {
       --bg: #070b14;
@@ -329,7 +329,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.74</span>
+          <span class="corner-version">v1.75</span>
         </div>
       </div>
     </header>
@@ -475,7 +475,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.74</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.75</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -609,7 +609,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.74';
+    const APP_VERSION = 'v1.75';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -854,11 +854,42 @@
           if (Array.isArray(data) && data[0]) { const out = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), label: data[0].display_name || rawAddr }; if (isFinite(out.lat) && isFinite(out.lon)) { geocodeCache[key] = out; externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' }; updateExternalApiPill('geocode'); return out; } }
         } catch (e) {}
       }
+
+      // Secondary geocoder fallback: Photon (Komoot)
+      for (const q of candidates) {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+          const res = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(q)}`, ctrl ? { signal: ctrl.signal } : undefined);
+          if (timer) clearTimeout(timer);
+          const data = res.ok ? await res.json() : null;
+          const feat = data && Array.isArray(data.features) && data.features[0];
+          const coords = feat && feat.geometry && feat.geometry.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            const out = { lat: parseFloat(coords[1]), lon: parseFloat(coords[0]), label: (feat.properties && feat.properties.name) || q };
+            if (isFinite(out.lat) && isFinite(out.lon)) {
+              geocodeCache[key] = out;
+              externalApiDiagnostics.geocode = { ok: true, msg: 'FALLBACK OK' };
+              updateExternalApiPill('geocode');
+              return out;
+            }
+          }
+        } catch (e) {}
+      }
+
       externalApiDiagnostics.geocode = { ok: false, msg: 'NO MATCH' }; updateExternalApiPill('geocode'); return null;
     }
 
     async function reverseGeocodeCoords(lat, lon) {
       const key = `${lat.toFixed(3)},${lon.toFixed(3)}`; if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
+
+      const formatLabel = (locality, stateRaw, postcode) => {
+        const cleanLoc = String(locality || '').trim();
+        if (!cleanLoc) return '';
+        const state = String(stateRaw || '').trim();
+        const st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
+        return `${cleanLoc}${st ? `, ${st}` : ''}${postcode ? ` ${String(postcode).trim()}` : ''}`;
+      };
+
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
         if (res.ok) {
@@ -866,11 +897,21 @@
           const place = a.neighbourhood || a.suburb || a.quarter || a.hamlet || a.village || a.town || a.city || a.county || '';
           const city = a.city || a.town || a.village || '';
           const locality = (place && city && place.toLowerCase() !== city.toLowerCase()) ? `${place}, ${city}` : (place || city);
-          const state = a.state || '', st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
-          const label = locality ? `${locality}${st ? `, ${st}` : ''}${a.postcode ? ` ${a.postcode}` : ''}` : '';
+          const label = formatLabel(locality, a.state, a.postcode);
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
       } catch (e) {}
+
+      // Fallback reverse geocode: BigDataCloud
+      try {
+        const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=en`);
+        if (res.ok) {
+          const b = (await res.json()) || {};
+          const label = formatLabel(b.locality || b.city, b.principalSubdivisionCode || b.principalSubdivision, b.postcode);
+          if (label) { reverseGeocodeCache[key] = label; return label; }
+        }
+      } catch (e) {}
+
       return '';
     }
 
@@ -887,7 +928,9 @@
         const pos = await new Promise(resolve => navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 6000 }));
         if (pos && pos.coords) {
           const revLabel = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
-          deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: revLabel || 'Device GPS', source: 'GPS', error: '' };
+          const resolvedLabel = revLabel || `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+          deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: resolvedLabel, source: 'GPS', error: '' };
+          if (weatherData) weatherData = { ...weatherData, label: resolvedLabel };
           renderCommutePage(); renderWeatherPanels(); return deviceGeoState;
         }
       }
@@ -1270,10 +1313,13 @@
       if (routeInFlight.has(cacheKey)) return null;
       routeInFlight.add(cacheKey);
       try {
-        const destGeo = await geocodeAddressCached(destAddr); if (!destGeo) return null;
+        const destGeo = await geocodeAddressCached(destAddr);
         let mins = null, miles = null, source = 'est';
-        try { const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`); if (res.ok) { const rt = ((await res.json()).routes || [])[0]; if (rt && isFinite(rt.duration) && isFinite(rt.distance)) { mins = Math.max(1, Math.round(rt.duration / 60)); miles = rt.distance / 1609.344; source = 'osrm'; } } } catch (e) {}
-        if (mins === null) { miles = haversineMiles(origin.lat, origin.lon, destGeo.lat, destGeo.lon) * 1.28; mins = Math.max(5, Math.round((miles / 34) * 60)); }
+        if (destGeo) {
+          try { const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`); if (res.ok) { const rt = ((await res.json()).routes || [])[0]; if (rt && isFinite(rt.duration) && isFinite(rt.distance)) { mins = Math.max(1, Math.round(rt.duration / 60)); miles = rt.distance / 1609.344; source = 'osrm'; } } } catch (e) {}
+          if (mins === null) { miles = haversineMiles(origin.lat, origin.lon, destGeo.lat, destGeo.lon) * 1.28; mins = Math.max(5, Math.round((miles / 34) * 60)); }
+        }
+        if (mins === null) return null;
         routeCache[cacheKey] = { mins, miles, source };
         const isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18);
         return { mins: isRush ? Math.round(mins * 1.25) : mins, miles, isRush, source };
@@ -1294,13 +1340,17 @@
       document.getElementById('commute-hero-container').innerHTML = `<div class="commute-hero"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span><span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span></div><div style="font-size:1.85rem;font-weight:800;">${isRush ? 35 : 26} min</div><div style="font-size:0.74rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div></div>`;
 
       const now = new Date(), currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
-      const isVirtualLoc = loc => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com|https?:\/\//i.test(loc || '');
+      const isVirtualLoc = loc => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com|virtual\s*meeting|zoom\s*call|teams\s*meeting|google\s*meet|https?:\/\//i.test(loc || '');
       let skippedAtCurrent = 0;
-      const appts = getFilteredEvents().filter(e => !e.allDay && e.end > now && (e.location || '').trim() && !isVirtualLoc(e.location)).filter(e => {
-        const locNorm = String(e.location || '').trim().toLowerCase();
-        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) { skippedAtCurrent += 1; return false; }
-        return true;
-      }).sort((a, b) => a.start - b.start).slice(0, 8);
+      const appts = getFilteredEvents()
+        .filter(e => !e.allDay && e.end > now && (e.location || '').trim())
+        .filter(e => {
+          if (isVirtualLoc(e.location)) { skippedAtCurrent += 1; return false; }
+          const locNorm = String(e.location || '').trim().toLowerCase();
+          if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) { skippedAtCurrent += 1; return false; }
+          return true;
+        })
+        .sort((a, b) => a.start - b.start).slice(0, 8);
       const skippedBadge = document.getElementById('appt-skipped-badge'); if (skippedBadge) skippedBadge.textContent = `${skippedAtCurrent} skipped`;
 
       const listEl = document.getElementById('appt-commute-list');
