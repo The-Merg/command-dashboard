@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.81</title>
+  <title>Command Dashboard v1.82</title>
   <style>
     :root {
       --bg: #070b14;
@@ -336,7 +336,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.81</span>
+          <span class="corner-version">v1.82</span>
         </div>
       </div>
     </header>
@@ -482,7 +482,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.81</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.82</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -621,7 +621,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.81';
+    const APP_VERSION = 'v1.82';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1175,12 +1175,28 @@
       return spans;
     }
 
+    function getDayEventPriority(ev) {
+      const title = String(ev.title || '').trim();
+      const calName = String(ev.calName || '').trim();
+      if (/^leave\b/i.test(title) || /\bleave\b/i.test(calName)) return 0;
+      if (/^work\b|\bwork\s*-/i.test(title) || /^work$/i.test(calName)) return 1;
+      return 2;
+    }
+
+    function compareDayEvents(a, b) {
+      const pa = getDayEventPriority(a);
+      const pb = getDayEventPriority(b);
+      if (pa !== pb) return pa - pb;
+      if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+      return a.start - b.start;
+    }
+
     function renderSchedulePages() {
       const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start), now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()), tomorrowStart = new Date(todayStart.getTime() + 86400000);
       const day3Start = new Date(todayStart.getTime() + 2 * 86400000), day15Start = new Date(todayStart.getTime() + 14 * 86400000);
       const isOnDay = (ev, dStart, dEnd) => ev.start < dEnd && ev.end > dStart;
-      const todayEvs = evs.filter(e => isOnDay(e, todayStart, tomorrowStart)), tomorrowEvs = evs.filter(e => isOnDay(e, tomorrowStart, day3Start));
+      const todayEvs = evs.filter(e => isOnDay(e, todayStart, tomorrowStart)).sort(compareDayEvents), tomorrowEvs = evs.filter(e => isOnDay(e, tomorrowStart, day3Start)).sort(compareDayEvents);
       document.getElementById('ch1-focus-count').textContent = `${todayEvs.length + tomorrowEvs.length} items`;
       document.getElementById('today-tomorrow-list').innerHTML = `<div class="day-heading">Today • ${todayStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${todayEvs.length ? todayEvs.map(e => formatEventCard(e, todayStart)).join('') : `<div class="empty-slogan">${EMPTY_SLOGANS[SESSION_SLOGAN_OFFSET]}</div>`}<div class="day-heading">Tomorrow • ${tomorrowStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${tomorrowEvs.length ? tomorrowEvs.map(e => formatEventCard(e, tomorrowStart)).join('') : '<div class="empty-slogan">Tomorrow is wide open.</div>'}`;
 
@@ -1189,7 +1205,7 @@
         const dStart = new Date(todayStart.getTime() + d * 86400000);
         const dEnd = new Date(dStart.getTime() + 86400000);
         const dayEvs = evs.filter(e => isOnDay(e, dStart, dEnd));
-        if (dayEvs.length) upcomingList.push({ dStart, dayEvs });
+        if (dayEvs.length) upcomingList.push({ dStart, dayEvs: dayEvs.slice().sort(compareDayEvents) });
       }
       const totalUpcomingItems = upcomingList.reduce((sum, g) => sum + g.dayEvs.length, 0);
       document.getElementById('ch1-upcoming-count').textContent = `${totalUpcomingItems} Upcoming`;
@@ -1217,7 +1233,7 @@
         const dStart = new Date(todayStart.getTime() + d * 86400000);
         const dEnd = new Date(dStart.getTime() + 86400000);
         const dayEvs = evs.filter(e => isOnDay(e, dStart, dEnd));
-        if (dayEvs.length) horizonGroups.push({ dStart, dayEvs });
+        if (dayEvs.length) horizonGroups.push({ dStart, dayEvs: dayEvs.slice().sort(compareDayEvents) });
       }
       document.getElementById('horizon-list').innerHTML = horizonGroups.length
         ? horizonGroups.map(g => `<div class="day-heading">${g.dStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>${g.dayEvs.map(e => formatEventCard(e, g.dStart)).join('')}`).join('')
