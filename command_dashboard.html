@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.85</title>
+  <title>Command Dashboard v1.87</title>
   <style>
     :root {
       --bg: #070b14;
@@ -167,8 +167,22 @@
     .fav-team-card.is-live { border-color: rgba(52, 211, 153, 0.72); border-top-color: var(--green); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35); }
     .fav-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 10px; }
     .fav-card-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .fav-card-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .fav-team-meta { font-size: 0.78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
     .fav-card-logo { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
-    .fav-score-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; background: rgba(2, 6, 14, 0.52); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 14px; }
+    .fav-games-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fav-game-box { background: rgba(2, 6, 14, 0.52); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
+    .fav-next-matchup { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; }
+    .fav-next-team { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; min-width: 0; }
+    .fav-next-logo { width: 34px; height: 34px; object-fit: contain; }
+    .fav-next-name { font-size: 0.78rem; font-weight: 800; line-height: 1.15; word-break: break-word; }
+    .fav-next-rec { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+    .fav-next-pts-box { margin-top: 2px; padding: 4px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(148, 163, 184, 0.16); width: 100%; }
+    .fav-next-pts { font-size: 0.95rem; font-weight: 900; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .fav-next-rank { font-size: 0.64rem; font-weight: 700; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+    .fav-game-box.is-live { border-color: rgba(52, 211, 153, 0.65); }
+    .fav-game-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .fav-score-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
     .fav-team-side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
     .fav-team-abbr { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; }
     .fav-team-score { font-size: 2.45rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -343,7 +357,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.85</span>
+          <span class="corner-version">v1.87</span>
         </div>
       </div>
     </header>
@@ -489,7 +503,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.85</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.87</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -628,7 +642,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.85';
+    const APP_VERSION = 'v1.87';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -728,7 +742,7 @@
 
     let config = loadSavedConfig();
     let currentPage = 0, autoCycleTimer = null, cycleProgressTimer = null, cycleStartedAt = 0, cycleDurationMs = 60000;
-    let sportsData = {}, sportsTickerItems = [], osdTimer = null, toastTimer = null, allEvents = [], hiddenCalIds = new Set();
+    let sportsData = {}, sportsTeamMeta = {}, sportsLeagueMeta = {}, sportsSchedule = {}, sportsTickerItems = [], osdTimer = null, toastTimer = null, allEvents = [], hiddenCalIds = new Set();
     let weatherData = null, nwsAlerts = [], regionalHeadlines = [], tasksData = [], tasksLastError = null;
     let chineseOtgData = null, chineseOtgError = null, mcbConsultData = null, mcbConsultError = null;
     let calendarDiagnostics = {}, calendarSyncInFlight = false;
@@ -1061,25 +1075,116 @@
       regionalHeadlines = []; externalApiDiagnostics.headlines = { ok: false, msg: 'FAILED' }; updateExternalApiPill('headlines'); renderNwsAndHeadlines();
     }
 
+    function ordinalSuffix(n) {
+      const num = Number(n);
+      if (!isFinite(num) || num <= 0) return '';
+      const mod100 = num % 100;
+      if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
+      const mod10 = num % 10;
+      return `${num}${mod10 === 1 ? 'st' : (mod10 === 2 ? 'nd' : (mod10 === 3 ? 'rd' : 'th'))}`;
+    }
+
+    function normalizeEspnEvent(ev) {
+      const comp = (ev.competitions && ev.competitions[0]) || {};
+      const c = comp.competitors || [];
+      const away = c.find(x => x.homeAway === 'away') || c[0], home = c.find(x => x.homeAway === 'home') || c[1];
+      const st = (ev.status && ev.status.type) || {}, sit = comp.situation || {};
+      const cueParts = [];
+      if (sit.downDistanceText) cueParts.push(sit.downDistanceText);
+      if (sit.possessionText) cueParts.push(`Ball: ${sit.possessionText}`);
+      if (typeof sit.balls === 'number' || typeof sit.strikes === 'number') cueParts.push(`${sit.balls ?? 0}-${sit.strikes ?? 0}`);
+      if (sit.outs) cueParts.push(`${sit.outs} Out`);
+      const parseScore = side => {
+        if (!side || side.score === undefined || side.score === null) return null;
+        const val = typeof side.score === 'object' ? side.score.value : side.score;
+        const n = Number(val);
+        return isFinite(n) ? n : null;
+      };
+      return {
+        id: String(ev.id || ''),
+        date: ev.date ? new Date(ev.date) : null,
+        awayAbbr: away ? String((away.team && away.team.abbreviation) || '').toUpperCase() : '',
+        awayScore: parseScore(away),
+        homeAbbr: home ? String((home.team && home.team.abbreviation) || '').toUpperCase() : '',
+        homeScore: parseScore(home),
+        detail: st.shortDetail || st.description || '',
+        cue: cueParts.join(' • '),
+        venue: (comp.venue && comp.venue.fullName) || '',
+        isLive: st.state === 'in',
+        isFinal: st.state === 'post',
+        isPre: st.state === 'pre'
+      };
+    }
+
     async function syncSportsData() {
-      const leagues = [{ key: 'NHL', path: 'hockey/nhl' }, { key: 'NFL', path: 'football/nfl' }, { key: 'NBA', path: 'basketball/nba' }, { key: 'MLB', path: 'baseball/mlb' }];
+      const leagues = [
+        { key: 'NHL', path: 'hockey/nhl', teamsPath: 'hockey/nhl/teams' },
+        { key: 'NFL', path: 'football/nfl', teamsPath: 'football/nfl/teams' },
+        { key: 'NBA', path: 'basketball/nba', teamsPath: 'basketball/nba/teams' },
+        { key: 'MLB', path: 'baseball/mlb', teamsPath: 'baseball/mlb/teams' }
+      ];
       let okCount = 0; const ticker = [];
       await Promise.all(leagues.map(async lg => {
         try {
-          const [sbRes, newsRes] = await Promise.all([fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`), fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null)]);
+          const favAbbr = String((config.favTeams && config.favTeams[lg.key]) || '').toUpperCase();
+          const [sbRes, newsRes, teamsRes] = await Promise.all([
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`),
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null),
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams`).catch(() => null)
+          ]);
+          const seasonState = { isOffSeason: false, seasonType: '' };
           if (sbRes && sbRes.ok) {
             const data = await sbRes.json(); okCount++;
-            sportsData[lg.key] = (data.events || []).map(ev => {
-              const c = (ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || [];
-              const away = c.find(x => x.homeAway === 'away') || c[0], home = c.find(x => x.homeAway === 'home') || c[1], st = (ev.status && ev.status.type) || {};
-              const comp = (ev.competitions && ev.competitions[0]) || {}, sit = comp.situation || {};
-              const cueParts = [];
-              if (sit.downDistanceText) cueParts.push(sit.downDistanceText);
-              if (sit.possessionText) cueParts.push(`Ball: ${sit.possessionText}`);
-              if (typeof sit.balls === 'number' || typeof sit.strikes === 'number') cueParts.push(`${sit.balls ?? 0}-${sit.strikes ?? 0}`);
-              if (sit.outs) cueParts.push(`${sit.outs} Out`);
-              return { awayAbbr: away ? String(away.team.abbreviation || '').toUpperCase() : '', awayScore: away && away.score !== undefined ? Number(away.score) : null, homeAbbr: home ? String(home.team.abbreviation || '').toUpperCase() : '', homeScore: home && home.score !== undefined ? Number(home.score) : null, detail: st.shortDetail || '', cue: cueParts.join(' • '), venue: (comp.venue && comp.venue.fullName) || '', isLive: st.state === 'in', isFinal: st.state === 'post' };
+            const stType = (data.leagues && data.leagues[0] && data.leagues[0].season && data.leagues[0].season.type) || {};
+            seasonState.seasonType = String(stType.name || stType.abbreviation || '');
+            seasonState.isOffSeason = stType.type === 4 || /off[\s-]*season/i.test(seasonState.seasonType);
+            sportsData[lg.key] = (data.events || []).map(normalizeEspnEvent);
+          }
+          sportsSchedule[lg.key] = { ...seasonState, lastGame: null, nextGame: null };
+          sportsLeagueMeta[lg.key] = sportsLeagueMeta[lg.key] || {};
+          if (teamsRes && teamsRes.ok) {
+            const tData = await teamsRes.json();
+            const entries = (((tData.sports && tData.sports[0] && tData.sports[0].leagues && tData.sports[0].leagues[0] && tData.sports[0].leagues[0].teams) || []));
+            entries.forEach(x => {
+              if (!x || !x.team) return;
+              const abbr = String(x.team.abbreviation || '').toUpperCase();
+              const recItems = (x.team.record && x.team.record.items) || [];
+              const totalRec = recItems.find(r => r.type === 'total') || recItems[0];
+              const stats = (totalRec && Array.isArray(totalRec.stats)) ? totalRec.stats : [];
+              const ptsStat = stats.find(s => /^(?:pts|points)$/i.test(String(s.name || s.abbreviation || '')));
+              const rankStat = stats.find(s => /^(?:playoffseed|divisionrank|rank)$/i.test(String(s.name || s.abbreviation || '')));
+              sportsLeagueMeta[lg.key][abbr] = {
+                id: x.team.id,
+                name: x.team.displayName || x.team.shortDisplayName || abbr,
+                record: totalRec ? String(totalRec.summary || '') : '',
+                points: ptsStat ? String(ptsStat.value ?? '') : '',
+                divisionRank: x.team.standingSummary ? String(x.team.standingSummary) : (rankStat ? ordinalSuffix(rankStat.value) : '')
+              };
             });
+            const matched = entries.find(x => x && x.team && String(x.team.abbreviation || '').toUpperCase() === favAbbr);
+            if (matched && matched.team && matched.team.id) {
+              const teamId = matched.team.id;
+              const mMeta = sportsLeagueMeta[lg.key][favAbbr] || {};
+              sportsTeamMeta[lg.key] = {
+                record: mMeta.record || '',
+                points: mMeta.points || '',
+                divisionRank: mMeta.divisionRank || ''
+              };
+              try {
+                const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(teamId)}/schedule`);
+                if (schedRes && schedRes.ok) {
+                  const sJson = await schedRes.json();
+                  const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
+                  const now = new Date();
+                  const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre)).sort((a, b) => b.date - a.date);
+                  const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
+                  const liveEv = (sportsData[lg.key] || []).find(e => e.isLive && (e.awayAbbr === favAbbr || e.homeAbbr === favAbbr));
+                  sportsSchedule[lg.key].lastGame = finals[0] || null;
+                  sportsSchedule[lg.key].nextGame = liveEv || upcoming[0] || null;
+                  if (!finals.length && !upcoming.length) sportsSchedule[lg.key].isOffSeason = true;
+                }
+              } catch (eSched) {}
+            }
           }
           if (newsRes && newsRes.ok) ((await newsRes.json()).articles || []).slice(0, 3).forEach(a => { if (a && a.headline) ticker.push(`${lg.key}: ${a.headline}`); });
         } catch (e) {}
@@ -1096,40 +1201,88 @@
         grid.innerHTML = ['NHL', 'NFL', 'NBA', 'MLB'].map(k => {
           const favAbbr = String((config.favTeams && config.favTeams[k]) || '').toUpperCase();
           const teamEntry = (SPORTS_TEAMS[k] || []).find(([a]) => a === favAbbr), name = teamEntry ? teamEntry[1] : (favAbbr || 'No Team Selected');
-          const g = favAbbr ? ((sportsData[k] || []).find(x => x.awayAbbr === favAbbr || x.homeAbbr === favAbbr) || null) : null;
+          const sched = sportsSchedule[k] || {};
+          const meta = sportsTeamMeta[k] || {};
+          const liveGame = favAbbr ? ((sportsData[k] || []).find(x => x.isLive && (x.awayAbbr === favAbbr || x.homeAbbr === favAbbr)) || null) : null;
+          const lastGame = sched.lastGame || null;
+          const nextGame = liveGame || sched.nextGame || null;
+          const isOffSeason = Boolean(sched.isOffSeason && !liveGame && !nextGame);
           const logo = favAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${favAbbr.toLowerCase()}.png` : '';
-          const awayWin = Boolean(g && g.isFinal && g.awayScore !== null && g.homeScore !== null && g.awayScore > g.homeScore);
-          const homeWin = Boolean(g && g.isFinal && g.awayScore !== null && g.homeScore !== null && g.homeScore > g.awayScore);
-          const stateLabel = g ? (g.isLive ? 'LIVE' : (g.isFinal ? 'FINAL' : 'UPCOMING')) : 'IDLE';
-          const cueLabel = g && g.cue ? g.cue : (g && g.venue ? g.venue : `${k} Matchup`);
-          return `<div class="fav-team-card${g && g.isLive ? ' is-live' : ''}">
+          const metaParts = [meta.record, meta.divisionRank].filter(Boolean);
+          const stateLabel = !favAbbr ? 'IDLE' : (liveGame ? 'LIVE' : (isOffSeason ? 'OFF-SEASON' : (nextGame ? 'IN-SEASON' : 'IDLE')));
+          const renderGameBox = (label, ev) => {
+            if (!ev) return `<div class="fav-game-box"><div class="fav-game-label"><span>${label}</span></div><div class="empty-slogan" style="text-align:center;margin:auto 0;">${isOffSeason ? 'Off-Season' : 'None scheduled'}</div></div>`;
+            const awayWin = ev.isFinal && ev.awayScore !== null && ev.homeScore !== null && ev.awayScore > ev.homeScore;
+            const homeWin = ev.isFinal && ev.awayScore !== null && ev.homeScore !== null && ev.homeScore > ev.awayScore;
+            const whenStr = ev.date && !isNaN(ev.date) ? ev.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+            const statusText = ev.isLive ? (ev.detail || 'LIVE') : (ev.isFinal ? (ev.detail || 'FINAL') : (ev.detail || whenStr || 'UPCOMING'));
+            if (label === 'NEXT GAME' && !ev.isLive && !ev.isFinal) {
+              const lMap = sportsLeagueMeta[k] || {};
+              const awayInfo = lMap[ev.awayAbbr] || {};
+              const homeInfo = lMap[ev.homeAbbr] || {};
+              const awayLogo = ev.awayAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${ev.awayAbbr.toLowerCase()}.png` : '';
+              const homeLogo = ev.homeAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${ev.homeAbbr.toLowerCase()}.png` : '';
+              const renderNextSide = (abbr, info, logoUrl) => {
+                const ptsDisplay = info.points !== '' && info.points !== undefined ? `${info.points} PTS` : (info.record || '—');
+                const standingLine = info.divisionRank || 'Standings —';
+                return `<div class="fav-next-team">
+                  ${logoUrl ? `<img class="fav-next-logo" src="${logoUrl}" onerror="this.style.display='none'" alt="${abbr}" />` : ''}
+                  <div class="fav-next-name">${info.name || abbr}</div>
+                  <div class="fav-next-rec">${info.record || '—'}</div>
+                  <div class="fav-next-pts-box">
+                    <div class="fav-next-pts">${ptsDisplay}</div>
+                    <div class="fav-next-rank">${standingLine}</div>
+                  </div>
+                </div>`;
+              };
+              return `<div class="fav-game-box">
+                <div class="fav-game-label"><span>${label}</span><span style="color:var(--muted);">${statusText}</span></div>
+                <div class="fav-next-matchup">
+                  ${renderNextSide(ev.awayAbbr, awayInfo, awayLogo)}
+                  <div class="fav-status-center" style="min-width:44px;padding-top:18px;">
+                    <span style="font-size:0.75rem;font-weight:800;color:var(--muted);">@</span>
+                    <span style="font-size:0.68rem;font-weight:700;color:var(--accent);">${whenStr}</span>
+                  </div>
+                  ${renderNextSide(ev.homeAbbr, homeInfo, homeLogo)}
+                </div>
+              </div>`;
+            }
+            return `<div class="fav-game-box${ev.isLive ? ' is-live' : ''}">
+              <div class="fav-game-label"><span>${ev.isLive ? 'LIVE NOW' : label}</span><span style="color:var(--muted);">${whenStr}</span></div>
+              <div class="fav-score-row">
+                <div class="fav-team-side">
+                  <span class="fav-team-abbr">${ev.awayAbbr}</span>
+                  <div class="fav-team-score${awayWin ? ' winner' : ''}">${ev.isPre && !ev.isLive ? '-' : (ev.awayScore ?? '-')}</div>
+                </div>
+                <div class="fav-status-center">
+                  <span class="fav-status-detail">${statusText}</span>
+                </div>
+                <div class="fav-team-side">
+                  <span class="fav-team-abbr">${ev.homeAbbr}</span>
+                  <div class="fav-team-score${homeWin ? ' winner' : ''}">${ev.isPre && !ev.isLive ? '-' : (ev.homeScore ?? '-')}</div>
+                </div>
+              </div>
+            </div>`;
+          };
+          const cueLabel = liveGame && liveGame.cue ? liveGame.cue : (nextGame && nextGame.venue ? nextGame.venue : (isOffSeason ? 'Off-Season' : `${k} ScoreBoard`));
+          return `<div class="fav-team-card${liveGame ? ' is-live' : ''}">
             <div class="fav-card-head">
               <div class="fav-card-brand">
                 ${logo ? `<img class="fav-card-logo" src="${logo}" onerror="this.style.display='none'" alt="${favAbbr}" />` : ''}
                 <div>
                   <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.08em;color:var(--accent);">${k}</div>
-                  <div style="font-size:1.05rem;font-weight:800;">${name}</div>
+                  <div class="fav-card-title-row">
+                    <span style="font-size:1.05rem;font-weight:800;">${name}</span>
+                    ${metaParts.length ? `<span class="fav-team-meta">(${metaParts.join(' • ')})</span>` : ''}
+                  </div>
                 </div>
               </div>
-              <span class="badge-pill ${g && g.isLive ? 'ok' : (g && g.isFinal ? 'warn' : '')}">${stateLabel}</span>
+              <span class="badge-pill ${liveGame ? 'ok' : (isOffSeason ? 'warn' : '')}">${stateLabel}</span>
             </div>
-            ${g ? `<div class="fav-score-row">
-              <div class="fav-team-side">
-                <span class="fav-team-abbr">${g.awayAbbr}</span>
-                <div class="fav-team-score${awayWin ? ' winner' : ''}">${g.awayScore ?? '-'}</div>
-              </div>
-              <div class="fav-status-center">
-                <span class="fav-status-detail">${g.detail || stateLabel}</span>
-                <span style="font-size:0.72rem;font-weight:700;color:var(--muted);">AT</span>
-              </div>
-              <div class="fav-team-side">
-                <span class="fav-team-abbr">${g.homeAbbr}</span>
-                <div class="fav-team-score${homeWin ? ' winner' : ''}">${g.homeScore ?? '-'}</div>
-              </div>
-            </div>` : `<div class="empty-slogan" style="text-align:center;margin:auto 0;font-size:0.9rem;">No game today for <strong>${name}</strong>.</div>`}
+            ${favAbbr ? `<div class="fav-games-stack">${renderGameBox('LAST GAME', lastGame)}${renderGameBox('NEXT GAME', nextGame)}</div>` : `<div class="empty-slogan" style="text-align:center;margin:auto 0;font-size:0.9rem;">No team pinned for ${k}.</div>`}
             <div class="fav-card-footer">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${g ? `${g.awayAbbr} @ ${g.homeAbbr}` : 'Pinned Team'}</span>
-              <span class="fav-cue-chip${g && g.isLive ? ' live' : ''}">${cueLabel}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nextGame ? `${nextGame.awayAbbr} @ ${nextGame.homeAbbr}` : (lastGame ? `Last: ${lastGame.awayAbbr} @ ${lastGame.homeAbbr}` : 'Pinned Team')}</span>
+              <span class="fav-cue-chip${liveGame ? ' live' : ''}">${cueLabel}</span>
             </div>
           </div>`;
         }).join('');
