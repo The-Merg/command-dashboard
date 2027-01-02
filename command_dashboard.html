@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.87</title>
+  <title>Command Dashboard v1.88</title>
   <style>
     :root {
       --bg: #070b14;
@@ -357,7 +357,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.87</span>
+          <span class="corner-version">v1.88</span>
         </div>
       </div>
     </header>
@@ -503,7 +503,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.87</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.88</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -642,7 +642,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.87';
+    const APP_VERSION = 'v1.88';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1116,32 +1116,103 @@
       };
     }
 
+    const SPORTS_ABBR_ALIASES = {
+      NHL: { WSH: ['WSH', 'WAS'], WAS: ['WSH', 'WAS'], LA: ['LA', 'LAK'], SJ: ['SJ', 'SJS'], TB: ['TB', 'TBL'], NJ: ['NJ', 'NJD'] },
+      NFL: { WAS: ['WAS', 'WSH'], WSH: ['WAS', 'WSH'] },
+      NBA: { WAS: ['WAS', 'WSH'], WSH: ['WAS', 'WSH'], GS: ['GS', 'GSW'], SA: ['SA', 'SAS'], NY: ['NY', 'NYK'], NO: ['NO', 'NOP'] },
+      MLB: { WSH: ['WSH', 'WAS'], WAS: ['WSH', 'WAS'], ATH: ['ATH', 'OAK'], OAK: ['ATH', 'OAK'], CHW: ['CHW', 'CWS'], CWS: ['CHW', 'CWS'] }
+    };
+
+    function getTeamAbbrCandidates(leagueKey, abbr) {
+      const u = String(abbr || '').trim().toUpperCase();
+      if (!u) return [];
+      const aliases = (SPORTS_ABBR_ALIASES[leagueKey] && SPORTS_ABBR_ALIASES[leagueKey][u]) || [];
+      return Array.from(new Set([u, ...aliases]));
+    }
+
+    function matchesTeamAbbr(leagueKey, ev, favAbbr) {
+      const cands = getTeamAbbrCandidates(leagueKey, favAbbr);
+      if (!cands.length || !ev) return false;
+      return cands.includes(ev.awayAbbr) || cands.includes(ev.homeAbbr);
+    }
+
+    function parseStandingsMap(standingsJson) {
+      const map = {};
+      const walkEntries = (entries, groupName) => {
+        (entries || []).forEach((ent, idx) => {
+          const team = ent.team || {};
+          const abbr = String(team.abbreviation || '').toUpperCase();
+          if (!abbr) return;
+          const stats = ent.stats || [];
+          const findStat = names => {
+            const hit = stats.find(s => names.includes(String(s.name || s.abbreviation || '').toLowerCase()));
+            return hit ? (hit.displayValue ?? hit.value ?? '') : '';
+          };
+          const wins = findStat(['wins', 'w']);
+          const losses = findStat(['losses', 'l']);
+          const otl = findStat(['otlosses', 'otl', 'ties', 't']);
+          const recSummary = findStat(['overall', 'record', 'summary']) || (wins !== '' && losses !== '' ? (otl !== '' && Number(otl) > 0 ? `${wins}-${losses}-${otl}` : `${wins}-${losses}`) : '');
+          const pts = findStat(['points', 'pts']);
+          const rankVal = findStat(['divisionrank', 'playoffseed', 'rank']);
+          const divLabel = rankVal ? `${ordinalSuffix(rankVal)}${groupName ? ` ${groupName}` : ''}` : (groupName || '');
+          map[abbr] = {
+            record: String(recSummary || ''),
+            points: pts !== '' ? String(pts) : '',
+            divisionRank: String(divLabel || '')
+          };
+        });
+      };
+      const groups = (standingsJson && (standingsJson.children || (standingsJson.content && standingsJson.content.standings && standingsJson.content.standings.groups))) || [];
+      groups.forEach(g => {
+        const gName = String(g.shortName || g.name || '').replace(/\s*(division|conference)$/i, '').trim();
+        const entries = (g.standings && g.standings.entries) || g.entries || [];
+        walkEntries(entries, gName);
+        (g.children || []).forEach(sub => {
+          const subName = String(sub.shortName || sub.name || gName).replace(/\s*(division|conference)$/i, '').trim();
+          const subEntries = (sub.standings && sub.standings.entries) || sub.entries || [];
+          walkEntries(subEntries, subName);
+        });
+      });
+      return map;
+    }
+
+    let sportsErrors = {};
+
     async function syncSportsData() {
       const leagues = [
-        { key: 'NHL', path: 'hockey/nhl', teamsPath: 'hockey/nhl/teams' },
-        { key: 'NFL', path: 'football/nfl', teamsPath: 'football/nfl/teams' },
-        { key: 'NBA', path: 'basketball/nba', teamsPath: 'basketball/nba/teams' },
-        { key: 'MLB', path: 'baseball/mlb', teamsPath: 'baseball/mlb/teams' }
+        { key: 'NHL', path: 'hockey/nhl' },
+        { key: 'NFL', path: 'football/nfl' },
+        { key: 'NBA', path: 'basketball/nba' },
+        { key: 'MLB', path: 'baseball/mlb' }
       ];
       let okCount = 0; const ticker = [];
       await Promise.all(leagues.map(async lg => {
+        sportsErrors[lg.key] = '';
         try {
           const favAbbr = String((config.favTeams && config.favTeams[lg.key]) || '').toUpperCase();
-          const [sbRes, newsRes, teamsRes] = await Promise.all([
+          const [sbRes, newsRes, teamsRes, standRes] = await Promise.all([
             fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`),
             fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null),
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams`).catch(() => null)
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams`).catch(() => null),
+            fetch(`https://site.api.espn.com/apis/v2/sports/${lg.path}/standings`).catch(() => null)
           ]);
           const seasonState = { isOffSeason: false, seasonType: '' };
+          let sbEvents = [];
           if (sbRes && sbRes.ok) {
             const data = await sbRes.json(); okCount++;
             const stType = (data.leagues && data.leagues[0] && data.leagues[0].season && data.leagues[0].season.type) || {};
             seasonState.seasonType = String(stType.name || stType.abbreviation || '');
             seasonState.isOffSeason = stType.type === 4 || /off[\s-]*season/i.test(seasonState.seasonType);
-            sportsData[lg.key] = (data.events || []).map(normalizeEspnEvent);
+            sbEvents = (data.events || []).map(normalizeEspnEvent);
+            sportsData[lg.key] = sbEvents;
+          } else {
+            sportsErrors[lg.key] = `HTTP ${sbRes ? sbRes.status : 'ERR'}`;
           }
-          sportsSchedule[lg.key] = { ...seasonState, lastGame: null, nextGame: null };
+
+          const standingsMap = (standRes && standRes.ok) ? parseStandingsMap(await standRes.json()) : {};
           sportsLeagueMeta[lg.key] = sportsLeagueMeta[lg.key] || {};
+          let matchedTeamId = '';
+
           if (teamsRes && teamsRes.ok) {
             const tData = await teamsRes.json();
             const entries = (((tData.sports && tData.sports[0] && tData.sports[0].leagues && tData.sports[0].leagues[0] && tData.sports[0].leagues[0].teams) || []));
@@ -1153,41 +1224,65 @@
               const stats = (totalRec && Array.isArray(totalRec.stats)) ? totalRec.stats : [];
               const ptsStat = stats.find(s => /^(?:pts|points)$/i.test(String(s.name || s.abbreviation || '')));
               const rankStat = stats.find(s => /^(?:playoffseed|divisionrank|rank)$/i.test(String(s.name || s.abbreviation || '')));
+              const stEntry = standingsMap[abbr] || {};
               sportsLeagueMeta[lg.key][abbr] = {
                 id: x.team.id,
                 name: x.team.displayName || x.team.shortDisplayName || abbr,
-                record: totalRec ? String(totalRec.summary || '') : '',
-                points: ptsStat ? String(ptsStat.value ?? '') : '',
-                divisionRank: x.team.standingSummary ? String(x.team.standingSummary) : (rankStat ? ordinalSuffix(rankStat.value) : '')
+                record: stEntry.record || (totalRec ? String(totalRec.summary || '') : ''),
+                points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : ''),
+                divisionRank: stEntry.divisionRank || (x.team.standingSummary ? String(x.team.standingSummary) : (rankStat ? ordinalSuffix(rankStat.value) : ''))
               };
             });
-            const matched = entries.find(x => x && x.team && String(x.team.abbreviation || '').toUpperCase() === favAbbr);
-            if (matched && matched.team && matched.team.id) {
-              const teamId = matched.team.id;
-              const mMeta = sportsLeagueMeta[lg.key][favAbbr] || {};
-              sportsTeamMeta[lg.key] = {
-                record: mMeta.record || '',
-                points: mMeta.points || '',
-                divisionRank: mMeta.divisionRank || ''
-              };
-              try {
-                const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(teamId)}/schedule`);
-                if (schedRes && schedRes.ok) {
-                  const sJson = await schedRes.json();
-                  const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
-                  const now = new Date();
-                  const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre)).sort((a, b) => b.date - a.date);
-                  const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
-                  const liveEv = (sportsData[lg.key] || []).find(e => e.isLive && (e.awayAbbr === favAbbr || e.homeAbbr === favAbbr));
-                  sportsSchedule[lg.key].lastGame = finals[0] || null;
-                  sportsSchedule[lg.key].nextGame = liveEv || upcoming[0] || null;
-                  if (!finals.length && !upcoming.length) sportsSchedule[lg.key].isOffSeason = true;
-                }
-              } catch (eSched) {}
-            }
+            const cands = getTeamAbbrCandidates(lg.key, favAbbr);
+            const matched = entries.find(x => x && x.team && cands.includes(String(x.team.abbreviation || '').toUpperCase()));
+            if (matched && matched.team && matched.team.id) matchedTeamId = matched.team.id;
           }
+
+          Object.entries(standingsMap).forEach(([abbr, stEntry]) => {
+            sportsLeagueMeta[lg.key][abbr] = { ...(sportsLeagueMeta[lg.key][abbr] || {}), ...stEntry };
+          });
+
+          const favMeta = getTeamAbbrCandidates(lg.key, favAbbr).map(a => sportsLeagueMeta[lg.key][a]).find(Boolean) || {};
+          sportsTeamMeta[lg.key] = {
+            record: favMeta.record || '',
+            points: favMeta.points || '',
+            divisionRank: favMeta.divisionRank || ''
+          };
+
+          const favSbEvents = sbEvents.filter(e => matchesTeamAbbr(lg.key, e, favAbbr));
+          const liveEv = favSbEvents.find(e => e.isLive) || null;
+          const sbFinals = favSbEvents.filter(e => e.isFinal).sort((a, b) => (b.date || 0) - (a.date || 0));
+          const sbUpcoming = favSbEvents.filter(e => !e.isFinal && !e.isLive).sort((a, b) => (a.date || 0) - (b.date || 0));
+
+          sportsSchedule[lg.key] = {
+            ...seasonState,
+            lastGame: sbFinals[0] || null,
+            nextGame: liveEv || sbUpcoming[0] || null
+          };
+
+          if (matchedTeamId) {
+            try {
+              const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(matchedTeamId)}/schedule`);
+              if (schedRes && schedRes.ok) {
+                const sJson = await schedRes.json();
+                const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
+                const now = new Date();
+                const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre)).sort((a, b) => b.date - a.date);
+                const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
+                if (finals[0]) sportsSchedule[lg.key].lastGame = finals[0];
+                if (liveEv) sportsSchedule[lg.key].nextGame = liveEv;
+                else if (upcoming[0]) sportsSchedule[lg.key].nextGame = upcoming[0];
+                if (!seasonState.isOffSeason && !finals.length && !upcoming.length && !sbFinals.length && !sbUpcoming.length) {
+                  sportsSchedule[lg.key].isOffSeason = true;
+                }
+              }
+            } catch (eSched) {}
+          }
+
           if (newsRes && newsRes.ok) ((await newsRes.json()).articles || []).slice(0, 3).forEach(a => { if (a && a.headline) ticker.push(`${lg.key}: ${a.headline}`); });
-        } catch (e) {}
+        } catch (e) {
+          sportsErrors[lg.key] = e.message || 'Fetch error';
+        }
       }));
       sportsTickerItems = ticker;
       externalApiDiagnostics.sports = okCount > 0 ? { ok: true, msg: okCount === 4 ? 'CONNECTED' : `OK (${okCount}/4)` } : { ok: false, msg: 'FAILED' };
@@ -1218,8 +1313,8 @@
             const statusText = ev.isLive ? (ev.detail || 'LIVE') : (ev.isFinal ? (ev.detail || 'FINAL') : (ev.detail || whenStr || 'UPCOMING'));
             if (label === 'NEXT GAME' && !ev.isLive && !ev.isFinal) {
               const lMap = sportsLeagueMeta[k] || {};
-              const awayInfo = lMap[ev.awayAbbr] || {};
-              const homeInfo = lMap[ev.homeAbbr] || {};
+              const awayInfo = getTeamAbbrCandidates(k, ev.awayAbbr).map(a => lMap[a]).find(Boolean) || {};
+              const homeInfo = getTeamAbbrCandidates(k, ev.homeAbbr).map(a => lMap[a]).find(Boolean) || {};
               const awayLogo = ev.awayAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${ev.awayAbbr.toLowerCase()}.png` : '';
               const homeLogo = ev.homeAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${ev.homeAbbr.toLowerCase()}.png` : '';
               const renderNextSide = (abbr, info, logoUrl) => {
@@ -1264,7 +1359,9 @@
               </div>
             </div>`;
           };
-          const cueLabel = liveGame && liveGame.cue ? liveGame.cue : (nextGame && nextGame.venue ? nextGame.venue : (isOffSeason ? 'Off-Season' : `${k} ScoreBoard`));
+          const errMsg = sportsErrors[k] || '';
+          const cueLabel = liveGame && liveGame.cue ? liveGame.cue : (errMsg ? errMsg : (nextGame && nextGame.venue ? nextGame.venue : (isOffSeason ? 'Off-Season' : `${k} ScoreBoard`)));
+          const footerLeft = nextGame ? `${nextGame.awayAbbr} @ ${nextGame.homeAbbr}` : (lastGame ? `Last: ${lastGame.awayAbbr} @ ${lastGame.homeAbbr}` : (isOffSeason ? 'Off-Season' : 'No matchup data'));
           return `<div class="fav-team-card${liveGame ? ' is-live' : ''}">
             <div class="fav-card-head">
               <div class="fav-card-brand">
@@ -1277,11 +1374,11 @@
                   </div>
                 </div>
               </div>
-              <span class="badge-pill ${liveGame ? 'ok' : (isOffSeason ? 'warn' : '')}">${stateLabel}</span>
+              <span class="badge-pill ${liveGame ? 'ok' : (errMsg ? 'err' : (isOffSeason ? 'warn' : ''))}">${errMsg ? 'ERROR' : stateLabel}</span>
             </div>
             ${favAbbr ? `<div class="fav-games-stack">${renderGameBox('LAST GAME', lastGame)}${renderGameBox('NEXT GAME', nextGame)}</div>` : `<div class="empty-slogan" style="text-align:center;margin:auto 0;font-size:0.9rem;">No team pinned for ${k}.</div>`}
             <div class="fav-card-footer">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nextGame ? `${nextGame.awayAbbr} @ ${nextGame.homeAbbr}` : (lastGame ? `Last: ${lastGame.awayAbbr} @ ${lastGame.homeAbbr}` : 'Pinned Team')}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${footerLeft}</span>
               <span class="fav-cue-chip${liveGame ? ' live' : ''}">${cueLabel}</span>
             </div>
           </div>`;
