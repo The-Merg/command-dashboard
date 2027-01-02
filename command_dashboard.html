@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.90</title>
+  <title>Command Dashboard v1.92</title>
   <style>
     :root {
       --bg: #070b14;
@@ -163,83 +163,47 @@
     .empty-slogan { font-size: 0.82rem; color: var(--muted); font-style: italic; background: rgba(255, 255, 255, 0.025); border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; }
 
     .sports-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: stretch; height: 100%; }
-    .sb-card { background: linear-gradient(180deg, rgba(14, 23, 39, 0.94) 0%, rgba(7, 12, 22, 0.96) 100%); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 230px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3); }
-    .sb-card.is-live { border-color: rgba(52, 211, 153, 0.72); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.25), 0 12px 28px rgba(0, 0, 0, 0.38); }
-    .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 10px; }
+    .sb-card { background: linear-gradient(180deg, rgba(15, 24, 41, 0.96) 0%, rgba(7, 12, 22, 0.98) 100%); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 235px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36); }
+    .sb-card.is-live { border-color: rgba(52, 211, 153, 0.78); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.28), 0 14px 32px rgba(0, 0, 0, 0.45); }
+    .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 9px; }
     .sb-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .sb-logo { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; }
-    .sb-league-meta { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); text-transform: uppercase; }
-    .sb-team-name { font-size: 1.08rem; font-weight: 900; line-height: 1.15; }
+    .sb-logo { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+    .sb-league-meta { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+    .sb-team-name { font-size: 1.12rem; font-weight: 900; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sb-head-right { text-align: right; flex-shrink: 0; }
-    .sb-record { font-size: 1.02rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .sb-streak { font-size: 0.68rem; font-weight: 800; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; margin-top: 2px; }
-    .sb-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
-    .sb-box { background: rgba(2, 6, 14, 0.56); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; }
-    .sb-box-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-    .sb-box-top .muted { color: var(--muted); }
-    .sb-box-top .accent { color: var(--accent); }
-    .sb-wl-pill { padding: 2px 7px; border-radius: 999px; font-size: 0.64rem; font-weight: 900; }
-    .sb-wl-pill.win { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.45); }
-    .sb-wl-pill.loss { background: rgba(248, 113, 113, 0.18); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.45); }
-    .sb-match-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-    .sb-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-    .sb-side-logo { width: 32px; height: 32px; object-fit: contain; }
-    .sb-side-abbr { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.05em; }
-    .sb-side-score { font-size: 2rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-    .sb-side-score.winner { color: var(--gold); }
-    .sb-vs { font-size: 0.72rem; font-weight: 800; color: var(--muted); }
-    .sb-next-card { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: 100%; }
-    .sb-next-head { display: flex; align-items: center; gap: 10px; }
-    .sb-next-title { font-size: 0.96rem; font-weight: 800; line-height: 1.2; }
-    .sb-next-sub { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
-    .sb-next-meta { background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .sb-next-rec { font-size: 0.92rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .sb-next-div { font-size: 0.7rem; font-weight: 800; color: var(--accent); text-align: right; }
-    .sb-offseason-big { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.06em; color: var(--gold); text-align: center; margin: auto 0; }
-    .sb-live-cabinet { background: linear-gradient(180deg, rgba(16, 44, 36, 0.72) 0%, rgba(7, 15, 22, 0.94) 100%); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 12px; align-items: center; flex: 1; }
-    .sb-live-teams { display: flex; flex-direction: column; gap: 8px; }
-    .sb-live-team-row { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; background: rgba(2, 6, 14, 0.48); border: 1px solid rgba(148, 163, 184, 0.14); }
-    .sb-live-team-row.leader { border-color: rgba(251, 191, 36, 0.48); }
-    .sb-live-score { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .sb-live-score.leader { color: var(--gold); }
-    .sb-live-clock-panel { background: rgba(2, 6, 14, 0.72); border: 1px solid rgba(248, 113, 113, 0.45); border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; height: 100%; }
-    .sb-live-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 900; letter-spacing: 0.08em; color: #fecaca; background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(248, 113, 113, 0.6); padding: 2px 8px; border-radius: 999px; }
-    .sb-live-clock { font-size: 1.55rem; font-weight: 900; color: #f87171; font-variant-numeric: tabular-nums; line-height: 1.05; }
-    .sb-live-period { font-size: 0.76rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; }
-    .sb-live-sit { font-size: 0.7rem; font-weight: 700; color: var(--accent); }
-    .sb-linescore-mini { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-    .sb-linescore-mini th, .sb-linescore-mini td { padding: 4px 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); text-align: center; }
-    .sb-linescore-mini th { color: var(--muted); font-size: 0.66rem; }
-    .sb-linescore-mini td:first-child, .sb-linescore-mini th:first-child { text-align: left; }
-    .fav-team-card { background: linear-gradient(180deg, rgba(14, 23, 39, 0.92) 0%, rgba(7, 12, 22, 0.94) 100%); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 215px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28); }
-    .fav-team-card.is-live { border-color: rgba(52, 211, 153, 0.72); border-top-color: var(--green); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35); }
-    .fav-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 10px; }
-    .fav-card-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .fav-card-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    .fav-team-meta { font-size: 0.78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
-    .fav-card-logo { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
-    .fav-games-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .fav-game-box { background: rgba(2, 6, 14, 0.52); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
-    .fav-next-matchup { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; }
-    .fav-next-team { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; min-width: 0; }
-    .fav-next-logo { width: 34px; height: 34px; object-fit: contain; }
-    .fav-next-name { font-size: 0.78rem; font-weight: 800; line-height: 1.15; word-break: break-word; }
-    .fav-next-rec { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
-    .fav-next-pts-box { margin-top: 2px; padding: 4px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(148, 163, 184, 0.16); width: 100%; }
-    .fav-next-pts { font-size: 0.95rem; font-weight: 900; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .fav-next-rank { font-size: 0.64rem; font-weight: 700; color: var(--muted); line-height: 1.2; margin-top: 1px; }
-    .fav-game-box.is-live { border-color: rgba(52, 211, 153, 0.65); }
-    .fav-game-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .fav-score-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-    .fav-team-side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-    .fav-team-abbr { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; }
-    .fav-team-score { font-size: 2.45rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-    .fav-team-score.winner { color: var(--gold); }
-    .fav-status-center { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 96px; }
-    .fav-status-detail { font-size: 0.82rem; font-weight: 800; color: var(--text); text-align: center; letter-spacing: 0.04em; }
-    .fav-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(148, 163, 184, 0.14); font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-    .fav-cue-chip { padding: 3px 9px; border-radius: 999px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
-    .fav-cue-chip.live { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.5); color: var(--green); }
+    .sb-record { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .sb-streak { font-size: 0.66rem; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+    .sb-split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .sb-tile { background: rgba(4, 9, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+    .sb-tile.is-live { border-color: rgba(248, 113, 113, 0.68); background: linear-gradient(180deg, rgba(20, 56, 45, 0.62) 0%, rgba(7, 13, 24, 0.94) 100%); }
+    .sb-tile-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; }
+    .sb-tile-hdr .tag { color: var(--muted); }
+    .sb-tile-hdr .when { color: var(--accent); text-align: right; }
+    .sb-live-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.08em; color: #fecaca; background: rgba(239, 68, 68, 0.28); border: 1px solid rgba(248, 113, 113, 0.65); padding: 2px 8px; border-radius: 999px; }
+    .sb-score-stage { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; flex: 1; }
+    .sb-team-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .sb-team-col img { width: 34px; height: 34px; object-fit: contain; }
+    .sb-team-col .abbr { font-size: 0.82rem; font-weight: 900; letter-spacing: 0.06em; }
+    .sb-team-col .score { font-size: 1.95rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .sb-team-col .score.win { color: var(--gold); }
+    .sb-center-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sb-center-col .vs { font-size: 0.72rem; font-weight: 800; color: var(--muted); }
+    .sb-center-col .clock { font-size: 0.9rem; font-weight: 900; color: var(--red); font-variant-numeric: tabular-nums; }
+    .sb-wl { padding: 2px 8px; border-radius: 6px; font-size: 0.64rem; font-weight: 900; letter-spacing: 0.05em; }
+    .sb-wl.w { background: rgba(52, 211, 153, 0.2); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.5); }
+    .sb-wl.l { background: rgba(248, 113, 113, 0.2); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.5); }
+    .sb-opp-row { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+    .sb-opp-row img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+    .sb-opp-name { font-size: 0.98rem; font-weight: 900; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-opp-standing-box { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+    .sb-opp-standing-box .rec { font-size: 1rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+    .sb-opp-standing-box .div { font-size: 0.66rem; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .sb-offseason-status { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: 1; text-align: center; }
+    .sb-offseason-status .big { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.08em; color: var(--text); }
+    .sb-linescore-tbl { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+    .sb-linescore-tbl th, .sb-linescore-tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); text-align: center; }
+    .sb-linescore-tbl th { color: var(--muted); font-size: 0.62rem; }
+    .sb-linescore-tbl td:first-child, .sb-linescore-tbl th:first-child { text-align: left; }
     .sports-ticker-bar { display: flex; align-items: center; gap: 12px; background: rgba(7, 13, 26, 0.92); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 8px 12px; overflow: hidden; flex-shrink: 0; }
     .sports-ticker-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: #04101c; background: var(--accent); padding: 3px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
     .sports-ticker-viewport { flex: 1; overflow: hidden; white-space: nowrap; position: relative; }
@@ -405,7 +369,7 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds"><span class="spin-arrow">↻</span></button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.90</span>
+          <span class="corner-version">v1.92</span>
         </div>
       </div>
     </header>
@@ -551,7 +515,7 @@
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.90</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.92</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -690,7 +654,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.90';
+    const APP_VERSION = 'v1.92';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -1320,93 +1284,7 @@
               const ptsStat = stats.find(s => /^(?:pts|points)$/i.test(String(s.name || s.abbreviation || '')));
               const rankStat = stats.find(s => /^(?:playoffseed|divisionrank|rank)$/i.test(String(s.name || s.abbreviation || '')));
               const stEntry = standingsMap[abbr] || {};
-              const streakStat = stats.find(s => /^(?:streak|strk)$/i.test(String(s.name || s.abbreviation || '')));
-              const pctStat = stats.find(s => /^(?:winpercent|pct)$/i.test(String(s.name || s.abbreviation || '')));
-              const rawSummary = totalRec ? String(totalRec.summary || '') : '';
-              const partsRec = rawSummary.split('-').map(Number);
-              let computedPct = '';
-              if (pctStat && isFinite(Number(pctStat.value))) {
-                const v = Number(pctStat.value);
-                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
-              } else if (partsRec.length >= 2 && isFinite(partsRec[0]) && isFinite(partsRec[1]) && (partsRec[0] + partsRec[1]) > 0) {
-                const v = partsRec[0] / (partsRec[0] + partsRec[1]);
-                computedPct = v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, '');
-              }
-              const divSummary = x.team.standingSummary ? String(x.team.standingSummary) : '';
-              const isDivSummary = /division|east|west|north|south|central|atlantic|metropolitan|pacific/i.test(divSummary);
-              sportsLeagueMeta[lg.key][abbr] = {
-                id: x.team.id,
-                name: x.team.displayName || x.team.shortDisplayName || abbr,
-                record: stEntry.record || rawSummary,
-                winPct: stEntry.winPct || computedPct,
-                streak: stEntry.streak || (streakStat ? String(streakStat.displayValue ?? streakStat.value ?? '') : ''),
-                points: stEntry.points || (ptsStat ? String(ptsStat.value ?? '') : ''),
-                divisionRank: stEntry.divisionRank || (isDivSummary ? divSummary : (rankStat ? `#${rankStat.value}` : '')),
-                divisionName: stEntry.divisionName || (isDivSummary ? divSummary : '')
-              };
-            });
-            const cands = getTeamAbbrCandidates(lg.key, favAbbr);
-            const matched = entries.find(x => x && x.team && cands.includes(String(x.team.abbreviation || '').toUpperCase()));
-            if (matched && matched.team && matched.team.id) matchedTeamId = matched.team.id;
-          }
-
-          Object.entries(standingsMap).forEach(([abbr, stEntry]) => {
-            sportsLeagueMeta[lg.key][abbr] = { ...(sportsLeagueMeta[lg.key][abbr] || {}), ...stEntry };
-          });
-
-          const favMeta = getTeamAbbrCandidates(lg.key, favAbbr).map(a => sportsLeagueMeta[lg.key][a]).find(Boolean) || {};
-          sportsTeamMeta[lg.key] = {
-            record: favMeta.record || '',
-            winPct: favMeta.winPct || '',
-            streak: favMeta.streak || '',
-            points: favMeta.points || '',
-            divisionRank: favMeta.divisionRank || '',
-            divisionName: favMeta.divisionName || ''
-          };
-
-          const favSbEvents = sbEvents.filter(e => matchesTeamAbbr(lg.key, e, favAbbr));
-          const liveEv = favSbEvents.find(e => e.isLive) || null;
-          const sbFinals = favSbEvents.filter(e => e.isFinal).sort((a, b) => (b.date || 0) - (a.date || 0));
-          const sbUpcoming = favSbEvents.filter(e => !e.isFinal && !e.isLive).sort((a, b) => (a.date || 0) - (b.date || 0));
-
-          sportsSchedule[lg.key] = {
-            ...seasonState,
-            lastGame: sbFinals[0] || null,
-            nextGame: liveEv || sbUpcoming[0] || null
-          };
-
-          if (matchedTeamId) {
-            try {
-              const schedRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${encodeURIComponent(matchedTeamId)}/schedule`);
-              if (schedRes && schedRes.ok) {
-                const sJson = await schedRes.json();
-                const events = (sJson.events || []).map(normalizeEspnEvent).filter(e => e.date && !isNaN(e.date));
-                const now = new Date();
-                const finals = events.filter(e => e.isFinal || (e.date < now && !e.isPre)).sort((a, b) => b.date - a.date);
-                const upcoming = events.filter(e => e.isLive || e.date >= now).sort((a, b) => a.date - b.date);
-                if (finals[0]) sportsSchedule[lg.key].lastGame = finals[0];
-                if (liveEv) sportsSchedule[lg.key].nextGame = liveEv;
-                else if (upcoming[0]) sportsSchedule[lg.key].nextGame = upcoming[0];
-                if (!seasonState.isOffSeason && !finals.length && !upcoming.length && !sbFinals.length && !sbUpcoming.length) {
-                  sportsSchedule[lg.key].isOffSeason = true;
-                }
-              }
-            } catch (eSched) {}
-          }
-
-          if (newsRes && newsRes.ok) ((await newsRes.json()).articles || []).slice(0, 3).forEach(a => { if (a && a.headline) ticker.push(`${lg.key}: ${a.headline}`); });
-        } catch (e) {
-          sportsErrors[lg.key] = e.message || 'Fetch error';
-        }
-      }));
-      sportsTickerItems = ticker;
-      externalApiDiagnostics.sports = okCount > 0 ? { ok: true, msg: okCount === 4 ? 'CONNECTED' : `OK (${okCount}/4)` } : { ok: false, msg: 'FAILED' };
-      updateExternalApiPill('sports'); renderSportsAndRadar();
-    }
-
-    async function renderSportsAndRadar() {
-      const grid = document.getElementById('sports-board-grid');
-      if (grid) {
+              const streakStat = stats.find(s => /^(?:streak|strk)$/i.test(String(s.n      if (grid) {
         const leaguePath = { NHL: 'nhl', NFL: 'nfl', NBA: 'nba', MLB: 'mlb' };
         grid.innerHTML = ['NHL', 'NFL', 'NBA', 'MLB'].map(k => {
           const favAbbr = String((config.favTeams && config.favTeams[k]) || '').toUpperCase();
@@ -1433,61 +1311,142 @@
             return { abbr, name: info.name || fallbackName || abbr, record: info.record || '', divRank: info.divisionRank || '', logo: sLogo };
           };
 
-          const renderLiveBody = ev => {
-            const away = resolveSide(ev.awayAbbr, ev.awayName);
-            const home = resolveSide(ev.homeAbbr, ev.homeName);
-            const aScore = ev.awayScore ?? 0, hScore = ev.homeScore ?? 0;
-            const awayLeads = aScore > hScore, homeLeads = hScore > aScore;
-            const periodLabel = ev.detail || (ev.period ? `PERIOD ${ev.period}` : 'LIVE');
-            if (k === 'MLB') {
-              const rA = ev.awayScore ?? 0, rH = ev.homeScore ?? 0;
-              const hA = ev.awayHits ?? (ev.awayLinescores.length ? ev.awayLinescores.reduce((a, b) => a + b, 0) : '-');
-              const hH = ev.homeHits ?? (ev.homeLinescores.length ? ev.homeLinescores.reduce((a, b) => a + b, 0) : '-');
-              const eA = ev.awayErrors ?? 0, eH = ev.homeErrors ?? 0;
-              return `<div class="sb-live-cabinet" style="grid-template-columns:1.5fr 0.8fr;">
-                <table class="sb-linescore-mini">
-                  <thead><tr><th>CLUB</th><th>R</th><th>H</th><th>E</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>${away.name}</strong></td><td><strong>${rA}</strong></td><td>${hA}</td><td>${eA}</td></tr>
-                    <tr><td><strong>${home.name}</strong></td><td><strong>${rH}</strong></td><td>${hH}</td><td>${eH}</td></tr>
-                  </tbody>
-                </table>
-                <div class="sb-live-clock-panel">
-                  <span class="sb-live-badge">● LIVE</span>
-                  <div class="sb-live-period">${periodLabel}</div>
-                  ${ev.cue ? `<div class="sb-live-sit">${ev.cue}</div>` : ''}
+          const renderLeftTile = () => {
+            if (liveGame) {
+              const away = resolveSide(liveGame.awayAbbr, liveGame.awayName);
+              const home = resolveSide(liveGame.homeAbbr, liveGame.homeName);
+              const periodLabel = liveGame.detail || (liveGame.period ? `PERIOD ${liveGame.period}` : 'LIVE');
+              if (k === 'MLB') {
+                const rA = liveGame.awayScore ?? 0, rH = liveGame.homeScore ?? 0;
+                const hA = liveGame.awayHits ?? (liveGame.awayLinescores.length ? liveGame.awayLinescores.reduce((a, b) => a + b, 0) : '-');
+                const hH = liveGame.homeHits ?? (liveGame.homeLinescores.length ? liveGame.homeLinescores.reduce((a, b) => a + b, 0) : '-');
+                const eA = liveGame.awayErrors ?? 0, eH = liveGame.homeErrors ?? 0;
+                return `<div class="sb-tile is-live">
+                  <div class="sb-tile-hdr"><span class="sb-live-pill">● LIVE</span><span class="when">${periodLabel}</span></div>
+                  <table class="sb-linescore-tbl">
+                    <thead><tr><th>CLUB</th><th>R</th><th>H</th><th>E</th></tr></thead>
+                    <tbody>
+                      <tr><td><strong>${away.abbr}</strong></td><td><strong>${rA}</strong></td><td>${hA}</td><td>${eA}</td></tr>
+                      <tr><td><strong>${home.abbr}</strong></td><td><strong>${rH}</strong></td><td>${hH}</td><td>${eH}</td></tr>
+                    </tbody>
+                  </table>
+                  ${liveGame.cue ? `<div style="font-size:0.68rem;color:var(--accent);font-weight:800;text-align:center;">${liveGame.cue}</div>` : ''}
+                </div>`;
+              }
+              const aLead = (liveGame.awayScore ?? 0) > (liveGame.homeScore ?? 0);
+              const hLead = (liveGame.homeScore ?? 0) > (liveGame.awayScore ?? 0);
+              return `<div class="sb-tile is-live">
+                <div class="sb-tile-hdr"><span class="sb-live-pill">● LIVE</span><span class="when">${periodLabel}</span></div>
+                <div class="sb-score-stage">
+                  <div class="sb-team-col">
+                    ${away.logo ? `<img src="${away.logo}" onerror="this.style.display='none'" alt="${away.abbr}" />` : ''}
+                    <span class="abbr">${away.abbr}${liveGame.possessionSide === 'away' ? ' •' : ''}</span>
+                    <span class="score${aLead ? ' win' : ''}">${liveGame.awayScore ?? '-'}</span>
+                  </div>
+                  <div class="sb-center-col">
+                    <span class="vs">VS</span>
+                    ${liveGame.clock ? `<span class="clock">${liveGame.clock}</span>` : ''}
+                  </div>
+                  <div class="sb-team-col">
+                    ${home.logo ? `<img src="${home.logo}" onerror="this.style.display='none'" alt="${home.abbr}" />` : ''}
+                    <span class="abbr">${home.abbr}${liveGame.possessionSide === 'home' ? ' •' : ''}</span>
+                    <span class="score${hLead ? ' win' : ''}">${liveGame.homeScore ?? '-'}</span>
+                  </div>
+                </div>
+                ${liveGame.cue ? `<div style="font-size:0.68rem;color:var(--accent);font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${liveGame.cue}</div>` : ''}
+              </div>`;
+            }
+            if (!lastGame) {
+              const daysBadge = (isOffSeason && daysToNext !== null) ? `<span class="badge-pill warn">${daysToNext} DAYS AWAY</span>` : '';
+              return `<div class="sb-tile">
+                <div class="sb-tile-hdr"><span class="tag">${isOffSeason ? 'SEASON STATUS' : 'LAST GAME'}</span>${daysBadge}</div>
+                <div class="sb-offseason-status">
+                  <div class="${isOffSeason ? 'big' : 'empty-slogan'}">${isOffSeason ? 'OFFSEASON' : 'No recent game'}</div>
                 </div>
               </div>`;
             }
-            return `<div class="sb-live-cabinet">
-              <div class="sb-live-teams">
-                <div class="sb-live-team-row${awayLeads ? ' leader' : ''}">
-                  ${away.logo ? `<img src="${away.logo}" onerror="this.style.display='none'" alt="${away.abbr}" style="width:28px;height:28px;object-fit:contain;" />` : '<span></span>'}
-                  <span style="font-size:0.88rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${away.name}${ev.possessionSide === 'away' ? ' •' : ''}</span>
-                  <span class="sb-live-score${awayLeads ? ' leader' : ''}">${ev.awayScore ?? '-'}</span>
+            const away = resolveSide(lastGame.awayAbbr, lastGame.awayName);
+            const home = resolveSide(lastGame.homeAbbr, lastGame.homeName);
+            const favIsHome = getTeamAbbrCandidates(k, favAbbr).includes(lastGame.homeAbbr);
+            const favScore = favIsHome ? lastGame.homeScore : lastGame.awayScore;
+            const oppScore = favIsHome ? lastGame.awayScore : lastGame.homeScore;
+            const isWin = favScore !== null && oppScore !== null && favScore > oppScore;
+            const aWin = lastGame.awayScore !== null && lastGame.homeScore !== null && lastGame.awayScore > lastGame.homeScore;
+            const hWin = lastGame.awayScore !== null && lastGame.homeScore !== null && lastGame.homeScore > lastGame.awayScore;
+            const dtStr = lastGame.date && !isNaN(lastGame.date) ? lastGame.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+            return `<div class="sb-tile">
+              <div class="sb-tile-hdr"><span class="tag">${dtStr ? `${dtStr} • ` : ''}FINAL</span><span class="sb-wl ${isWin ? 'w' : 'l'}">${isWin ? 'WIN' : 'LOSS'}</span></div>
+              <div class="sb-score-stage">
+                <div class="sb-team-col">
+                  ${away.logo ? `<img src="${away.logo}" onerror="this.style.display='none'" alt="${away.abbr}" />` : ''}
+                  <span class="abbr">${away.abbr}</span>
+                  <span class="score${aWin ? ' win' : ''}">${lastGame.awayScore ?? '-'}</span>
                 </div>
-                <div class="sb-live-team-row${homeLeads ? ' leader' : ''}">
-                  ${home.logo ? `<img src="${home.logo}" onerror="this.style.display='none'" alt="${home.abbr}" style="width:28px;height:28px;object-fit:contain;" />` : '<span></span>'}
-                  <span style="font-size:0.88rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${home.name}${ev.possessionSide === 'home' ? ' •' : ''}</span>
-                  <span class="sb-live-score${homeLeads ? ' leader' : ''}">${ev.homeScore ?? '-'}</span>
+                <div class="sb-center-col"><span class="vs">VS</span></div>
+                <div class="sb-team-col">
+                  ${home.logo ? `<img src="${home.logo}" onerror="this.style.display='none'" alt="${home.abbr}" />` : ''}
+                  <span class="abbr">${home.abbr}</span>
+                  <span class="score${hWin ? ' win' : ''}">${lastGame.homeScore ?? '-'}</span>
                 </div>
-              </div>
-              <div class="sb-live-clock-panel">
-                <span class="sb-live-badge">● LIVE</span>
-                <div class="sb-live-period">${periodLabel}</div>
-                ${ev.clock ? `<div class="sb-live-clock">${ev.clock}</div>` : ''}
-                ${ev.cue ? `<div class="sb-live-sit">${ev.cue}</div>` : ''}
               </div>
             </div>`;
           };
 
-          const renderLastBox = ev => {
+          const renderRightTile = () => {
+            const topLabel = isOffSeason ? 'OPENING DAY' : 'NEXT GAME';
+            const ev = liveGame || nextGame;
             if (!ev) {
-              const daysBadge = (isOffSeason && daysToNext !== null) ? `<span class="badge-pill warn">${daysToNext} DAYS AWAY</span>` : '';
-              return `<div class="sb-box"><div class="sb-box-top"><span class="accent">${isOffSeason ? 'SEASON STATUS' : 'LAST GAME'}</span>${daysBadge}</div><div class="${isOffSeason ? 'sb-offseason-big' : 'empty-slogan'}" style="${isOffSeason ? '' : 'text-align:center;margin:auto 0;'}">${isOffSeason ? 'OFFSEASON' : 'No recent game'}</div></div>`;
+              return `<div class="sb-tile"><div class="sb-tile-hdr"><span class="tag">${topLabel}</span></div><div class="empty-slogan" style="text-align:center;margin:auto 0;">None scheduled</div></div>`;
             }
-            const away = resolveSide(ev.awayAbbr, ev.awayName);
-            const home = resolveSide(ev.homeAbbr, ev.homeName);
+            const favIsHome = getTeamAbbrCandidates(k, favAbbr).includes(ev.homeAbbr);
+            const oppAbbr = favIsHome ? ev.awayAbbr : ev.homeAbbr;
+            const opp = resolveSide(oppAbbr, favIsHome ? ev.awayName : ev.homeName);
+            const prefix = favIsHome ? 'vs' : '@';
+            const dtStr = ev.date && !isNaN(ev.date)
+              ? ev.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' • ' + ev.date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+              : (ev.detail || '');
+            const oppDivClean = String(opp.divRank || '').replace(/\s*(division|conference)$/i, '').trim();
+            return `<div class="sb-tile">
+              <div class="sb-tile-hdr"><span class="tag">${topLabel}</span><span class="when">${dtStr}</span></div>
+              <div class="sb-opp-row">
+                ${opp.logo ? `<img src="${opp.logo}" onerror="this.style.display='none'" alt="${opp.abbr}" />` : ''}
+                <div class="sb-opp-name">${prefix} ${opp.name}</div>
+              </div>
+              <div class="sb-opp-standing-box">
+                <div class="rec">${opp.record || '—'}</div>
+                ${oppDivClean ? `<div class="div">${oppDivClean}</div>` : ''}
+              </div>
+            </div>`;
+          };
+
+          const headBadge = errMsg
+            ? `<span class="badge-pill err">ERROR</span>`
+            : (liveGame ? `<span class="badge-pill ok">● LIVE</span>` : '');
+
+          return `<div class="sb-card${liveGame ? ' is-live' : ''}">
+            <div class="sb-head">
+              <div class="sb-brand">
+                ${logo ? `<img class="sb-logo" src="${logo}" onerror="this.style.display='none'" alt="${favAbbr}" />` : ''}
+                <div style="min-width:0;">
+                  <div class="sb-league-meta">${headSubParts.join(' • ')}</div>
+                  <div class="sb-team-name">${name}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${headBadge}
+                <div class="sb-head-right">
+                  <div class="sb-record">${recText}</div>
+                  ${streakText ? `<div class="sb-streak">${streakText}</div>` : ''}
+                </div>
+              </div>
+            </div>
+            ${!favAbbr
+              ? `<div class="empty-slogan" style="text-align:center;margin:auto 0;">No team pinned for ${k}.</div>`
+              : `<div class="sb-split-row">${renderLeftTile()}${renderRightTile()}</div>`}
+          </div>`;
+        }).join('');
+      }
+Name);
             const favIsHome = getTeamAbbrCandidates(k, favAbbr).includes(ev.homeAbbr);
             const favScore = favIsHome ? ev.homeScore : ev.awayScore;
             const oppScore = favIsHome ? ev.awayScore : ev.homeScore;
