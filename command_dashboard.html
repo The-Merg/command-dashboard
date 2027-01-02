@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.69</title>
+  <title>Command Dashboard v1.70</title>
   <style>
     :root {
       --bg: #070b14;
@@ -174,17 +174,18 @@
     .sports-ticker-track:hover { animation-play-state: paused; }
     @keyframes sportsTickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
     .radar-frame { flex: 1; width: 100%; min-height: 220px; border: 1px solid var(--border); border-radius: 12px; background: #070d1a; }
+    .leave-pulse { animation: leavePulse 1.2s ease-in-out infinite; }
+    @keyframes leavePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
     .cycle-progress-wrap { width: 240px; height: 3px; background: rgba(148, 163, 184, 0.2); border-radius: 999px; overflow: hidden; margin: 0 auto; }
     .cycle-progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 1s linear; }
     #night-dim-overlay { position: fixed; inset: 0; background: rgba(10, 6, 2, 0.48); pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 85; }
     #night-dim-overlay.active { opacity: 1; }
     .unlogged-row { display: block; text-decoration: none; color: inherit; font-size: 0.75rem; border-top: 1px solid var(--border); padding-top: 5px; cursor: pointer; }
     .unlogged-row:hover { background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
-    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 6px; letter-spacing: 0.03em; }
+    .age-pill { display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.03em; }
     .age-pill.amber { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.5); }
     .age-pill.crimson { background: rgba(248, 113, 113, 0.22); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.55); }
 
-    /* Weather 5-Day Outlook */
     .wx-day-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; flex: 1; align-items: stretch; }
     .wx-tile { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 4px; }
     .wx-tile-day { font-size: 0.74rem; font-weight: 800; color: var(--accent); letter-spacing: 0.05em; }
@@ -270,33 +271,9 @@
     .work-day-times input { width: 100%; padding: 4px 3px; text-align: center; font-size: 0.72rem; background: #070d1a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
 
     .zip-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
-    .zip-matches {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      z-index: 130;
-      max-height: 190px;
-      overflow-y: auto;
-      background: #08101d;
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      border-radius: 8px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
-      display: none;
-    }
+    .zip-matches { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 130; max-height: 190px; overflow-y: auto; background: #08101d; border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75); display: none; }
     .zip-matches.open { display: block; }
-    .zip-match-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-      color: var(--text);
-      padding: 7px 10px;
-      font-size: 0.76rem;
-      font-family: inherit;
-      cursor: pointer;
-    }
+    .zip-match-item { width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid rgba(148, 163, 184, 0.16); color: var(--text); padding: 7px 10px; font-size: 0.76rem; font-family: inherit; cursor: pointer; }
     .zip-match-item:last-child { border-bottom: 0; }
     .zip-match-item:hover { background: rgba(56, 189, 248, 0.18); color: #fff; }
 
@@ -317,7 +294,6 @@
 </head>
 <body class="theme-modern">
   <div id="dashboard-root">
-    <!-- Top Header -->
     <header class="dash-header">
       <div class="clock-group">
         <div class="clock-time" id="clock-time">--:-- <span class="clock-ampm" id="clock-ampm">--</span></div>
@@ -351,12 +327,11 @@
           <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
           <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version">v1.69</span>
+          <span class="corner-version">v1.70</span>
         </div>
       </div>
     </header>
 
-    <!-- Universal Calendar Filter Bar -->
     <div class="cal-bar">
       <div class="cal-bar-left" id="cal-legend-bar">
         <span class="cal-bar-label">CALENDARS</span>
@@ -367,100 +342,62 @@
       </div>
     </div>
 
-    <!-- 6-Channel Stage -->
     <main class="stage">
-      <!-- CH 01 -->
       <section class="page page-ch1 active" id="page-0">
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">📅 Today &amp; Tomorrow</div>
-            <span class="badge-pill" id="ch1-focus-count">0 items</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">📅 Today &amp; Tomorrow</div><span class="badge-pill" id="ch1-focus-count">0 items</span></div>
           <div class="scroll-area" id="today-tomorrow-list"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">🗓 Upcoming (Days 3–14)</div>
-            <span class="badge-pill" id="ch1-upcoming-count">0 Upcoming</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">🗓 Upcoming (Days 3–14)</div><span class="badge-pill" id="ch1-upcoming-count">0 Upcoming</span></div>
           <div class="scroll-area" id="upcoming-list"></div>
         </div>
         <div class="right-col-stack">
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">🚨 On-Call Rotation</div>
-              <span class="badge-pill warn" id="oncall-status-badge">0 rotation(s)</span>
-            </div>
+            <div class="panel-header"><div class="panel-title">🚨 On-Call Rotation</div><span class="badge-pill warn" id="oncall-status-badge">0 rotation(s)</span></div>
             <div class="scroll-area" id="oncall-list"></div>
           </div>
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">☁ 5-Day Outlook</div>
-              <span class="badge-pill" id="wx-outlook-loc"></span>
-            </div>
+            <div class="panel-header"><div class="panel-title">☁ 5-Day Outlook</div><span class="badge-pill" id="wx-outlook-loc"></span></div>
             <div class="wx-day-row" id="wx-5day-row"></div>
           </div>
         </div>
       </section>
 
-      <!-- CH 02 -->
       <section class="page page-ch2" id="page-1">
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">🔭 Horizon (Days 15–30)</div>
-            <span class="badge-pill">Extended</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">🔭 Horizon (Days 15–30)</div><span class="badge-pill">Extended</span></div>
           <div class="scroll-area" id="horizon-list"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">📊 30-Day Look-Ahead</div>
-            <span class="badge-pill" id="lookahead-total">0 events</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">📊 30-Day Look-Ahead</div><span class="badge-pill" id="lookahead-total">0 events</span></div>
           <div class="scroll-area" id="lookahead-body"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">☑ Tasks</div>
-            <span class="badge-pill" id="tasks-open-badge">Not Set</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">☑ Tasks</div><span class="badge-pill" id="tasks-open-badge">Not Set</span></div>
           <div class="scroll-area" id="tasks-list"></div>
         </div>
       </section>
 
-      <!-- CH 03 -->
       <section class="page page-ch3" id="page-2">
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">🌐 Chinese OTG</div>
-            <span class="badge-pill" id="otg-status-pill">No URL Set</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">🌐 Chinese OTG</div><span class="badge-pill" id="otg-status-pill">No URL Set</span></div>
           <div class="scroll-area" id="otg-body"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">📁 MCB-CID Call-Out Log</div>
-            <span class="badge-pill" id="mcb-status-pill">No URL Set</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">📁 MCB-CID Call-Out Log</div><span class="badge-pill" id="mcb-status-pill">No URL Set</span></div>
           <div class="scroll-area" id="mcb-body"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">🛡 Duty Status</div>
-            <span class="badge-pill ok" id="ch3-tally-badge">OFF-DUTY</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">🛡 Duty Status</div><span class="badge-pill ok" id="ch3-tally-badge">OFF-DUTY</span></div>
           <div class="scroll-area" id="ch3-tally-body"></div>
         </div>
       </section>
 
-      <!-- CH 04 -->
       <section class="page page-ch4" id="page-3">
         <div class="ch4-left-stack">
           <div class="panel" style="overflow:visible;">
-            <div class="panel-header">
-              <div class="panel-title">🚗 Commute Check</div>
-              <span class="badge-pill" id="commute-loc-badge" style="display:none;">Auto (Time)</span>
-            </div>
+            <div class="panel-header"><div class="panel-title">🚗 Commute Check</div><span class="badge-pill" id="commute-loc-badge" style="display:none;">Auto (Time)</span></div>
             <div class="commute-controls">
               <div class="seg-group">
                 <button class="seg-btn" id="btn-loc-home">AT HOME</button>
@@ -473,75 +410,49 @@
             <div id="commute-hero-container"></div>
           </div>
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">🧭 Appointment Commute Outlook</div>
-              <span class="badge-pill" id="appt-skipped-badge">0 skipped</span>
-            </div>
+            <div class="panel-header"><div class="panel-title">🧭 Appointment Commute Outlook</div><span class="badge-pill" id="appt-skipped-badge">0 skipped</span></div>
             <div class="scroll-area" id="appt-commute-list"></div>
           </div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">⚠ NWS Alerts &amp; Travel</div>
-            <span class="badge-pill ok" id="nws-status-pill">Live</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">⚠ NWS Alerts &amp; Travel</div><span class="badge-pill ok" id="nws-status-pill">Live</span></div>
           <div class="scroll-area" id="nws-alerts-list"></div>
         </div>
         <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">📡 NOVA &amp; Metro Headlines</div>
-            <span class="badge-pill" id="headlines-badge">Regional</span>
-          </div>
+          <div class="panel-header"><div class="panel-title">📡 NOVA &amp; Metro Headlines</div><span class="badge-pill" id="headlines-badge">Regional</span></div>
           <div class="scroll-area" id="headlines-list"></div>
         </div>
       </section>
 
-      <!-- CH 05 -->
       <section class="page page-ch5" id="page-4">
         <div class="ch4-left-stack">
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">☁ 5-Day Outlook</div>
-            </div>
+            <div class="panel-header"><div class="panel-title">☁ 5-Day Outlook</div></div>
             <div class="wx-day-row" id="ch5-wx-5day-row"></div>
           </div>
           <div class="panel" style="flex:1;">
-            <div class="panel-header">
-              <div class="panel-title">🌡 Hourly Outlook</div>
-              <span class="badge-pill">Next 12h</span>
-            </div>
+            <div class="panel-header"><div class="panel-title">🌡 Hourly Outlook</div><span class="badge-pill">Next 12h</span></div>
             <div class="scroll-area" id="hourly-wx-list"></div>
           </div>
         </div>
         <div class="panel" id="ch5-radar-panel">
-          <div class="panel-header">
-            <div class="panel-title">🌧 Local Weather Radar</div>
-          </div>
+          <div class="panel-header"><div class="panel-title">🌧 Local Weather Radar</div></div>
           <iframe class="radar-frame" id="radar-iframe" loading="lazy" referrerpolicy="no-referrer" title="Local Weather Radar Loop"></iframe>
         </div>
       </section>
 
-      <!-- CH 06 -->
       <section class="page page-ch6" id="page-5">
         <div class="panel" id="ch6-sports-panel">
-          <div class="panel-header">
-            <div class="panel-title">🏆 My Teams — Sports Scoreboard</div>
-            <span class="badge-pill ok" id="sports-status-pill">ESPN</span>
-          </div>
-          <div class="scroll-area">
-            <div class="sports-grid" id="sports-board-grid"></div>
-          </div>
+          <div class="panel-header"><div class="panel-title">🏆 My Teams — Sports Scoreboard</div><span class="badge-pill ok" id="sports-status-pill">ESPN</span></div>
+          <div class="scroll-area"><div class="sports-grid" id="sports-board-grid"></div></div>
           <div class="sports-ticker-bar">
             <span class="sports-ticker-label">ESPN TICKER</span>
-            <div class="sports-ticker-viewport">
-              <div class="sports-ticker-track" id="sports-ticker-track">Loading live sports headlines...</div>
-            </div>
+            <div class="sports-ticker-viewport"><div class="sports-ticker-track" id="sports-ticker-track">Loading live sports headlines...</div></div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Footer Page Indicator Dots -->
     <footer class="page-dots" style="flex-direction:column;gap:4px;">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
         <div class="dot active" data-page="0" title="CH 01 • Tactical Schedule"></div>
@@ -559,44 +470,21 @@
     <div id="channel-osd">CH 01 • TACTICAL SCHEDULE</div>
     <div id="toast"></div>
 
-    <!-- Settings Modal -->
     <div class="modal-backdrop" id="settings-modal">
       <div class="modal">
         <div class="modal-head">
-          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.69</div>
+          <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.70</div>
           <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
         </div>
-
         <div class="modal-body">
-          <!-- Board Style & Rotation -->
           <div class="cfg-section">
             <div class="cfg-section-title">Board Style &amp; Automatic Page Rotation</div>
             <div class="cfg-grid cfg-cols-2">
-              <div class="field">
-                <label for="cfg-theme">Theme</label>
-                <select id="cfg-theme">
-                  <option value="modern">Modern Glass</option>
-                  <option value="scifi">Sci-Fi HUD</option>
-                  <option value="solari">Split-Flap Solari</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="cfg-font-scale">TV Font Size</label>
-                <select id="cfg-font-scale">
-                  <option value="1">Standard (100%)</option>
-                  <option value="1.125">Large / TV (112%)</option>
-                  <option value="1.25">XL / Distance (125%)</option>
-                </select>
-              </div>
+              <div class="field"><label for="cfg-theme">Theme</label><select id="cfg-theme"><option value="modern">Modern Glass</option><option value="scifi">Sci-Fi HUD</option><option value="solari">Split-Flap Solari</option></select></div>
+              <div class="field"><label for="cfg-font-scale">TV Font Size</label><select id="cfg-font-scale"><option value="1">Standard (100%)</option><option value="1.125">Large / TV (112%)</option><option value="1.25">XL / Distance (125%)</option></select></div>
             </div>
             <div class="cfg-grid cfg-cols-4">
-              <div class="field">
-                <label for="cfg-autocycle">Auto-Cycle Pages</label>
-                <select id="cfg-autocycle">
-                  <option value="true">Enabled</option>
-                  <option value="false">Disabled</option>
-                </select>
-              </div>
+              <div class="field"><label for="cfg-autocycle">Auto-Cycle Pages</label><select id="cfg-autocycle"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
               <div class="field"><label><input type="checkbox" id="cfg-en-0" checked /> CH 01 (min)</label><input id="cfg-dur-0" type="number" min="0.5" step="0.5" /></div>
               <div class="field"><label><input type="checkbox" id="cfg-en-1" checked /> CH 02 (min)</label><input id="cfg-dur-1" type="number" min="0.5" step="0.5" /></div>
               <div class="field"><label><input type="checkbox" id="cfg-en-2" checked /> CH 03 (min)</label><input id="cfg-dur-2" type="number" min="0.5" step="0.5" /></div>
@@ -605,26 +493,13 @@
               <div class="field"><label><input type="checkbox" id="cfg-en-5" checked /> CH 06 Sports (min)</label><input id="cfg-dur-5" type="number" min="0.5" step="0.5" /></div>
             </div>
             <div class="cfg-grid cfg-cols-4">
-              <div class="field">
-                <label for="cfg-dim-enabled">Night Auto-Dim</label>
-                <select id="cfg-dim-enabled">
-                  <option value="false">Off</option>
-                  <option value="true">On</option>
-                </select>
-              </div>
+              <div class="field"><label for="cfg-dim-enabled">Night Auto-Dim</label><select id="cfg-dim-enabled"><option value="false">Off</option><option value="true">On</option></select></div>
               <div class="field"><label for="cfg-dim-start">Dim Start (24h)</label><input id="cfg-dim-start" type="text" placeholder="22:00" /></div>
               <div class="field"><label for="cfg-dim-end">Dim End (24h)</label><input id="cfg-dim-end" type="text" placeholder="06:00" /></div>
-              <div class="field">
-                <label for="cfg-auto-reload">3 AM Auto-Reload</label>
-                <select id="cfg-auto-reload">
-                  <option value="true">On</option>
-                  <option value="false">Off</option>
-                </select>
-              </div>
+              <div class="field"><label for="cfg-auto-reload">3 AM Auto-Reload</label><select id="cfg-auto-reload"><option value="true">On</option><option value="false">Off</option></select></div>
             </div>
           </div>
 
-          <!-- Favorite Sports Teams -->
           <div class="cfg-section">
             <div class="cfg-section-title">🏆 Favorite Sports Teams (CH 06 Highlight &amp; Pin)</div>
             <div class="cfg-grid cfg-cols-4">
@@ -635,11 +510,8 @@
             </div>
           </div>
 
-          <!-- Commute Check Locations & Work Schedule -->
           <div class="cfg-section">
-            <div class="cfg-section-title">
-              <span>🚗 Commute Check Locations &amp; Work Schedule (Page 4)</span>
-            </div>
+            <div class="cfg-section-title"><span>🚗 Commute Check Locations &amp; Work Schedule (Page 4)</span></div>
             <div class="cfg-grid cfg-cols-2">
               <div class="field"><label for="cfg-home-address">Home Address</label><input id="cfg-home-address" type="text" placeholder="123 Main St, City, ST ZIP" /></div>
               <div class="field"><label for="cfg-work-address">Primary Work Address</label><input id="cfg-work-address" type="text" placeholder="456 Office Pkwy, City, ST ZIP" /></div>
@@ -647,169 +519,65 @@
             <div class="field">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <label style="margin:0;">Work Days &amp; Hours (24h HH:MM Start / End)</label>
-                <label style="font-size:0.72rem;color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" id="cfg-same-hours" /> Use same hours for all days
-                </label>
+                <label style="font-size:0.72rem;color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cfg-same-hours" /> Use same hours for all days</label>
               </div>
               <div class="work-days-grid" id="work-days-grid"></div>
             </div>
           </div>
 
-          <!-- Location -->
           <div class="cfg-section">
             <div class="cfg-section-title">📍 Location</div>
             <div class="cfg-grid cfg-cols-4">
+              <div class="field"><label for="cfg-location-source">Source</label><select id="cfg-location-source"><option value="device">GPS</option><option value="manual">Manual</option></select></div>
               <div class="field">
-                <label for="cfg-location-source">Source</label>
-                <select id="cfg-location-source">
-                  <option value="device">GPS</option>
-                  <option value="manual">Manual</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;">
-                  <span>Manual City, State, Zip</span>
-                  <span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span>
-                </label>
+                <label for="cfg-manual-weather-query" style="display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;"><span>Manual City, State, Zip</span><span id="cfg-zip-live-status" style="font-size:0.78rem;font-weight:900;color:var(--green);line-height:1;"></span></label>
                 <div class="zip-wrap">
                   <input id="cfg-manual-weather-query" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="e.g. 20112 or Manassas, VA" />
                   <div class="zip-matches" id="cfg-zip-matches" role="listbox"></div>
                 </div>
               </div>
               <div class="field"><label for="cfg-location-label">Display Label</label><input id="cfg-location-label" type="text" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Auto-filled from ZIP/GPS" /></div>
-              <div class="field">
-                <label for="cfg-clock-24h">Clock Format</label>
-                <select id="cfg-clock-24h">
-                  <option value="false">12-Hour</option>
-                  <option value="true">24-Hour</option>
-                </select>
-              </div>
+              <div class="field"><label for="cfg-clock-24h">Clock Format</label><select id="cfg-clock-24h"><option value="false">12-Hour</option><option value="true">24-Hour</option></select></div>
             </div>
           </div>
 
-          <!-- Connectors & Passwords -->
           <div class="cfg-section">
-            <div class="cfg-section-title">
-              <span>🔌 Connectors &amp; Passwords</span>
-              <span style="font-size:0.68rem;color:var(--muted);text-transform:none;font-weight:600;">Click any status pill to test/refresh that item</span>
-            </div>
-
-            <div class="field">
-              <label for="cfg-ics-relay">ICS Relay Apps Script URL (/exec)</label>
-              <div class="connector-row">
-                <input id="cfg-ics-relay" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-                <span class="badge-pill clickable-pill" id="status-ics-relay" title="Click to test/refresh ICS Relay & calendars">NOT TESTED</span>
-              </div>
-            </div>
-
+            <div class="cfg-section-title"><span>🔌 Connectors &amp; Passwords</span><span style="font-size:0.68rem;color:var(--muted);text-transform:none;font-weight:600;">Click any status pill to test/refresh that item</span></div>
+            <div class="field"><label for="cfg-ics-relay">ICS Relay Apps Script URL (/exec)</label><div class="connector-row"><input id="cfg-ics-relay" type="text" placeholder="https://script.google.com/macros/s/.../exec" /><span class="badge-pill clickable-pill" id="status-ics-relay">NOT TESTED</span></div></div>
             <div class="cfg-grid cfg-cols-2">
-              <div class="field">
-                <label for="cfg-tasks-url">Google Tasks Apps Script URL (/exec)</label>
-                <div class="connector-row">
-                  <input id="cfg-tasks-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-                  <span class="badge-pill clickable-pill" id="status-tasks" title="Click to test/refresh Google Tasks">NOT TESTED</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="cfg-tasks-key">Tasks Password / Key (Optional)</label>
-                <div class="pw-wrap">
-                  <input id="cfg-tasks-key" type="password" placeholder="Optional API key/password" />
-                  <button class="btn" type="button" data-toggle-pw="cfg-tasks-key">👁</button>
-                </div>
-              </div>
+              <div class="field"><label for="cfg-tasks-url">Google Tasks Apps Script URL (/exec)</label><div class="connector-row"><input id="cfg-tasks-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" /><span class="badge-pill clickable-pill" id="status-tasks">NOT TESTED</span></div></div>
+              <div class="field"><label for="cfg-tasks-key">Tasks Password / Key (Optional)</label><div class="pw-wrap"><input id="cfg-tasks-key" type="password" placeholder="Optional API key/password" /><button class="btn" type="button" data-toggle-pw="cfg-tasks-key">👁</button></div></div>
             </div>
-
             <div class="cfg-grid cfg-cols-2">
-              <div class="field">
-                <label for="cfg-otg-url">Chinese OTG Apps Script URL (/exec)</label>
-                <div class="connector-row">
-                  <input id="cfg-otg-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-                  <span class="badge-pill clickable-pill" id="status-otg" title="Click to test/refresh Chinese OTG">NOT TESTED</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="cfg-otg-key">Chinese OTG Password / Key (Optional)</label>
-                <div class="pw-wrap">
-                  <input id="cfg-otg-key" type="password" placeholder="Optional API key/password" />
-                  <button class="btn" type="button" data-toggle-pw="cfg-otg-key">👁</button>
-                </div>
-              </div>
+              <div class="field"><label for="cfg-otg-url">Chinese OTG Apps Script URL (/exec)</label><div class="connector-row"><input id="cfg-otg-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" /><span class="badge-pill clickable-pill" id="status-otg">NOT TESTED</span></div></div>
+              <div class="field"><label for="cfg-otg-key">Chinese OTG Password / Key (Optional)</label><div class="pw-wrap"><input id="cfg-otg-key" type="password" placeholder="Optional API key/password" /><button class="btn" type="button" data-toggle-pw="cfg-otg-key">👁</button></div></div>
             </div>
-
             <div class="cfg-grid cfg-cols-2">
-              <div class="field">
-                <label for="cfg-mcb-url">MCB-CID Call-Out Log Apps Script URL (/exec)</label>
-                <div class="connector-row">
-                  <input id="cfg-mcb-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-                  <span class="badge-pill clickable-pill" id="status-mcb" title="Click to test/refresh MCB-CID Call-Out Log">NOT TESTED</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="cfg-mcb-key">MCB-CID Password / Key (Optional)</label>
-                <div class="pw-wrap">
-                  <input id="cfg-mcb-key" type="password" placeholder="Optional API key/password" />
-                  <button class="btn" type="button" data-toggle-pw="cfg-mcb-key">👁</button>
-                </div>
-              </div>
+              <div class="field"><label for="cfg-mcb-url">MCB-CID Call-Out Log Apps Script URL (/exec)</label><div class="connector-row"><input id="cfg-mcb-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" /><span class="badge-pill clickable-pill" id="status-mcb">NOT TESTED</span></div></div>
+              <div class="field"><label for="cfg-mcb-key">MCB-CID Password / Key (Optional)</label><div class="pw-wrap"><input id="cfg-mcb-key" type="password" placeholder="Optional API key/password" /><button class="btn" type="button" data-toggle-pw="cfg-mcb-key">👁</button></div></div>
             </div>
           </div>
 
-          <!-- External APIs Status Cards -->
           <div class="cfg-section">
-            <div class="cfg-section-title">
-              <span style="text-transform:none;">🛰 EXTERNAL APIs STATUS</span>
-              <span style="font-size:0.68rem;color:var(--muted);text-transform:none;font-weight:600;">Click any pill to test/refresh that API</span>
-            </div>
+            <div class="cfg-section-title"><span style="text-transform:none;">🛰 EXTERNAL APIs STATUS</span><span style="font-size:0.68rem;color:var(--muted);text-transform:none;font-weight:600;">Click any pill to test/refresh that API</span></div>
             <div class="api-cards-grid" id="cfg-api-cards">
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">Open-Meteo Weather</span><span class="badge-pill clickable-pill" id="status-api-weather">NOT TESTED</span></div>
-                <div class="api-card-meta">api.open-meteo.com • Forecast &amp; hourly outlook</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">NWS Weather Alerts</span><span class="badge-pill clickable-pill" id="status-api-nws">NOT TESTED</span></div>
-                <div class="api-card-meta">api.weather.gov • Active advisories &amp; warnings</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">Nominatim Geocoding</span><span class="badge-pill clickable-pill" id="status-api-geocode">NOT TESTED</span></div>
-                <div class="api-card-meta">nominatim.openstreetmap.org • Manual address lookup</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">Zippopotam.us ZIP Lookup</span><span class="badge-pill clickable-pill" id="status-api-zip">NOT TESTED</span></div>
-                <div class="api-card-meta">api.zippopotam.us • 5-digit US ZIP lookup</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">WTOP NOVA Headlines</span><span class="badge-pill clickable-pill" id="status-api-headlines">NOT TESTED</span></div>
-                <div class="api-card-meta">api.rss2json.com • WTOP Northern Virginia RSS</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">IP Geolocation</span><span class="badge-pill clickable-pill" id="status-api-ipgeo">NOT TESTED</span></div>
-                <div class="api-card-meta">ipwho.is • Network fallback when GPS is blocked</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">OSRM Routing</span><span class="badge-pill clickable-pill" id="status-api-osrm">NOT TESTED</span></div>
-                <div class="api-card-meta">router.project-osrm.org • Drive time estimates</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">RainViewer Radar</span><span class="badge-pill clickable-pill" id="status-api-radar">NOT TESTED</span></div>
-                <div class="api-card-meta">api.rainviewer.com • Local radar loop tiles</div>
-              </div>
-              <div class="api-card">
-                <div class="api-card-top"><span class="api-card-name">ESPN Sports APIs</span><span class="badge-pill clickable-pill" id="status-api-sports">NOT TESTED</span></div>
-                <div class="api-card-meta">site.api.espn.com • NHL, NFL, NBA &amp; MLB scores</div>
-              </div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">Open-Meteo Weather</span><span class="badge-pill clickable-pill" id="status-api-weather">NOT TESTED</span></div><div class="api-card-meta">api.open-meteo.com • Forecast &amp; hourly outlook</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">NWS Weather Alerts</span><span class="badge-pill clickable-pill" id="status-api-nws">NOT TESTED</span></div><div class="api-card-meta">api.weather.gov • Active advisories &amp; warnings</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">Nominatim Geocoding</span><span class="badge-pill clickable-pill" id="status-api-geocode">NOT TESTED</span></div><div class="api-card-meta">nominatim.openstreetmap.org • Manual address lookup</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">Zippopotam.us ZIP Lookup</span><span class="badge-pill clickable-pill" id="status-api-zip">NOT TESTED</span></div><div class="api-card-meta">api.zippopotam.us • 5-digit US ZIP lookup</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">WTOP NOVA Headlines</span><span class="badge-pill clickable-pill" id="status-api-headlines">NOT TESTED</span></div><div class="api-card-meta">api.rss2json.com • WTOP Northern Virginia RSS</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">IP Geolocation</span><span class="badge-pill clickable-pill" id="status-api-ipgeo">NOT TESTED</span></div><div class="api-card-meta">ipwho.is • Network fallback when GPS is blocked</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">OSRM Routing</span><span class="badge-pill clickable-pill" id="status-api-osrm">NOT TESTED</span></div><div class="api-card-meta">router.project-osrm.org • Drive time estimates</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">RainViewer Radar</span><span class="badge-pill clickable-pill" id="status-api-radar">NOT TESTED</span></div><div class="api-card-meta">api.rainviewer.com • Local radar loop tiles</div></div>
+              <div class="api-card"><div class="api-card-top"><span class="api-card-name">ESPN Sports APIs</span><span class="badge-pill clickable-pill" id="status-api-sports">NOT TESTED</span></div><div class="api-card-meta">site.api.espn.com • NHL, NFL, NBA &amp; MLB scores</div></div>
             </div>
           </div>
 
-          <!-- Color-Coded Google Calendars -->
           <div class="cfg-section">
-            <div class="cfg-section-title">
-              <span>📅 Color-Coded Google Calendars (.ics)</span>
-              <button class="btn" type="button" id="btn-add-cal">+ Add Calendar</button>
-            </div>
+            <div class="cfg-section-title"><span>📅 Color-Coded Google Calendars (.ics)</span><button class="btn" type="button" id="btn-add-cal">+ Add Calendar</button></div>
             <div id="cfg-calendars-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
-
         <div class="modal-foot">
           <div style="display:flex;gap:6px;flex-wrap:nowrap;">
             <button class="btn" id="btn-export-json">📤 Export JSON</button>
@@ -827,29 +595,19 @@
       </div>
     </div>
 
-    <!-- Paste JSON Modal -->
     <div class="modal-backdrop" id="paste-json-modal" style="z-index:115;">
       <div class="modal" style="max-width:780px;height:auto;max-height:80%;">
-        <div class="modal-head">
-          <div style="font-size:0.95rem;font-weight:800;letter-spacing:0.06em;">📋 PASTE JSON CONFIGURATION</div>
-          <button class="icon-btn" id="btn-close-paste-json" title="Close">✕</button>
-        </div>
+        <div class="modal-head"><div style="font-size:0.95rem;font-weight:800;letter-spacing:0.06em;">📋 PASTE JSON CONFIGURATION</div><button class="icon-btn" id="btn-close-paste-json" title="Close">✕</button></div>
         <div class="modal-body" style="gap:10px;">
-          <div style="font-size:0.78rem;color:var(--muted);line-height:1.4;">
-            Paste the contents of <strong>command_dashboard_config.json</strong> below (great for Fire TV Silk &amp; Downloader where file pickers are restricted).
-          </div>
           <textarea id="paste-json-textarea" rows="12" placeholder='{"theme":"modern","calendars":[...]}' style="width:100%;background:#070d1a;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 12px;font-family:monospace;font-size:0.78rem;resize:vertical;"></textarea>
         </div>
-        <div class="modal-foot">
-          <button class="btn" id="btn-cancel-paste-json">Cancel</button>
-          <button class="btn btn-primary" id="btn-apply-paste-json">✓ Apply JSON</button>
-        </div>
+        <div class="modal-foot"><button class="btn" id="btn-cancel-paste-json">Cancel</button><button class="btn btn-primary" id="btn-apply-paste-json">✓ Apply JSON</button></div>
       </div>
     </div>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.69';
+    const APP_VERSION = 'v1.70';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -861,56 +619,10 @@
     ];
     const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const SPORTS_TEAMS = {
-      NHL: [
-        ['', 'None'], ['ANA', 'Anaheim Ducks'], ['BOS', 'Boston Bruins'], ['BUF', 'Buffalo Sabres'],
-        ['CGY', 'Calgary Flames'], ['CAR', 'Carolina Hurricanes'], ['CHI', 'Chicago Blackhawks'],
-        ['COL', 'Colorado Avalanche'], ['CBJ', 'Columbus Blue Jackets'], ['DAL', 'Dallas Stars'],
-        ['DET', 'Detroit Red Wings'], ['EDM', 'Edmonton Oilers'], ['FLA', 'Florida Panthers'],
-        ['LA', 'Los Angeles Kings'], ['MIN', 'Minnesota Wild'], ['MTL', 'Montreal Canadiens'],
-        ['NSH', 'Nashville Predators'], ['NJ', 'New Jersey Devils'], ['NYI', 'New York Islanders'],
-        ['NYR', 'New York Rangers'], ['OTT', 'Ottawa Senators'], ['PHI', 'Philadelphia Flyers'],
-        ['PIT', 'Pittsburgh Penguins'], ['SJ', 'San Jose Sharks'], ['SEA', 'Seattle Kraken'],
-        ['STL', 'St. Louis Blues'], ['TB', 'Tampa Bay Lightning'], ['TOR', 'Toronto Maple Leafs'],
-        ['UTA', 'Utah Hockey Club'], ['VAN', 'Vancouver Canucks'], ['VGK', 'Vegas Golden Knights'],
-        ['WSH', 'Washington Capitals'], ['WPG', 'Winnipeg Jets']
-      ],
-      NFL: [
-        ['', 'None'], ['ARI', 'Arizona Cardinals'], ['ATL', 'Atlanta Falcons'], ['BAL', 'Baltimore Ravens'],
-        ['BUF', 'Buffalo Bills'], ['CAR', 'Carolina Panthers'], ['CHI', 'Chicago Bears'],
-        ['CIN', 'Cincinnati Bengals'], ['CLE', 'Cleveland Browns'], ['DAL', 'Dallas Cowboys'],
-        ['DEN', 'Denver Broncos'], ['DET', 'Detroit Lions'], ['GB', 'Green Bay Packers'],
-        ['HOU', 'Houston Texans'], ['IND', 'Indianapolis Colts'], ['JAX', 'Jacksonville Jaguars'],
-        ['KC', 'Kansas City Chiefs'], ['LV', 'Las Vegas Raiders'], ['LAC', 'Los Angeles Chargers'],
-        ['LAR', 'Los Angeles Rams'], ['MIA', 'Miami Dolphins'], ['MIN', 'Minnesota Vikings'],
-        ['NE', 'New England Patriots'], ['NO', 'New Orleans Saints'], ['NYG', 'New York Giants'],
-        ['NYJ', 'New York Jets'], ['PHI', 'Philadelphia Eagles'], ['PIT', 'Pittsburgh Steelers'],
-        ['SF', 'San Francisco 49ers'], ['SEA', 'Seattle Seahawks'], ['TB', 'Tampa Bay Buccaneers'],
-        ['TEN', 'Tennessee Titans'], ['WAS', 'Washington Commanders']
-      ],
-      NBA: [
-        ['', 'None'], ['ATL', 'Atlanta Hawks'], ['BOS', 'Boston Celtics'], ['BKN', 'Brooklyn Nets'],
-        ['CHA', 'Charlotte Hornets'], ['CHI', 'Chicago Bulls'], ['CLE', 'Cleveland Cavaliers'],
-        ['DAL', 'Dallas Mavericks'], ['DEN', 'Denver Nuggets'], ['DET', 'Detroit Pistons'],
-        ['GS', 'Golden State Warriors'], ['HOU', 'Houston Rockets'], ['IND', 'Indiana Pacers'],
-        ['LAC', 'LA Clippers'], ['LAL', 'Los Angeles Lakers'], ['MEM', 'Memphis Grizzlies'],
-        ['MIA', 'Miami Heat'], ['MIL', 'Milwaukee Bucks'], ['MIN', 'Minnesota Timberwolves'],
-        ['NO', 'New Orleans Pelicans'], ['NY', 'New York Knicks'], ['OKC', 'Oklahoma City Thunder'],
-        ['ORL', 'Orlando Magic'], ['PHI', 'Philadelphia 76ers'], ['PHX', 'Phoenix Suns'],
-        ['POR', 'Portland Trail Blazers'], ['SAC', 'Sacramento Kings'], ['SA', 'San Antonio Spurs'],
-        ['TOR', 'Toronto Raptors'], ['UTAH', 'Utah Jazz'], ['WAS', 'Washington Wizards']
-      ],
-      MLB: [
-        ['', 'None'], ['ARI', 'Arizona Diamondbacks'], ['ATL', 'Atlanta Braves'], ['BAL', 'Baltimore Orioles'],
-        ['BOS', 'Boston Red Sox'], ['CHC', 'Chicago Cubs'], ['CHW', 'Chicago White Sox'],
-        ['CIN', 'Cincinnati Reds'], ['CLE', 'Cleveland Guardians'], ['COL', 'Colorado Rockies'],
-        ['DET', 'Detroit Tigers'], ['HOU', 'Houston Astros'], ['KC', 'Kansas City Royals'],
-        ['LAA', 'Los Angeles Angels'], ['LAD', 'Los Angeles Dodgers'], ['MIA', 'Miami Marlins'],
-        ['MIL', 'Milwaukee Brewers'], ['MIN', 'Minnesota Twins'], ['NYM', 'New York Mets'],
-        ['NYY', 'New York Yankees'], ['ATH', 'Athletics'], ['PHI', 'Philadelphia Phillies'],
-        ['PIT', 'Pittsburgh Pirates'], ['SD', 'San Diego Padres'], ['SF', 'San Francisco Giants'],
-        ['SEA', 'Seattle Mariners'], ['STL', 'St. Louis Cardinals'], ['TB', 'Tampa Bay Rays'],
-        ['TEX', 'Texas Rangers'], ['TOR', 'Toronto Blue Jays'], ['WSH', 'Washington Nationals']
-      ]
+      NHL: [['', 'None'], ['ANA', 'Anaheim Ducks'], ['BOS', 'Boston Bruins'], ['BUF', 'Buffalo Sabres'], ['CGY', 'Calgary Flames'], ['CAR', 'Carolina Hurricanes'], ['CHI', 'Chicago Blackhawks'], ['COL', 'Colorado Avalanche'], ['CBJ', 'Columbus Blue Jackets'], ['DAL', 'Dallas Stars'], ['DET', 'Detroit Red Wings'], ['EDM', 'Edmonton Oilers'], ['FLA', 'Florida Panthers'], ['LA', 'Los Angeles Kings'], ['MIN', 'Minnesota Wild'], ['MTL', 'Montreal Canadiens'], ['NSH', 'Nashville Predators'], ['NJ', 'New Jersey Devils'], ['NYI', 'New York Islanders'], ['NYR', 'New York Rangers'], ['OTT', 'Ottawa Senators'], ['PHI', 'Philadelphia Flyers'], ['PIT', 'Pittsburgh Penguins'], ['SJ', 'San Jose Sharks'], ['SEA', 'Seattle Kraken'], ['STL', 'St. Louis Blues'], ['TB', 'Tampa Bay Lightning'], ['TOR', 'Toronto Maple Leafs'], ['UTA', 'Utah Hockey Club'], ['VAN', 'Vancouver Canucks'], ['VGK', 'Vegas Golden Knights'], ['WSH', 'Washington Capitals'], ['WPG', 'Winnipeg Jets']],
+      NFL: [['', 'None'], ['ARI', 'Arizona Cardinals'], ['ATL', 'Atlanta Falcons'], ['BAL', 'Baltimore Ravens'], ['BUF', 'Buffalo Bills'], ['CAR', 'Carolina Panthers'], ['CHI', 'Chicago Bears'], ['CIN', 'Cincinnati Bengals'], ['CLE', 'Cleveland Browns'], ['DAL', 'Dallas Cowboys'], ['DEN', 'Denver Broncos'], ['DET', 'Detroit Lions'], ['GB', 'Green Bay Packers'], ['HOU', 'Houston Texans'], ['IND', 'Indianapolis Colts'], ['JAX', 'Jacksonville Jaguars'], ['KC', 'Kansas City Chiefs'], ['LV', 'Las Vegas Raiders'], ['LAC', 'Los Angeles Chargers'], ['LAR', 'Los Angeles Rams'], ['MIA', 'Miami Dolphins'], ['MIN', 'Minnesota Vikings'], ['NE', 'New England Patriots'], ['NO', 'New Orleans Saints'], ['NYG', 'New York Giants'], ['NYJ', 'New York Jets'], ['PHI', 'Philadelphia Eagles'], ['PIT', 'Pittsburgh Steelers'], ['SF', 'San Francisco 49ers'], ['SEA', 'Seattle Seahawks'], ['TB', 'Tampa Bay Buccaneers'], ['TEN', 'Tennessee Titans'], ['WAS', 'Washington Commanders']],
+      NBA: [['', 'None'], ['ATL', 'Atlanta Hawks'], ['BOS', 'Boston Celtics'], ['BKN', 'Brooklyn Nets'], ['CHA', 'Charlotte Hornets'], ['CHI', 'Chicago Bulls'], ['CLE', 'Cleveland Cavaliers'], ['DAL', 'Dallas Mavericks'], ['DEN', 'Denver Nuggets'], ['DET', 'Detroit Pistons'], ['GS', 'Golden State Warriors'], ['HOU', 'Houston Rockets'], ['IND', 'Indiana Pacers'], ['LAC', 'LA Clippers'], ['LAL', 'Los Angeles Lakers'], ['MEM', 'Memphis Grizzlies'], ['MIA', 'Miami Heat'], ['MIL', 'Milwaukee Bucks'], ['MIN', 'Minnesota Timberwolves'], ['NO', 'New Orleans Pelicans'], ['NY', 'New York Knicks'], ['OKC', 'Oklahoma City Thunder'], ['ORL', 'Orlando Magic'], ['PHI', 'Philadelphia 76ers'], ['PHX', 'Phoenix Suns'], ['POR', 'Portland Trail Blazers'], ['SAC', 'Sacramento Kings'], ['SA', 'San Antonio Spurs'], ['TOR', 'Toronto Raptors'], ['UTAH', 'Utah Jazz'], ['WAS', 'Washington Wizards']],
+      MLB: [['', 'None'], ['ARI', 'Arizona Diamondbacks'], ['ATL', 'Atlanta Braves'], ['BAL', 'Baltimore Orioles'], ['BOS', 'Boston Red Sox'], ['CHC', 'Chicago Cubs'], ['CHW', 'Chicago White Sox'], ['CIN', 'Cincinnati Reds'], ['CLE', 'Cleveland Guardians'], ['COL', 'Colorado Rockies'], ['DET', 'Detroit Tigers'], ['HOU', 'Houston Astros'], ['KC', 'Kansas City Royals'], ['LAA', 'Los Angeles Angels'], ['LAD', 'Los Angeles Dodgers'], ['MIA', 'Miami Marlins'], ['MIL', 'Milwaukee Brewers'], ['MIN', 'Minnesota Twins'], ['NYM', 'New York Mets'], ['NYY', 'New York Yankees'], ['ATH', 'Athletics'], ['PHI', 'Philadelphia Phillies'], ['PIT', 'Pittsburgh Pirates'], ['SD', 'San Diego Padres'], ['SF', 'San Francisco Giants'], ['SEA', 'Seattle Mariners'], ['STL', 'St. Louis Cardinals'], ['TB', 'Tampa Bay Rays'], ['TEX', 'Texas Rangers'], ['TOR', 'Toronto Blue Jays'], ['WSH', 'Washington Nationals']]
     };
     const EMPTY_SLOGANS = ['Nothing scheduled — clear runway.', 'All quiet on the calendar front.', 'Wide open schedule today.'];
     const SESSION_SLOGAN_OFFSET = Math.floor(Math.random() * EMPTY_SLOGANS.length);
@@ -922,25 +634,16 @@
         sel.innerHTML = SPORTS_TEAMS[league].map(([abbr, name]) => `<option value="${abbr}">${abbr ? `${name} (${abbr})` : name}</option>`).join('');
       });
     }
-
-    function createDefaultWorkSchedule() {
-      return [0, 1, 2, 3, 4, 5, 6].map(day => ({ enabled: day >= 1 && day <= 5, start: '07:00', end: '16:00' }));
-    }
-
+    function createDefaultWorkSchedule() { return [0, 1, 2, 3, 4, 5, 6].map(day => ({ enabled: day >= 1 && day <= 5, start: '07:00', end: '16:00' })); }
     function normalizeTimeHHMM(val, fallback) {
       const m = String(val || '').trim().match(/^(\d{1,2}):(\d{2})$/);
       if (!m) return fallback || '00:00';
       return `${String(Math.max(0, Math.min(23, parseInt(m[1], 10)))).padStart(2, '0')}:${String(Math.max(0, Math.min(59, parseInt(m[2], 10)))).padStart(2, '0')}`;
     }
-
     function sanitizePageDurationsMin(arr) {
       const src = Array.isArray(arr) ? arr : [];
-      return [0, 1, 2, 3, 4, 5].map(i => {
-        const n = parseFloat(src[i]);
-        return (isFinite(n) && n >= 0.5) ? Math.min(60, n) : 1;
-      });
+      return [0, 1, 2, 3, 4, 5].map(i => { const n = parseFloat(src[i]); return (isFinite(n) && n >= 0.5) ? Math.min(60, n) : 1; });
     }
-
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -952,15 +655,14 @@
 
     const BUILTIN_DEFAULTS = {
       theme: 'modern', fontScale: 1.125, autoCycleEnabled: true, pageDurationsMin: [1, 1, 1, 1, 1, 1],
-      pagesEnabled: [true, true, true, true, true, true],
-      favTeams: { NHL: 'WSH', NFL: 'WAS', NBA: 'WAS', MLB: 'WSH' },
+      pagesEnabled: [true, true, true, true, true, true], favTeams: { NHL: 'WSH', NFL: 'WAS', NBA: 'WAS', MLB: 'WSH' },
       autoDimEnabled: false, autoDimStart: '22:00', autoDimEnd: '06:00', autoReload3am: true,
       homeAddress: '', workAddress: '', locationSource: 'device', manualWeatherQuery: '',
       locationLabel: 'Washington, DC', clock24h: false, lat: 38.91, lon: -77.04,
       sameHoursForAllDays: false, workSchedule: createDefaultWorkSchedule(),
       icsRelayUrl: '', tasksUrl: '', tasksKey: '', tasksList: '',
       chineseOtgUrl: '', chineseOtgKey: '', mcbConsultUrl: '', mcbConsultKey: '',
-      showPersonalCalendars: true, showAllDayEvents: true, calendars: [], customBadges: []
+      showPersonalCalendars: true, showAllDayEvents: true, calendars: []
     };
 
     function normalizeConfigObject(raw) {
@@ -980,10 +682,6 @@
         NBA: String((src.favTeams && src.favTeams.NBA) || 'WAS').trim().toUpperCase(),
         MLB: String((src.favTeams && src.favTeams.MLB) || 'WSH').trim().toUpperCase()
       };
-      out.autoDimEnabled = Boolean(src.autoDimEnabled);
-      out.autoDimStart = normalizeTimeHHMM(src.autoDimStart, '22:00');
-      out.autoDimEnd = normalizeTimeHHMM(src.autoDimEnd, '06:00');
-      out.autoReload3am = src.autoReload3am !== false;
       out.workSchedule = Array.isArray(src.workSchedule) && src.workSchedule.length === 7
         ? src.workSchedule.map(d => ({ enabled: Boolean(d && d.enabled), start: normalizeTimeHHMM(d && d.start, '07:00'), end: normalizeTimeHHMM(d && d.end, '16:00') }))
         : createDefaultWorkSchedule();
@@ -994,27 +692,20 @@
     }
 
     function loadSavedConfig() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? normalizeConfigObject(JSON.parse(raw)) : normalizeConfigObject(BUILTIN_DEFAULTS);
-      } catch (e) { return normalizeConfigObject(BUILTIN_DEFAULTS); }
+      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? normalizeConfigObject(JSON.parse(raw)) : normalizeConfigObject(BUILTIN_DEFAULTS); }
+      catch (e) { return normalizeConfigObject(BUILTIN_DEFAULTS); }
     }
-
     function saveConfig() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (e) {} }
     function setBoardTheme(theme) {
       const t = ['modern', 'scifi', 'solari'].includes(theme) ? theme : 'modern';
       document.body.classList.remove('theme-modern', 'theme-scifi', 'theme-solari');
       document.body.classList.add(`theme-${t}`);
     }
-    function applyFontScale(scale) {
-      const s = isFinite(parseFloat(scale)) ? parseFloat(scale) : 1.125;
-      document.documentElement.style.fontSize = `${Math.round(16 * s * 100) / 100}px`;
-    }
+    function applyFontScale(scale) { document.documentElement.style.fontSize = `${Math.round(16 * (parseFloat(scale) || 1.125) * 100) / 100}px`; }
     function applyTvViewportScale() {
       const root = document.getElementById('dashboard-root');
       if (!root) return;
-      const sx = parseFloat(root.dataset.shiftX || '0') || 0;
-      const sy = parseFloat(root.dataset.shiftY || '0') || 0;
+      const sx = parseFloat(root.dataset.shiftX || '0') || 0, sy = parseFloat(root.dataset.shiftY || '0') || 0;
       root.style.transform = (sx || sy) ? `translate(${sx}px, ${sy}px)` : '';
     }
 
@@ -1023,8 +714,7 @@
     let sportsData = {}, sportsTickerItems = [], osdTimer = null, toastTimer = null, allEvents = [], hiddenCalIds = new Set();
     let weatherData = null, nwsAlerts = [], regionalHeadlines = [], tasksData = [], tasksLastError = null;
     let chineseOtgData = null, chineseOtgError = null, mcbConsultData = null, mcbConsultError = null;
-    let calendarDiagnostics = {};
-    let calendarSyncInFlight = false;
+    let calendarDiagnostics = {}, calendarSyncInFlight = false;
     let externalApiDiagnostics = {
       weather: { ok: null, msg: 'NOT TESTED' }, nws: { ok: null, msg: 'NOT TESTED' }, geocode: { ok: null, msg: 'NOT TESTED' },
       zip: { ok: null, msg: 'NOT TESTED' }, headlines: { ok: null, msg: 'NOT TESTED' }, ipgeo: { ok: null, msg: 'NOT TESTED' },
@@ -1032,39 +722,30 @@
     };
     let commuteOverrideMode = null, commuteSwapped = false;
     let deviceGeoState = { ok: false, lat: null, lon: null, label: '', source: '', error: '' };
-    let geocodeCache = {}, reverseGeocodeCache = {};
+    let geocodeCache = {}, reverseGeocodeCache = {}, routeCache = {}, routeInFlight = new Set(), commuteRenderRunId = 0;
 
-    function timeToMinutes(hhmm) {
-      const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
-      return m ? (parseInt(m[1], 10) * 60) + parseInt(m[2], 10) : 0;
+    function timeToMinutes(hhmm) { const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1] * 60) + +m[2] : 0; }
+    function haversineMiles(lat1, lon1, lat2, lon2) {
+      const r = d => d * Math.PI / 180;
+      const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+      return 3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
-
-    function setPillBusy(el) {
-      if (!el) return;
-      el.classList.remove('ok', 'err');
-      el.classList.add('warn');
-      el.textContent = el.textContent.includes('CONNECTED') ? 'REFRESHING...' : 'TESTING...';
-    }
-
+    function setPillBusy(el) { if (!el) return; el.classList.remove('ok', 'err'); el.classList.add('warn'); el.textContent = el.textContent.includes('CONNECTED') ? 'REFRESHING...' : 'TESTING...'; }
     function updateExternalApiPill(key) {
-      const el = document.getElementById(`status-api-${key}`);
-      const d = externalApiDiagnostics[key];
+      const el = document.getElementById(`status-api-${key}`), d = externalApiDiagnostics[key];
       if (!el || !d) return;
       el.classList.remove('ok', 'warn', 'err');
       if (d.ok === true) { el.classList.add('ok'); el.textContent = d.msg || 'CONNECTED'; }
       else if (d.ok === false) { el.classList.add('err'); el.textContent = d.msg || 'FAILED'; }
-      else { el.textContent = d.msg || 'NOT TESTED'; }
+      else el.textContent = d.msg || 'NOT TESTED';
     }
-
     function updateAllConnectorPills() {
       const setPill = (id, hasUrl, hasErr, tested) => {
-        const el = document.getElementById(id);
-        if (!el) return;
+        const el = document.getElementById(id); if (!el) return;
         el.classList.remove('ok', 'warn', 'err');
         if (!hasUrl) { el.textContent = 'NOT SET'; return; }
         if (!tested) { el.textContent = 'NOT TESTED'; return; }
-        el.classList.add(hasErr ? 'err' : 'ok');
-        el.textContent = hasErr ? 'FAILED' : 'CONNECTED';
+        el.classList.add(hasErr ? 'err' : 'ok'); el.textContent = hasErr ? 'FAILED' : 'CONNECTED';
       };
       const calDiags = Object.values(calendarDiagnostics);
       setPill('status-ics-relay', Boolean(config.icsRelayUrl), !calDiags.some(d => d && d.ok) && config.calendars.length > 0, calDiags.length > 0);
@@ -1074,162 +755,97 @@
     }
 
     function updateClockAndDate() {
-      const now = new Date();
-      let h = now.getHours();
-      const m = String(now.getMinutes()).padStart(2, '0');
-      if (config.clock24h) document.getElementById('clock-time').innerHTML = `${String(h).padStart(2, '0')}:${m}`;
-      else document.getElementById('clock-time').innerHTML = `${h % 12 || 12}:${m} <span class="clock-ampm">${h >= 12 ? 'PM' : 'AM'}</span>`;
+      const now = new Date(), h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock-time').innerHTML = config.clock24h ? `${String(h).padStart(2, '0')}:${m}` : `${h % 12 || 12}:${m} <span class="clock-ampm">${h >= 12 ? 'PM' : 'AM'}</span>`;
       document.getElementById('date-main').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
       const julian = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-      document.getElementById('date-sub').textContent = `Week ${Math.ceil(julian / 7)} • Julian ${julian} • Day ${Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100)}%`;
+      document.getElementById('date-sub').textContent = `Week ${Math.ceil(julian / 7)} • Julian ${julian} • Day ${Math.round(((h * 60 + now.getMinutes()) / 1440) * 100)}%`;
       updateNextEventCountdown();
     }
 
     function updateNextEventCountdown() {
-      const now = new Date();
-      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      const now = new Date(), endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
       const pill = document.getElementById('next-event-pill'), textEl = document.getElementById('next-event-text'), progEl = document.getElementById('next-event-progress');
       const timed = allEvents.filter(ev => !ev.allDay && !/on[\s-]*call/i.test(ev.title)).sort((a, b) => a.start - b.start);
       const live = timed.find(ev => now >= ev.start && now < ev.end);
       if (live) {
         const pct = Math.min(100, Math.round(((now - live.start) / Math.max(1, live.end - live.start)) * 100));
         const rem = Math.max(1, Math.round((live.end - now) / 60000));
-        pill.classList.add('live-now');
-        if (progEl) progEl.style.width = `${pct}%`;
+        pill.classList.add('live-now'); if (progEl) progEl.style.width = `${pct}%`;
         textEl.textContent = `LIVE: ${live.title} • ${rem >= 60 ? `${Math.floor(rem / 60)}h ${rem % 60}m` : `${rem}m`} left`;
         return;
       }
-      pill.classList.remove('live-now');
-      if (progEl) progEl.style.width = '0%';
+      pill.classList.remove('live-now'); if (progEl) progEl.style.width = '0%';
       const next = timed.find(ev => ev.start > now && ev.start <= endOfDay);
       if (!next) { textEl.textContent = 'ALL CLEAR FOR TODAY'; return; }
       const mins = Math.max(1, Math.round((next.start - now) / 60000));
       textEl.textContent = `NEXT: ${next.title} in ${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}`;
     }
 
-    function getEnabledPageIndices() {
-      const e = (config.pagesEnabled || [true, true, true, true, true, true]).map((on, i) => (on ? i : -1)).filter(i => i >= 0);
-      return e.length ? e : [0];
-    }
-    function applyPageVisibilityDots() {
-      document.querySelectorAll('.dot').forEach(d => { d.style.display = (config.pagesEnabled && config.pagesEnabled[Number(d.dataset.page)] === false) ? 'none' : ''; });
-    }
+    function getEnabledPageIndices() { const e = (config.pagesEnabled || [true, true, true, true, true, true]).map((on, i) => (on ? i : -1)).filter(i => i >= 0); return e.length ? e : [0]; }
+    function applyPageVisibilityDots() { document.querySelectorAll('.dot').forEach(d => { d.style.display = (config.pagesEnabled && config.pagesEnabled[Number(d.dataset.page)] === false) ? 'none' : ''; }); }
     function showPage(idx) {
-      const enabled = getEnabledPageIndices();
-      let target = (idx + 6) % 6;
-      if (!enabled.includes(target)) target = enabled[0];
+      const enabled = getEnabledPageIndices(); let target = (idx + 6) % 6; if (!enabled.includes(target)) target = enabled[0];
       currentPage = target;
       document.querySelectorAll('.page').forEach((p, i) => p.classList.toggle('active', i === currentPage));
       document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentPage));
       document.getElementById('channel-label').textContent = PAGE_TITLES[currentPage];
-      const osd = document.getElementById('channel-osd');
-      osd.textContent = PAGE_TITLES[currentPage];
-      osd.classList.add('show');
-      clearTimeout(osdTimer);
-      osdTimer = setTimeout(() => osd.classList.remove('show'), 1800);
+      const osd = document.getElementById('channel-osd'); osd.textContent = PAGE_TITLES[currentPage]; osd.classList.add('show');
+      clearTimeout(osdTimer); osdTimer = setTimeout(() => osd.classList.remove('show'), 1800);
       scheduleAutoCycle();
     }
     function scheduleAutoCycle() {
-      clearTimeout(autoCycleTimer);
-      clearInterval(cycleProgressTimer);
-      const bar = document.getElementById('cycle-progress-bar');
-      if (bar) bar.style.width = '0%';
+      clearTimeout(autoCycleTimer); clearInterval(cycleProgressTimer);
+      const bar = document.getElementById('cycle-progress-bar'); if (bar) bar.style.width = '0%';
       if (!config.autoCycleEnabled || document.getElementById('settings-modal')?.classList.contains('open')) return;
-      const enabled = getEnabledPageIndices();
-      if (enabled.length <= 1) return;
-      cycleDurationMs = (config.pageDurationsMin[currentPage] || 1) * 60000;
-      cycleStartedAt = Date.now();
+      const enabled = getEnabledPageIndices(); if (enabled.length <= 1) return;
+      cycleDurationMs = (config.pageDurationsMin[currentPage] || 1) * 60000; cycleStartedAt = Date.now();
       const nextIdx = enabled[(enabled.indexOf(currentPage) + 1) % enabled.length];
-      cycleProgressTimer = setInterval(() => {
-        const el = document.getElementById('cycle-progress-bar');
-        if (el) el.style.width = `${Math.min(100, ((Date.now() - cycleStartedAt) / cycleDurationMs) * 100)}%`;
-      }, 1000);
+      cycleProgressTimer = setInterval(() => { const el = document.getElementById('cycle-progress-bar'); if (el) el.style.width = `${Math.min(100, ((Date.now() - cycleStartedAt) / cycleDurationMs) * 100)}%`; }, 1000);
       autoCycleTimer = setTimeout(() => showPage(nextIdx), cycleDurationMs);
     }
     function applyNightDimming() {
-      const overlay = document.getElementById('night-dim-overlay');
-      if (!overlay) return;
+      const overlay = document.getElementById('night-dim-overlay'); if (!overlay) return;
       if (!config.autoDimEnabled) { overlay.classList.remove('active'); return; }
-      const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-      const sMin = timeToMinutes(config.autoDimStart || '22:00'), eMin = timeToMinutes(config.autoDimEnd || '06:00');
+      const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), sMin = timeToMinutes(config.autoDimStart || '22:00'), eMin = timeToMinutes(config.autoDimEnd || '06:00');
       overlay.classList.toggle('active', sMin <= eMin ? (nowMin >= sMin && nowMin < eMin) : (nowMin >= sMin || nowMin < eMin));
     }
     async function requestWakeLock() { if ('wakeLock' in navigator) { try { await navigator.wakeLock.request('screen'); } catch (e) {} } }
     function checkSilent3amReload() { const n = new Date(); if (config.autoReload3am && n.getHours() === 3 && n.getMinutes() === 0) window.location.reload(); }
-    function applySubtleBurnInShift() {
-      const root = document.getElementById('dashboard-root');
-      if (!root) return;
-      root.dataset.shiftX = String(Math.floor(Math.random() * 5) - 2);
-      root.dataset.shiftY = String(Math.floor(Math.random() * 5) - 2);
-      applyTvViewportScale();
-    }
+    function applySubtleBurnInShift() { const root = document.getElementById('dashboard-root'); if (!root) return; root.dataset.shiftX = String(Math.floor(Math.random() * 5) - 2); root.dataset.shiftY = String(Math.floor(Math.random() * 5) - 2); applyTvViewportScale(); }
 
     async function testZipApi() {
-      const m = String(config.manualWeatherQuery || '').trim().match(/\b(\d{5})\b/);
-      const zip = m ? m[1] : '20112';
-      try {
-        const res = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(zip)}`);
-        const data = res.ok ? await res.json() : null;
-        externalApiDiagnostics.zip = (data && Array.isArray(data.places) && data.places.length) ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'NO MATCH' };
-      } catch (e) { externalApiDiagnostics.zip = { ok: false, msg: 'FAILED' }; }
+      const m = String(config.manualWeatherQuery || '').trim().match(/\b(\d{5})\b/), zip = m ? m[1] : '20112';
+      try { const res = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(zip)}`); const data = res.ok ? await res.json() : null; externalApiDiagnostics.zip = (data && Array.isArray(data.places) && data.places.length) ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'NO MATCH' }; }
+      catch (e) { externalApiDiagnostics.zip = { ok: false, msg: 'FAILED' }; }
       updateExternalApiPill('zip');
     }
 
     async function geocodeAddressCached(rawAddr) {
-      const key = String(rawAddr || '').trim().toLowerCase();
-      if (!key) return null;
-      if (geocodeCache[key]) {
-        externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' };
-        updateExternalApiPill('geocode');
-        return geocodeCache[key];
-      }
+      const key = String(rawAddr || '').trim().toLowerCase(); if (!key) return null;
+      if (geocodeCache[key]) { externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' }; updateExternalApiPill('geocode'); return geocodeCache[key]; }
       const zipMatch = String(rawAddr || '').trim().match(/^(\d{5})(?:-\d{4})?$/);
       if (zipMatch) {
         try {
           const zRes = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(zipMatch[1])}`);
           if (zRes.ok) {
-            const zData = await zRes.json();
-            const p = zData && Array.isArray(zData.places) && zData.places[0];
-            if (p) {
-              const out = { lat: parseFloat(p.latitude), lon: parseFloat(p.longitude), label: `${p['place name']}, ${p['state abbreviation']} ${zipMatch[1]}` };
-              if (isFinite(out.lat) && isFinite(out.lon)) {
-                geocodeCache[key] = out;
-                externalApiDiagnostics.zip = { ok: true, msg: 'CONNECTED' };
-                updateExternalApiPill('zip');
-                return out;
-              }
-            }
+            const p = ((await zRes.json()).places || [])[0];
+            if (p) { const out = { lat: parseFloat(p.latitude), lon: parseFloat(p.longitude), label: `${p['place name']}, ${p['state abbreviation']} ${zipMatch[1]}` }; if (isFinite(out.lat) && isFinite(out.lon)) { geocodeCache[key] = out; externalApiDiagnostics.zip = { ok: true, msg: 'CONNECTED' }; updateExternalApiPill('zip'); return out; } }
           }
         } catch (e) {}
       }
       try {
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(rawAddr)}`, ctrl ? { signal: ctrl.signal } : undefined);
         if (timer) clearTimeout(timer);
         const data = res.ok ? await res.json() : null;
-        if (Array.isArray(data) && data[0]) {
-          const out = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), label: data[0].display_name || rawAddr };
-          if (isFinite(out.lat) && isFinite(out.lon)) {
-            geocodeCache[key] = out;
-            externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' };
-            updateExternalApiPill('geocode');
-            return out;
-          }
-        }
-      } catch (e) {
-        externalApiDiagnostics.geocode = { ok: false, msg: 'TIMEOUT/ERR' };
-        updateExternalApiPill('geocode');
-        return null;
-      }
-      externalApiDiagnostics.geocode = { ok: false, msg: 'NO MATCH' };
-      updateExternalApiPill('geocode');
-      return null;
+        if (Array.isArray(data) && data[0]) { const out = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), label: data[0].display_name || rawAddr }; if (isFinite(out.lat) && isFinite(out.lon)) { geocodeCache[key] = out; externalApiDiagnostics.geocode = { ok: true, msg: 'CONNECTED' }; updateExternalApiPill('geocode'); return out; } }
+      } catch (e) { externalApiDiagnostics.geocode = { ok: false, msg: 'TIMEOUT/ERR' }; updateExternalApiPill('geocode'); return null; }
+      externalApiDiagnostics.geocode = { ok: false, msg: 'NO MATCH' }; updateExternalApiPill('geocode'); return null;
     }
 
     async function reverseGeocodeCoords(lat, lon) {
-      const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
-      if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
+      const key = `${lat.toFixed(3)},${lon.toFixed(3)}`; if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
         if (res.ok) {
@@ -1237,8 +853,7 @@
           const place = a.neighbourhood || a.suburb || a.quarter || a.hamlet || a.village || a.town || a.city || a.county || '';
           const city = a.city || a.town || a.village || '';
           const locality = (place && city && place.toLowerCase() !== city.toLowerCase()) ? `${place}, ${city}` : (place || city);
-          const state = a.state || '';
-          const st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
+          const state = a.state || '', st = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
           const label = locality ? `${locality}${st ? `, ${st}` : ''}${a.postcode ? ` ${a.postcode}` : ''}` : '';
           if (label) { reverseGeocodeCache[key] = label; return label; }
         }
@@ -1248,27 +863,16 @@
 
     async function testIpGeolocation() {
       try {
-        const res = await fetch('https://ipwho.is/');
-        const data = res.ok ? await res.json() : null;
-        if (data && data.success !== false && isFinite(data.latitude) && isFinite(data.longitude)) {
-          externalApiDiagnostics.ipgeo = { ok: true, msg: 'CONNECTED' };
-          updateExternalApiPill('ipgeo');
-          return { lat: data.latitude, lon: data.longitude, label: [data.city, data.region_code].filter(Boolean).join(', ') || 'IP Location' };
-        }
+        const res = await fetch('https://ipwho.is/'), data = res.ok ? await res.json() : null;
+        if (data && data.success !== false && isFinite(data.latitude) && isFinite(data.longitude)) { externalApiDiagnostics.ipgeo = { ok: true, msg: 'CONNECTED' }; updateExternalApiPill('ipgeo'); return { lat: data.latitude, lon: data.longitude, label: [data.city, data.region_code].filter(Boolean).join(', ') || 'IP Location' }; }
       } catch (e) {}
-      externalApiDiagnostics.ipgeo = { ok: false, msg: 'FAILED' };
-      updateExternalApiPill('ipgeo');
-      return null;
+      externalApiDiagnostics.ipgeo = { ok: false, msg: 'FAILED' }; updateExternalApiPill('ipgeo'); return null;
     }
 
     async function syncDeviceLocation() {
       if (navigator.geolocation) {
         const pos = await new Promise(r => navigator.geolocation.getCurrentPosition(r, () => r(null), { timeout: 6000 }));
-        if (pos && pos.coords) {
-          const lbl = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
-          deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: lbl || 'Device GPS', source: 'GPS', error: '' };
-          return deviceGeoState;
-        }
+        if (pos && pos.coords) { const lbl = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude); deviceGeoState = { ok: true, lat: pos.coords.latitude, lon: pos.coords.longitude, label: lbl || 'Device GPS', source: 'GPS', error: '' }; return deviceGeoState; }
       }
       const ip = await testIpGeolocation();
       deviceGeoState = ip ? { ok: true, lat: ip.lat, lon: ip.lon, label: ip.label, source: 'IP', error: '' } : { ok: false, lat: null, lon: null, label: '', source: 'GPS', error: 'Location unavailable' };
@@ -1276,13 +880,8 @@
     }
 
     async function resolveWeatherTarget() {
-      if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) {
-        return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || config.locationLabel || 'GPS' };
-      }
-      if ((config.manualWeatherQuery || '').trim()) {
-        const g = await geocodeAddressCached(config.manualWeatherQuery);
-        if (g) return { lat: g.lat, lon: g.lon, label: config.locationLabel || g.label };
-      }
+      if (config.locationSource !== 'manual' && deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || config.locationLabel || 'GPS' };
+      if ((config.manualWeatherQuery || '').trim()) { const g = await geocodeAddressCached(config.manualWeatherQuery); if (g) return { lat: g.lat, lon: g.lon, label: config.locationLabel || g.label }; }
       return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Washington, DC' };
     }
 
@@ -1291,12 +890,9 @@
       try {
         const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${target.lat.toFixed(4)}&longitude=${target.lon.toFixed(4)}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`);
         if (!res.ok) throw new Error('HTTP');
-        weatherData = { ...(await res.json()), label: target.label };
-        externalApiDiagnostics.weather = { ok: true, msg: 'CONNECTED' };
-        renderWeatherPanels();
+        weatherData = { ...(await res.json()), label: target.label }; externalApiDiagnostics.weather = { ok: true, msg: 'CONNECTED' }; renderWeatherPanels();
       } catch (e) { externalApiDiagnostics.weather = { ok: false, msg: 'FAILED' }; }
-      updateExternalApiPill('weather');
-      await syncNwsAlerts(target.lat, target.lon);
+      updateExternalApiPill('weather'); await syncNwsAlerts(target.lat, target.lon);
     }
 
     async function syncNwsAlerts(lat, lon) {
@@ -1306,42 +902,29 @@
         nwsAlerts = (data && Array.isArray(data.features)) ? data.features : [];
         externalApiDiagnostics.nws = res.ok ? { ok: true, msg: nwsAlerts.length ? `${nwsAlerts.length} ACTIVE` : 'CONNECTED' } : { ok: false, msg: 'FAILED' };
       } catch (e) { nwsAlerts = []; externalApiDiagnostics.nws = { ok: false, msg: 'FAILED' }; }
-      updateExternalApiPill('nws');
-      renderNwsAndHeadlines();
+      updateExternalApiPill('nws'); renderNwsAndHeadlines();
     }
 
     async function testOsrmApi() {
-      try {
-        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${config.lon.toFixed(4)},${config.lat.toFixed(4)};-77.0365,38.8977?overview=false`);
-        const data = res.ok ? await res.json() : null;
-        externalApiDiagnostics.osrm = (data && data.code === 'Ok') ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'FAILED' };
-      } catch (e) { externalApiDiagnostics.osrm = { ok: false, msg: 'FAILED' }; }
+      try { const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${config.lon.toFixed(4)},${config.lat.toFixed(4)};-77.0365,38.8977?overview=false`); const data = res.ok ? await res.json() : null; externalApiDiagnostics.osrm = (data && data.code === 'Ok') ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'FAILED' }; }
+      catch (e) { externalApiDiagnostics.osrm = { ok: false, msg: 'FAILED' }; }
       updateExternalApiPill('osrm');
     }
 
     async function testRadarApi() {
-      try {
-        const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
-        const data = res.ok ? await res.json() : null;
-        externalApiDiagnostics.radar = (data && data.radar && Array.isArray(data.radar.past)) ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'FAILED' };
-      } catch (e) { externalApiDiagnostics.radar = { ok: false, msg: 'FAILED' }; }
+      try { const res = await fetch('https://api.rainviewer.com/public/weather-maps.json'); const data = res.ok ? await res.json() : null; externalApiDiagnostics.radar = (data && data.radar && Array.isArray(data.radar.past)) ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'FAILED' }; }
+      catch (e) { externalApiDiagnostics.radar = { ok: false, msg: 'FAILED' }; }
       updateExternalApiPill('radar');
     }
 
     async function syncTasksData() {
       if (!config.tasksUrl) { tasksLastError = null; return; }
       try {
-        const params = [];
-        if (config.tasksKey) params.push(`key=${encodeURIComponent(config.tasksKey)}`);
-        if ((config.tasksList || '').trim()) {
-          const lp = encodeURIComponent(config.tasksList.trim());
-          params.push(`list=${lp}&tasklist=${lp}&lists=${lp}`);
-        }
+        const params = []; if (config.tasksKey) params.push(`key=${encodeURIComponent(config.tasksKey)}`);
+        if ((config.tasksList || '').trim()) { const lp = encodeURIComponent(config.tasksList.trim()); params.push(`list=${lp}&tasklist=${lp}&lists=${lp}`); }
         const sep = config.tasksUrl.includes('?') ? '&' : '?';
-        const url = params.length ? `${config.tasksUrl}${sep}${params.join('&')}` : config.tasksUrl;
-        const data = await (await fetch(url)).json();
-        tasksData = Array.isArray(data) ? data : (data.tasks || data.items || []);
-        tasksLastError = null;
+        const data = await (await fetch(params.length ? `${config.tasksUrl}${sep}${params.join('&')}` : config.tasksUrl)).json();
+        tasksData = Array.isArray(data) ? data : (data.tasks || data.items || []); tasksLastError = null;
       } catch (e) { tasksLastError = e.message || 'Fetch failed'; }
       renderTasksPanel();
     }
@@ -1350,8 +933,7 @@
       if (!config.chineseOtgUrl) { chineseOtgError = null; return; }
       try {
         const sep = config.chineseOtgUrl.includes('?') ? '&' : '?';
-        const url = config.chineseOtgKey ? `${config.chineseOtgUrl}${sep}key=${encodeURIComponent(config.chineseOtgKey)}` : config.chineseOtgUrl;
-        chineseOtgData = await (await fetch(url)).json();
+        chineseOtgData = await (await fetch(config.chineseOtgKey ? `${config.chineseOtgUrl}${sep}key=${encodeURIComponent(config.chineseOtgKey)}` : config.chineseOtgUrl)).json();
         chineseOtgError = null;
       } catch (e) { chineseOtgError = e.message || 'Fetch failed'; }
       renderChineseOtgColumn();
@@ -1361,8 +943,7 @@
       if (!config.mcbConsultUrl) { mcbConsultError = null; return; }
       try {
         const sep = config.mcbConsultUrl.includes('?') ? '&' : '?';
-        const url = config.mcbConsultKey ? `${config.mcbConsultUrl}${sep}key=${encodeURIComponent(config.mcbConsultKey)}` : config.mcbConsultUrl;
-        mcbConsultData = await (await fetch(url)).json();
+        mcbConsultData = await (await fetch(config.mcbConsultKey ? `${config.mcbConsultUrl}${sep}key=${encodeURIComponent(config.mcbConsultKey)}` : config.mcbConsultUrl)).json();
         mcbConsultError = null;
       } catch (e) { mcbConsultError = e.message || 'Fetch failed'; }
       renderMcbConsultColumn();
@@ -1373,64 +954,30 @@
       for (const feedUrl of feedUrls) {
         try {
           const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.items && data.items.length) {
-              regionalHeadlines = data.items.slice(0, 8).map(i => ({ title: i.title, source: 'WTOP', time: new Date(i.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }));
-              externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` };
-              updateExternalApiPill('headlines');
-              renderNwsAndHeadlines();
-              return;
-            }
-          }
+          if (res.ok) { const data = await res.json(); if (data && data.items && data.items.length) { regionalHeadlines = data.items.slice(0, 8).map(i => ({ title: i.title, source: 'WTOP', time: new Date(i.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) })); externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` }; updateExternalApiPill('headlines'); renderNwsAndHeadlines(); return; } }
         } catch (e) {}
-        const xmlProxies = [
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`,
-          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(feedUrl)}`
-        ];
-        for (const pUrl of xmlProxies) {
+        for (const pUrl of [`https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`, `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(feedUrl)}`]) {
           try {
-            const res2 = await fetch(pUrl);
-            if (!res2.ok) continue;
-            const doc = new DOMParser().parseFromString(await res2.text(), 'text/xml');
-            const items = Array.from(doc.querySelectorAll('item')).slice(0, 8);
-            if (items.length) {
-              regionalHeadlines = items.map(item => {
-                const pub = item.querySelector('pubDate')?.textContent || '';
-                const dt = pub ? new Date(pub) : null;
-                return { title: item.querySelector('title')?.textContent?.trim() || 'Headline', source: 'WTOP', time: dt && !isNaN(dt) ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '' };
-              });
-              externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` };
-              updateExternalApiPill('headlines');
-              renderNwsAndHeadlines();
-              return;
-            }
+            const res2 = await fetch(pUrl); if (!res2.ok) continue;
+            const items = Array.from(new DOMParser().parseFromString(await res2.text(), 'text/xml').querySelectorAll('item')).slice(0, 8);
+            if (items.length) { regionalHeadlines = items.map(item => { const pub = item.querySelector('pubDate')?.textContent || '', dt = pub ? new Date(pub) : null; return { title: item.querySelector('title')?.textContent?.trim() || 'Headline', source: 'WTOP', time: dt && !isNaN(dt) ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '' }; }); externalApiDiagnostics.headlines = { ok: true, msg: `OK (${regionalHeadlines.length})` }; updateExternalApiPill('headlines'); renderNwsAndHeadlines(); return; }
           } catch (e2) {}
         }
       }
-      regionalHeadlines = [];
-      externalApiDiagnostics.headlines = { ok: false, msg: 'FAILED' };
-      updateExternalApiPill('headlines');
-      renderNwsAndHeadlines();
+      regionalHeadlines = []; externalApiDiagnostics.headlines = { ok: false, msg: 'FAILED' }; updateExternalApiPill('headlines'); renderNwsAndHeadlines();
     }
 
     async function syncSportsData() {
       const leagues = [{ key: 'NHL', path: 'hockey/nhl' }, { key: 'NFL', path: 'football/nfl' }, { key: 'NBA', path: 'basketball/nba' }, { key: 'MLB', path: 'baseball/mlb' }];
-      let okCount = 0;
-      const ticker = [];
+      let okCount = 0; const ticker = [];
       await Promise.all(leagues.map(async lg => {
         try {
-          const [sbRes, newsRes] = await Promise.all([
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`),
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null)
-          ]);
+          const [sbRes, newsRes] = await Promise.all([fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/scoreboard`), fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/news?limit=4`).catch(() => null)]);
           if (sbRes && sbRes.ok) {
-            const data = await sbRes.json();
-            okCount++;
+            const data = await sbRes.json(); okCount++;
             sportsData[lg.key] = (data.events || []).map(ev => {
               const c = (ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || [];
-              const away = c.find(x => x.homeAway === 'away') || c[0], home = c.find(x => x.homeAway === 'home') || c[1];
-              const st = (ev.status && ev.status.type) || {};
+              const away = c.find(x => x.homeAway === 'away') || c[0], home = c.find(x => x.homeAway === 'home') || c[1], st = (ev.status && ev.status.type) || {};
               return { awayAbbr: away ? String(away.team.abbreviation || '').toUpperCase() : '', awayScore: away && away.score !== undefined ? Number(away.score) : null, homeAbbr: home ? String(home.team.abbreviation || '').toUpperCase() : '', homeScore: home && home.score !== undefined ? Number(home.score) : null, detail: st.shortDetail || '', isLive: st.state === 'in', isFinal: st.state === 'post' };
             });
           }
@@ -1439,8 +986,7 @@
       }));
       sportsTickerItems = ticker;
       externalApiDiagnostics.sports = okCount > 0 ? { ok: true, msg: okCount === 4 ? 'CONNECTED' : `OK (${okCount}/4)` } : { ok: false, msg: 'FAILED' };
-      updateExternalApiPill('sports');
-      renderSportsAndRadar();
+      updateExternalApiPill('sports'); renderSportsAndRadar();
     }
 
     async function renderSportsAndRadar() {
@@ -1449,8 +995,7 @@
         const leaguePath = { NHL: 'nhl', NFL: 'nfl', NBA: 'nba', MLB: 'mlb' };
         grid.innerHTML = ['NHL', 'NFL', 'NBA', 'MLB'].map(k => {
           const favAbbr = String((config.favTeams && config.favTeams[k]) || '').toUpperCase();
-          const teamEntry = (SPORTS_TEAMS[k] || []).find(([a]) => a === favAbbr);
-          const name = teamEntry ? teamEntry[1] : (favAbbr || 'No Team Selected');
+          const teamEntry = (SPORTS_TEAMS[k] || []).find(([a]) => a === favAbbr), name = teamEntry ? teamEntry[1] : (favAbbr || 'No Team Selected');
           const g = favAbbr ? ((sportsData[k] || []).find(x => x.awayAbbr === favAbbr || x.homeAbbr === favAbbr) || null) : null;
           const logo = favAbbr ? `https://a.espncdn.com/i/teamlogos/${leaguePath[k]}/500/${favAbbr.toLowerCase()}.png` : '';
           return `<div class="fav-team-card${g && g.isLive ? ' is-live' : ''}"><div class="fav-card-head"><div class="fav-card-brand">${logo ? `<img class="fav-card-logo" src="${logo}" onerror="this.style.display='none'" alt="${favAbbr}" />` : ''}<div><div style="font-size:0.68rem;font-weight:800;color:var(--accent);">${k}</div><div style="font-size:0.96rem;font-weight:800;">${name}</div></div></div><span class="badge-pill ${g && g.isLive ? 'ok' : ''}">${g ? (g.isLive ? 'LIVE' : (g.isFinal ? 'FINAL' : 'SCHEDULED')) : 'IDLE'}</span></div>${g ? `<div class="fav-score-row"><div class="fav-team-side"><strong>${g.awayAbbr}</strong><div class="fav-team-score">${g.awayScore ?? '-'}</div></div><div style="text-align:center;font-size:0.7rem;color:var(--muted);">${g.detail}</div><div class="fav-team-side"><strong>${g.homeAbbr}</strong><div class="fav-team-score">${g.homeScore ?? '-'}</div></div></div>` : `<div class="empty-slogan" style="text-align:center;margin:auto 0;">No game today for <strong>${name}</strong>.</div>`}</div>`;
@@ -1458,8 +1003,7 @@
       }
       const tickerEl = document.getElementById('sports-ticker-track');
       if (tickerEl) tickerEl.textContent = sportsTickerItems.length ? sportsTickerItems.join('   •   ') : 'ESPN live ticker standing by.';
-      const target = await resolveWeatherTarget();
-      const iframe = document.getElementById('radar-iframe');
+      const target = await resolveWeatherTarget(), iframe = document.getElementById('radar-iframe');
       if (iframe && isFinite(target.lat) && isFinite(target.lon)) {
         const nextSrc = `https://www.rainviewer.com/map.html?loc=${target.lat.toFixed(3)},${target.lon.toFixed(3)},8&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=radar&sm=1&sn=1`;
         if (iframe.src !== nextSrc) iframe.src = nextSrc;
@@ -1476,19 +1020,16 @@
       return raw;
     }
     function formatEventCard(ev) {
-      const isPast = !ev.allDay && ev.end && ev.end < new Date();
-      const timeStr = ev.allDay ? 'ALL DAY' : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      const loc = formatEventLocation(ev.location);
+      const isPast = !ev.allDay && ev.end && ev.end < new Date(), timeStr = ev.allDay ? 'ALL DAY' : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), loc = formatEventLocation(ev.location);
       return `<div class="event-card${isPast ? ' past' : ''}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${timeStr}</div></div>${loc ? `<div class="event-loc">📍 ${loc}</div>` : ''}</div>`;
     }
 
     function renderCalendarLegend() {
-      const bar = document.getElementById('cal-legend-bar');
-      bar.innerHTML = '<span class="cal-bar-label">CALENDARS</span>';
+      const bar = document.getElementById('cal-legend-bar'); bar.innerHTML = '<span class="cal-bar-label">CALENDARS</span>';
       config.calendars.forEach(cal => {
         const btn = document.createElement('button');
         const hidden = hiddenCalIds.has(cal.id) || (!config.showPersonalCalendars && cal.isPersonal);
-        const hasErr = calendarDiagnostics[cal.id] && calendarDiagnostics[cal.id].ok === false;
+        const diag = calendarDiagnostics[cal.id], hasErr = diag && diag.ok === false && !(diag.cachedCount > 0);
         btn.className = `cal-pill${hidden ? ' inactive' : ''}${hasErr ? ' error' : ''}`;
         btn.innerHTML = `<span class="cal-dot" style="background:${hasErr ? 'var(--red)' : cal.color}"></span>${cal.name}`;
         btn.onclick = () => { if (hiddenCalIds.has(cal.id)) hiddenCalIds.delete(cal.id); else hiddenCalIds.add(cal.id); renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderCommutePage(); };
@@ -1511,8 +1052,7 @@
     }
 
     function renderSchedulePages() {
-      const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start);
-      const now = new Date();
+      const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start), now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()), tomorrowStart = new Date(todayStart.getTime() + 86400000);
       const day3Start = new Date(todayStart.getTime() + 2 * 86400000), day15Start = new Date(todayStart.getTime() + 14 * 86400000);
       const todayEvs = evs.filter(e => e.start < tomorrowStart && e.end > todayStart), tomorrowEvs = evs.filter(e => e.start < day3Start && e.end > tomorrowStart);
@@ -1521,70 +1061,42 @@
 
       const upcomingEvs = evs.filter(e => e.start >= day3Start && e.start < day15Start).sort((a, b) => a.start - b.start);
       document.getElementById('ch1-upcoming-count').textContent = `${upcomingEvs.length} Upcoming`;
-      const upGrouped = {};
-      upcomingEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (upGrouped[k] = upGrouped[k] || []).push(e); });
-      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length
-        ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
-        : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
+      const upGrouped = {}; upcomingEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (upGrouped[k] = upGrouped[k] || []).push(e); });
+      document.getElementById('upcoming-list').innerHTML = Object.keys(upGrouped).length ? Object.entries(upGrouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('') : '<div class="empty-slogan">No upcoming events in Days 3–14.</div>';
 
       const spans = buildMergedOnCallSpans(allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title))).filter(s => s.effectiveEnd >= now);
       const active = spans.some(s => now >= s.firstDay && now <= s.effectiveEnd);
-      const ocBadge = document.getElementById('oncall-status-badge');
-      ocBadge.className = `badge-pill ${active ? 'err' : 'warn'}`;
-      ocBadge.textContent = active ? 'ON-CALL ACTIVE' : `${spans.length} rotation(s)`;
+      const ocBadge = document.getElementById('oncall-status-badge'); ocBadge.className = `badge-pill ${active ? 'err' : 'warn'}`; ocBadge.textContent = active ? 'ON-CALL ACTIVE' : `${spans.length} rotation(s)`;
       document.getElementById('oncall-list').innerHTML = spans.length ? spans.map(s => {
         const isCurrent = now >= s.firstDay && now <= s.effectiveEnd;
         const dayNum = isCurrent ? Math.min(s.days, Math.max(1, Math.floor((todayStart - s.firstDay) / 86400000) + 1)) : 0;
         const dayTag = (isCurrent && s.days > 1) ? `DAY ${dayNum} OF ${s.days}` : (s.days === 1 ? '1 DAY' : `${s.days} DAYS`);
-        const pct = isCurrent ? Math.round((dayNum / s.days) * 100) : 0;
-        return `<div class="oncall-card" style="border-left-color:${s.color || 'var(--gold)'};"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:0.86rem;">${s.title}</strong><span style="font-size:0.74rem;font-weight:800;color:var(--gold);white-space:nowrap;">${dayTag}</span></div>${isCurrent ? `<div class="oncall-bar-bg"><div class="oncall-bar-fill" style="width:${pct}%"></div></div>` : ''}<div style="font-size:0.74rem;color:var(--muted);">${s.firstDay.toLocaleDateString('en-US')}${s.days > 1 ? ` – ${s.lastDay.toLocaleDateString('en-US')}` : ''}</div></div>`;
+        return `<div class="oncall-card" style="border-left-color:${s.color || 'var(--gold)'};"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:0.86rem;">${s.title}</strong><span style="font-size:0.74rem;font-weight:800;color:var(--gold);white-space:nowrap;">${dayTag}</span></div>${isCurrent ? `<div class="oncall-bar-bg"><div class="oncall-bar-fill" style="width:${Math.round((dayNum / s.days) * 100)}%"></div></div>` : ''}<div style="font-size:0.74rem;color:var(--muted);">${s.firstDay.toLocaleDateString('en-US')}${s.days > 1 ? ` – ${s.lastDay.toLocaleDateString('en-US')}` : ''}</div></div>`;
       }).join('') : '<div class="empty-slogan">No upcoming on-call rotations scheduled.</div>';
     }
 
     function renderExtendedHorizonPage() {
-      const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start);
-      const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const day15 = new Date(todayStart.getTime() + 14 * 86400000);
-      const day30 = new Date(todayStart.getTime() + 30 * 86400000);
-      const horEvs = evs.filter(e => e.start >= day15 && e.start <= day30).sort((a, b) => a.start - b.start);
-      const grouped = {};
+      const evs = getFilteredEvents().slice().sort((a, b) => a.start - b.start), now = new Date(), todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day15 = new Date(todayStart.getTime() + 14 * 86400000), day30 = new Date(todayStart.getTime() + 30 * 86400000);
+      const horEvs = evs.filter(e => e.start >= day15 && e.start <= day30).sort((a, b) => a.start - b.start), grouped = {};
       horEvs.forEach(e => { const k = e.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (grouped[k] = grouped[k] || []).push(e); });
-      document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length
-        ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('')
-        : '<div class="empty-slogan">No events in Days 15–30.</div>';
+      document.getElementById('horizon-list').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([k, list]) => `<div class="day-heading">${k}</div>${list.map(formatEventCard).join('')}`).join('') : '<div class="empty-slogan">No events in Days 15–30.</div>';
 
       const next30 = evs.filter(e => e.end >= todayStart && e.start <= day30);
-      const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end >= todayStart && ev.start <= day30);
+      const next30All = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && ev.end >= todayStart && e.start <= day30);
       document.getElementById('lookahead-total').textContent = `${next30.length} events`;
-
-      const workCount = next30All.filter(e => /\bwork\b/i.test(e.title || '')).length;
-      const leaveCount = next30All.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length;
-      const onCallCount = next30All.filter(e => /on[\s-]*call/i.test(e.title)).length;
-      const courtCount = next30All.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length;
-      const trainingCount = next30All.filter(e => !/leave|on[\s-]*call|orca|maorca/i.test(`${e.calName} ${e.title}`) && /training|qual|in-service|range|academy|drill|ceu/i.test(e.title)).length;
-      const orcaCount = next30All.filter(e => /orca/i.test(`${e.calName}`)).length;
-      const allCalNames = new Set(next30All.map(e => e.calName));
-
-      const counts = {};
-      next30.forEach(e => { counts[e.calName] = counts[e.calName] || { name: e.calName, color: e.color, count: 0 }; counts[e.calName].count++; });
-      const sortedCals = Object.values(counts).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name));
-      const maxCount = sortedCals.length ? sortedCals[0].count : 1;
-
-      document.getElementById('lookahead-body').innerHTML = `
-        <div class="kpi-grid-2">
-          <div class="kpi-card"><span class="kpi-label">Total 30-Day</span><span class="kpi-val" style="color:var(--accent)">${next30All.length}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Active Calendars</span><span class="kpi-val" style="color:var(--green)">${allCalNames.size}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Work</span><span class="kpi-val" style="color:#2563eb">${workCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Leave</span><span class="kpi-val" style="color:var(--orange)">${leaveCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">On-Call</span><span class="kpi-val" style="color:var(--gold)">${onCallCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Court</span><span class="kpi-val" style="color:#b91c1c">${courtCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Training</span><span class="kpi-val" style="color:#a78bfa">${trainingCount}</span></div>
-          <div class="kpi-card"><span class="kpi-label">ORCA</span><span class="kpi-val" style="color:#cbd5e1">${orcaCount}</span></div>
-        </div>
-        <div class="day-heading" style="margin-top:8px;">By Calendar</div>
-        ${sortedCals.length ? sortedCals.map(c => `<div class="agency-row"><div class="agency-top"><span style="display:flex;align-items:center;gap:6px;"><span class="cal-dot" style="background:${c.color}"></span>${c.name}</span><span style="color:${c.color}">${c.count}</span></div><div class="agency-bar-bg"><div class="agency-bar-fill" style="width:${Math.round((c.count / maxCount) * 100)}%;background:${c.color}"></div></div></div>`).join('') : '<div class="empty-slogan">No calendar events in the next 30 days.</div>'}
-      `;
+      const counts = {}; next30.forEach(e => { counts[e.calName] = counts[e.calName] || { name: e.calName, color: e.color, count: 0 }; counts[e.calName].count++; });
+      const sortedCals = Object.values(counts).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name)), maxCount = sortedCals.length ? sortedCals[0].count : 1;
+      document.getElementById('lookahead-body').innerHTML = `<div class="kpi-grid-2">
+        <div class="kpi-card"><span class="kpi-label">Total 30-Day</span><span class="kpi-val" style="color:var(--accent)">${next30All.length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Active Calendars</span><span class="kpi-val" style="color:var(--green)">${new Set(next30All.map(e => e.calName)).size}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Work</span><span class="kpi-val" style="color:#2563eb">${next30All.filter(e => /\bwork\b/i.test(e.title || '')).length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Leave</span><span class="kpi-val" style="color:var(--orange)">${next30All.filter(e => /leave|comp|annual|sick|pto/i.test(e.title)).length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">On-Call</span><span class="kpi-val" style="color:var(--gold)">${next30All.filter(e => /on[\s-]*call/i.test(e.title)).length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Court</span><span class="kpi-val" style="color:#b91c1c">${next30All.filter(e => /court|subpoena|hearing|trial/i.test(`${e.calName} ${e.title}`)).length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Training</span><span class="kpi-val" style="color:#a78bfa">${next30All.filter(e => !/leave|on[\s-]*call|orca|maorca/i.test(`${e.calName} ${e.title}`) && /training|qual|in-service|range|academy|drill|ceu/i.test(e.title)).length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">ORCA</span><span class="kpi-val" style="color:#cbd5e1">${next30All.filter(e => /orca/i.test(e.calName)).length}</span></div>
+      </div><div class="day-heading" style="margin-top:8px;">By Calendar</div>${sortedCals.map(c => `<div class="agency-row"><div class="agency-top"><span style="display:flex;align-items:center;gap:6px;"><span class="cal-dot" style="background:${c.color}"></span>${c.name}</span><span style="color:${c.color}">${c.count}</span></div><div class="agency-bar-bg"><div class="agency-bar-fill" style="width:${Math.round((c.count / maxCount) * 100)}%;background:${c.color}"></div></div></div>`).join('')}`;
     }
 
     function renderTasksPanel() {
@@ -1596,22 +1108,12 @@
       badge.textContent = `${open} Open`; badge.className = `badge-pill ${open === 0 ? 'ok' : 'warn'}`;
       if (!tasksData.length) { list.innerHTML = '<div class="empty-slogan">All tasks complete!</div>'; return; }
       const groups = {}, undated = [];
-      tasksData.forEach(t => {
-        const dueRaw = t.due || t.dueDate || '';
-        const dt = dueRaw ? new Date(dueRaw) : null;
-        if (!dt || isNaN(dt)) { undated.push(t); return; }
-        const label = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        (groups[label] = groups[label] || []).push(t);
-      });
+      tasksData.forEach(t => { const dt = (t.due || t.dueDate) ? new Date(t.due || t.dueDate) : null; if (!dt || isNaN(dt)) { undated.push(t); return; } const k = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); (groups[k] = groups[k] || []).push(t); });
       const renderItem = t => {
         const isDone = Boolean(t.completed || t.status === 'completed');
-        const safeId = String(t.id || t.taskId || '').replace(/'/g, "\\'");
-        const safeList = String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'");
-        const safeTitle = String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'");
-        return `<div class="task-item ${isDone ? 'done' : ''}" onclick="toggleTaskComplete('${safeId}', '${safeList}', '${safeTitle}')" title="Click to mark ${isDone ? 'incomplete' : 'complete'}"><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
+        return `<div class="task-item ${isDone ? 'done' : ''}" onclick="toggleTaskComplete('${String(t.id || t.taskId || '').replace(/'/g, "\\'")}','${String(t.listId || t.taskListId || config.tasksList || '').replace(/'/g, "\\'")}','${String(t.title || t.text || 'Untitled Task').replace(/'/g, "\\'")}')"><span>${isDone ? '☑' : '☐'}</span><div style="font-size:0.84rem;font-weight:600;">${t.title || t.text || 'Untitled Task'}</div></div>`;
       };
-      let html = '';
-      Object.entries(groups).forEach(([label, items]) => { html += `<div class="day-heading">${label}</div>${items.map(renderItem).join('')}`; });
+      let html = ''; Object.entries(groups).forEach(([k, items]) => { html += `<div class="day-heading">${k}</div>${items.map(renderItem).join('')}`; });
       if (undated.length) html += `<div class="day-heading">No Due Date</div>${undated.map(renderItem).join('')}`;
       list.innerHTML = html;
     }
@@ -1620,10 +1122,8 @@
       const target = tasksData.find(t => (taskId && String(t.id || t.taskId || '') === taskId) || (!taskId && String(t.title || t.text || '') === title));
       if (!target) return;
       const nowDone = !(target.completed || target.status === 'completed');
-      target.completed = nowDone;
-      target.status = nowDone ? 'completed' : 'needsAction';
-      renderTasksPanel();
-      showToast(`${nowDone ? 'Completed' : 'Reopened'}: ${title}`);
+      target.completed = nowDone; target.status = nowDone ? 'completed' : 'needsAction';
+      renderTasksPanel(); showToast(`${nowDone ? 'Completed' : 'Reopened'}: ${title}`);
       if (config.tasksUrl && taskId) {
         try {
           const sep = config.tasksUrl.includes('?') ? '&' : '?';
@@ -1655,17 +1155,10 @@
       document.getElementById('hdr-wx-loc').textContent = weatherData.label;
       document.getElementById('wx-outlook-loc').textContent = weatherData.label;
       const d = weatherData.daily;
-      const html = d.time.slice(0, 5).map((iso, i) => {
-        const di = wxCodeToInfo(d.weather_code[i]);
-        return `<div class="wx-tile"><div class="wx-tile-day">${new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</div><div class="wx-tile-icon">${di.icon}</div><div class="wx-tile-desc">${di.text}</div><div class="wx-tile-temps">${Math.round(d.temperature_2m_max[i])}° / <span style="color:var(--muted)">${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
-      }).join('');
-      document.getElementById('wx-5day-row').innerHTML = html;
-      document.getElementById('ch5-wx-5day-row').innerHTML = html;
+      const html = d.time.slice(0, 5).map((iso, i) => { const di = wxCodeToInfo(d.weather_code[i]); return `<div class="wx-tile"><div class="wx-tile-day">${new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</div><div class="wx-tile-icon">${di.icon}</div><div class="wx-tile-desc">${di.text}</div><div class="wx-tile-temps">${Math.round(d.temperature_2m_max[i])}° / <span style="color:var(--muted)">${Math.round(d.temperature_2m_min[i])}°</span></div></div>`; }).join('');
+      document.getElementById('wx-5day-row').innerHTML = html; document.getElementById('ch5-wx-5day-row').innerHTML = html;
       const h = weatherData.hourly, start = Math.max(0, new Date().getHours());
-      document.getElementById('hourly-wx-list').innerHTML = h.time.slice(start, start + 12).map((iso, idx) => {
-        const i = start + idx, hi = wxCodeToInfo(h.weather_code[i]);
-        return `<div class="agency-row" style="flex-direction:row;align-items:center;justify-content:space-between;"><span style="font-size:0.8rem;font-weight:700;width:64px;">${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric' })}</span><span>${hi.icon} ${hi.text}</span><span style="font-size:0.78rem;color:var(--accent);">${h.precipitation_probability[i] || 0}%</span><span style="font-size:0.88rem;font-weight:800;">${Math.round(h.temperature_2m[i])}°F</span></div>`;
-      }).join('');
+      document.getElementById('hourly-wx-list').innerHTML = h.time.slice(start, start + 12).map((iso, idx) => { const i = start + idx, hi = wxCodeToInfo(h.weather_code[i]); return `<div class="agency-row" style="flex-direction:row;align-items:center;justify-content:space-between;"><span style="font-size:0.8rem;font-weight:700;width:64px;">${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric' })}</span><span>${hi.icon} ${hi.text}</span><span style="font-size:0.78rem;color:var(--accent);">${h.precipitation_probability[i] || 0}%</span><span style="font-size:0.88rem;font-weight:800;">${Math.round(h.temperature_2m[i])}°F</span></div>`; }).join('');
     }
 
     function renderChineseOtgColumn() {
@@ -1682,7 +1175,6 @@
       if (!config.mcbConsultUrl) { pill.textContent = 'NO URL SET'; body.innerHTML = '<div class="empty-slogan">Add your MCB-CID Call-Out Log Apps Script URL in Settings.</div>'; return; }
       if (!mcbConsultData) { pill.textContent = mcbConsultError ? 'ERROR' : 'LOADING'; body.innerHTML = `<div class="empty-slogan">${mcbConsultError || 'Syncing call-out log...'}</div>`; return; }
       pill.textContent = 'LIVE'; pill.className = 'badge-pill ok';
-
       const d = mcbConsultData;
       const getByType = (arr, re) => { const f = Array.isArray(arr) ? arr.find(x => re.test(String(x.type || ''))) : null; return f ? (Number(f.count) || 0) : 0; };
       const overallTotal = d.totalConsults ?? d.overallConsults ?? 0;
@@ -1699,22 +1191,8 @@
       const singularizeType = t => String(t || '').replace(/^supervisor\s+consults?$/i, 'Supv. Consult').replace(/^consults$/i, 'Consult').replace(/^call[\s-]*outs$/i, 'Call-Out');
 
       body.innerHTML = `
-        <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Overall</span><span class="mcb-badge-total">${overallTotal}</span></div>
-          <div class="mcb-count-row">
-            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div>
-            <div class="mcb-stat-tile"><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div>
-            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${overallSupervisor}</div><div class="mcb-sub">${plural(overallSupervisor, 'Supv. Consult', 'Supv. Consults')}</div></div>
-          </div>
-        </div>
-        <div class="mcb-badge">
-          <div class="mcb-badge-head"><span>Last 30 Days</span><span class="mcb-badge-total">${last30Total}</span></div>
-          <div class="mcb-count-row">
-            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div>
-            <div class="mcb-stat-tile"><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div>
-            <div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${last30Supervisor}</div><div class="mcb-sub">${plural(last30Supervisor, 'Supv. Consult', 'Supv. Consults')}</div></div>
-          </div>
-        </div>
+        <div class="mcb-badge"><div class="mcb-badge-head"><span>Overall</span><span class="mcb-badge-total">${overallTotal}</span></div><div class="mcb-count-row"><div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${overallCallOuts}</div><div class="mcb-sub">${plural(overallCallOuts, 'Call-Out', 'Call-Outs')}</div></div><div class="mcb-stat-tile"><div class="mcb-num">${overallConsults}</div><div class="mcb-sub">${plural(overallConsults, 'Consult', 'Consults')}</div></div><div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${overallSupervisor}</div><div class="mcb-sub">${plural(overallSupervisor, 'Supv. Consult', 'Supv. Consults')}</div></div></div></div>
+        <div class="mcb-badge"><div class="mcb-badge-head"><span>Last 30 Days</span><span class="mcb-badge-total">${last30Total}</span></div><div class="mcb-count-row"><div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--accent)">${last30CallOuts}</div><div class="mcb-sub">${plural(last30CallOuts, 'Call-Out', 'Call-Outs')}</div></div><div class="mcb-stat-tile"><div class="mcb-num">${last30Consults}</div><div class="mcb-sub">${plural(last30Consults, 'Consult', 'Consults')}</div></div><div class="mcb-stat-tile"><div class="mcb-num" style="color:var(--gold)">${last30Supervisor}</div><div class="mcb-sub">${plural(last30Supervisor, 'Supv. Consult', 'Supv. Consults')}</div></div></div></div>
         <div class="mcb-badge" style="border-left:4px solid #fb7185;border-color:rgba(251,113,133,0.45);">
           <div class="mcb-badge-head" style="color:#fb7185;border-bottom-color:rgba(251,113,133,0.28);"><span>Not Logged</span><span style="color:#fb7185;font-size:0.8rem;">${pendingCount} pending</span></div>
           ${pending.length ? pending.map(r => {
@@ -1724,21 +1202,14 @@
             const consultTypeHtml = consultType ? ` <span style="color:#fb7185">(${singularizeType(consultType)})</span>` : '';
             const dateStr = r.dateOfNotification || r.date || '';
             let ageHtml = '';
-            if (dateStr) {
-              const dt = new Date(dateStr);
-              if (!isNaN(dt)) {
-                const hrs = (Date.now() - dt.getTime()) / 3600000;
-                if (hrs >= 168) ageHtml = `<span class="age-pill crimson">${Math.floor(hrs / 24)}d OLD</span>`;
-                else if (hrs >= 48) ageHtml = `<span class="age-pill amber">${Math.floor(hrs / 24)}d OLD</span>`;
-              }
-            }
+            if (dateStr) { const dt = new Date(dateStr); if (!isNaN(dt)) { const hrs = (Date.now() - dt.getTime()) / 3600000; if (hrs >= 168) ageHtml = `<span class="age-pill crimson">${Math.floor(hrs / 24)}d OLD</span>`; else if (hrs >= 48) ageHtml = `<span class="age-pill amber">${Math.floor(hrs / 24)}d OLD</span>`; } }
             const editUrl = r.editUrl || '';
-            const tagOpen = editUrl ? `<a class="unlogged-row" href="${editUrl}" target="_blank" rel="noopener" title="Open Google Form response to mark Log Updated">` : `<div class="unlogged-row">`;
+            const tagOpen = editUrl ? `<a class="unlogged-row" href="${editUrl}" target="_blank" rel="noopener">` : `<div class="unlogged-row">`;
             const tagClose = editUrl ? `</a>` : `</div>`;
-            return `${tagOpen}<strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}${ageHtml}<br/><span style="color:var(--muted)">${dateStr}${(r.timeOfNotification || r.time) ? ` • ${r.timeOfNotification || r.time}` : ''}</span>${tagClose}`;
+            const metaParts = [dateStr, (r.timeOfNotification || r.time) || ''].filter(Boolean).join(' • ');
+            return `${tagOpen}<strong>${r.caseNumber || r.eventNumber || 'No Case #'}</strong>${squadIncidentParts ? ` • ${squadIncidentParts}` : ''}${consultTypeHtml}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;"><span style="color:var(--muted)">${metaParts}</span>${ageHtml ? `<span style="margin-left:auto;flex-shrink:0;">${ageHtml}</span>` : ''}</div>${tagClose}`;
           }).join('') : '<div class="mcb-sub">All records logged.</div>'}
-        </div>
-      `;
+        </div>`;
     }
 
     function renderShiftTallyColumn() {
@@ -1752,17 +1223,10 @@
       let dutySub = 'Off-duty today';
       if (onDuty) dutySub = `${Math.floor(rem / 60)}h ${rem % 60}m left in shift (${sched.start}–${sched.end})`;
       else if (sched.enabled && nowMin < sMin) dutySub = `Shift starts at ${sched.start} (in ${Math.floor((sMin - nowMin) / 60)}h ${(sMin - nowMin) % 60}m)`;
-      else {
-        for (let offset = 1; offset <= 7; offset++) {
-          const dIdx = (now.getDay() + offset) % 7, dSched = config.workSchedule && config.workSchedule[dIdx];
-          if (dSched && dSched.enabled) { dutySub = `Next shift: ${DAY_NAMES[dIdx]} ${dSched.start}–${dSched.end}`; break; }
-        }
-      }
+      else { for (let offset = 1; offset <= 7; offset++) { const dIdx = (now.getDay() + offset) % 7, dSched = config.workSchedule && config.workSchedule[dIdx]; if (dSched && dSched.enabled) { dutySub = `Next shift: ${DAY_NAMES[dIdx]} ${dSched.start}–${dSched.end}`; break; } } }
       if (badge) { badge.textContent = onDuty ? 'ON-DUTY' : 'OFF-DUTY'; badge.className = `badge-pill ${onDuty ? 'ok' : ''}`; }
-      const diffDays = Math.floor((todayStart - new Date(2026, 0, 2)) / 86400000), ppDay = ((diffDays % 14) + 14) % 14 + 1;
-      const paydayStr = (14 - ppDay) % 14 === 0 ? 'TODAY' : `IN ${(14 - ppDay) % 14}d`;
-      const onCallBase = allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title || ''));
-      const onCallSpans = buildMergedOnCallSpans(onCallBase).filter(s => s.effectiveEnd >= now);
+      const diffDays = Math.floor((todayStart - new Date(2026, 0, 2)) / 86400000), ppDay = ((diffDays % 14) + 14) % 14 + 1, paydayStr = (14 - ppDay) % 14 === 0 ? 'TODAY' : `IN ${(14 - ppDay) % 14}d`;
+      const onCallSpans = buildMergedOnCallSpans(allEvents.filter(ev => !hiddenCalIds.has(ev.calId) && (config.showPersonalCalendars || !ev.isPersonal) && /on[\s-]*call/i.test(ev.title || ''))).filter(s => s.effectiveEnd >= now);
       const activeSpan = onCallSpans.find(s => now >= s.firstDay && now <= s.effectiveEnd), nextSpan = !activeSpan ? onCallSpans[0] : null;
       let onCallHeadline = 'None Scheduled', onCallSub = 'No upcoming on-call rotations', onCallColor = 'var(--muted)';
       if (activeSpan) { onCallHeadline = 'ACTIVE NOW'; onCallColor = 'var(--red)'; onCallSub = `Through ${activeSpan.lastDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`; }
@@ -1772,52 +1236,116 @@
     }
 
     function resolveActiveLocationState() { return commuteOverrideMode || (config.locationSource === 'device' ? 'device' : 'home'); }
+    async function getActiveOriginCoords(mode) {
+      if (mode === 'device') { if (!deviceGeoState.ok) await syncDeviceLocation(); if (deviceGeoState.ok && isFinite(deviceGeoState.lat) && isFinite(deviceGeoState.lon)) return { lat: deviceGeoState.lat, lon: deviceGeoState.lon, label: deviceGeoState.label || 'GPS' }; }
+      else if (mode === 'work' && (config.workAddress || '').trim()) { const g = await geocodeAddressCached(config.workAddress); if (g) return { lat: g.lat, lon: g.lon, label: 'Work' }; }
+      else if (mode === 'home' && (config.homeAddress || '').trim()) { const g = await geocodeAddressCached(config.homeAddress); if (g) return { lat: g.lat, lon: g.lon, label: 'Home' }; }
+      return { lat: config.lat, lon: config.lon, label: config.locationLabel || 'Default' };
+    }
+    async function fetchRouteEstimate(origin, destAddr, targetHour) {
+      const cacheKey = `${origin.lat.toFixed(3)},${origin.lon.toFixed(3)}->${destAddr.toLowerCase().trim()}`;
+      if (routeCache[cacheKey]) { const base = routeCache[cacheKey], isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18); return { mins: isRush ? Math.round(base.mins * 1.25) : base.mins, miles: base.miles, isRush, source: base.source }; }
+      if (routeInFlight.has(cacheKey)) return null;
+      routeInFlight.add(cacheKey);
+      try {
+        const destGeo = await geocodeAddressCached(destAddr); if (!destGeo) return null;
+        let mins = null, miles = null, source = 'est';
+        try {
+          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destGeo.lon},${destGeo.lat}?overview=false`);
+          if (res.ok) { const rt = ((await res.json()).routes || [])[0]; if (rt && isFinite(rt.duration) && isFinite(rt.distance)) { mins = Math.max(1, Math.round(rt.duration / 60)); miles = rt.distance / 1609.344; source = 'osrm'; } }
+        } catch (e) {}
+        if (mins === null) { miles = haversineMiles(origin.lat, origin.lon, destGeo.lat, destGeo.lon) * 1.28; mins = Math.max(5, Math.round((miles / 34) * 60)); }
+        routeCache[cacheKey] = { mins, miles, source };
+        const isRush = (targetHour >= 7 && targetHour <= 9) || (targetHour >= 16 && targetHour <= 18);
+        return { mins: isRush ? Math.round(mins * 1.25) : mins, miles, isRush, source };
+      } finally { routeInFlight.delete(cacheKey); }
+    }
+
     function renderCommutePage() {
       const mode = resolveActiveLocationState();
       document.getElementById('btn-loc-home').classList.toggle('active', mode === 'home');
       document.getElementById('btn-loc-work').classList.toggle('active', mode === 'work');
       document.getElementById('btn-loc-gps').classList.toggle('active', mode === 'device');
       document.getElementById('commute-gps-container').innerHTML = mode === 'device' ? `<div class="commute-gps-box"><strong>📍 Device Location (${deviceGeoState.source || 'GPS'})</strong><br/>${deviceGeoState.ok ? `${deviceGeoState.label} (${deviceGeoState.lat.toFixed(4)}, ${deviceGeoState.lon.toFixed(4)})` : (deviceGeoState.error || 'Waiting for device location...')}</div>` : '';
-      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase();
-      const dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
+      const origin = commuteSwapped ? (mode === 'home' ? 'WORK' : 'HOME') : mode.toUpperCase(), dest = commuteSwapped ? mode.toUpperCase() : (mode === 'work' ? 'HOME' : 'WORK');
       const hr = new Date().getHours(), isRush = (hr >= 7 && hr <= 9) || (hr >= 16 && hr <= 18);
       document.getElementById('commute-hero-container').innerHTML = `<div class="commute-hero"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${origin} → ${dest}</span><span class="badge-pill ${isRush ? 'warn' : 'ok'}">${isRush ? '+9M RUSH' : 'CLEAR'}</span></div><div style="font-size:2rem;font-weight:800;">${isRush ? 35 : 26} min</div><div style="font-size:0.76rem;color:var(--muted);">Via I-66 / Fairfax County Pkwy • Live corridor estimate</div></div>`;
+
+      const now = new Date(), currentAddrNorm = String(mode === 'work' ? (config.workAddress || '') : (config.homeAddress || '')).trim().toLowerCase();
+      const isVirtualLoc = loc => /teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com|https?:\/\//i.test(loc || '');
+      let skippedAtCurrent = 0;
+      const appts = getFilteredEvents().filter(e => !e.allDay && e.start > now && (e.location || '').trim() && !isVirtualLoc(e.location)).filter(e => {
+        const locNorm = String(e.location || '').trim().toLowerCase();
+        if (currentAddrNorm && (locNorm === currentAddrNorm || locNorm.includes(currentAddrNorm) || currentAddrNorm.includes(locNorm))) { skippedAtCurrent += 1; return false; }
+        return true;
+      }).sort((a, b) => a.start - b.start).slice(0, 8);
+      document.getElementById('appt-skipped-badge').textContent = `${skippedAtCurrent} skipped`;
+
+      const stayEvents = allEvents.filter(e => e.allDay && /\bstay\b/i.test(e.title || '') && (e.location || '').trim() && !isVirtualLoc(e.location));
+      const resolveOriginForAppt = (ev, prevEv, baseOriginCoords) => {
+        const evDayStart = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+        const activeStay = stayEvents.find(s => { const sStart = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate()), sEnd = new Date(s.end.getFullYear(), s.end.getMonth(), s.end.getDate()); return !(evDayStart < sStart || evDayStart >= sEnd || (evDayStart.getTime() === sStart.getTime() && ev.start.getHours() < 15)); });
+        if (activeStay) return { type: 'address', address: activeStay.location, label: activeStay.title };
+        if (prevEv && prevEv.end && prevEv.location && ((ev.start.getTime() - prevEv.end.getTime()) / 60000) >= -5 && ((ev.start.getTime() - prevEv.end.getTime()) / 60000) <= 30) return { type: 'address', address: prevEv.location, label: prevEv.title };
+        return { type: 'coords', coords: baseOriginCoords, label: baseOriginCoords.label || mode.toUpperCase() };
+      };
+      const renderApptCard = (ev, idx, est, originLabel) => {
+        const dateStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), startStr = ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        let leaveHtml = `<span style="color:var(--muted);font-weight:600;">Calculating route...</span>`;
+        if (est && est.unavailable) leaveHtml = `<span style="color:var(--muted);font-weight:600;">Route unavailable</span>`;
+        else if (est && isFinite(est.mins)) {
+          const leaveTime = new Date(ev.start.getTime() - (est.mins + 10) * 60000), minsUntil = (leaveTime.getTime() - Date.now()) / 60000;
+          const color = minsUntil <= 10 ? 'var(--red)' : (minsUntil <= 30 ? 'var(--orange)' : 'var(--gold)');
+          leaveHtml = `<span class="${minsUntil <= 10 ? 'leave-pulse' : ''}" style="color:${color};font-weight:700;">${minsUntil < 0 ? 'LEAVE NOW' : 'Leave by'} ${leaveTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} (${est.mins}m drive${isFinite(est.miles) ? ` • ${est.miles.toFixed(1)} mi` : ''})</span>`;
+        }
+        return `<div class="event-card" id="appt-card-${idx}" style="border-left-color:${ev.color || 'var(--accent)'}"><div class="event-top"><div class="event-title">${ev.title}</div><div class="event-time">${dateStr} • ${startStr}</div></div>${originLabel ? `<div style="font-size:0.7rem;color:var(--accent);font-weight:600;margin-top:2px;">From: ${originLabel}</div>` : ''}<div class="event-loc" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📍 ${formatEventLocation(ev.location)}</span>${leaveHtml}</div></div>`;
+      };
+      const listEl = document.getElementById('appt-commute-list');
+      listEl.innerHTML = appts.length ? appts.map((ev, idx) => renderApptCard(ev, idx, null, '')).join('') : '<div class="empty-slogan">No upcoming off-site appointments with addresses.</div>';
+      if (appts.length) {
+        const myRunId = ++commuteRenderRunId;
+        (async () => {
+          const sleep = ms => new Promise(r => setTimeout(r, ms)), baseOrigin = await getActiveOriginCoords(mode);
+          for (let i = 0; i < appts.length; i++) {
+            if (myRunId !== commuteRenderRunId) return;
+            const resolved = resolveOriginForAppt(appts[i], i > 0 ? appts[i - 1] : null, baseOrigin);
+            let originCoords = baseOrigin, originLabel = '';
+            if (resolved.type === 'address') { originLabel = resolved.label; const g = await geocodeAddressCached(resolved.address); if (g) originCoords = { lat: g.lat, lon: g.lon, label: resolved.label }; await sleep(150); }
+            if (myRunId !== commuteRenderRunId) return;
+            const est = await fetchRouteEstimate(originCoords, appts[i].location, appts[i].start.getHours());
+            const cardEl = document.getElementById(`appt-card-${i}`);
+            if (cardEl) cardEl.outerHTML = renderApptCard(appts[i], i, est || { unavailable: true }, originLabel);
+            await sleep(150);
+          }
+        })();
+      }
     }
 
     function renderNwsAndHeadlines() {
       const nwsList = document.getElementById('nws-alerts-list'), nwsPill = document.getElementById('nws-status-pill');
-      if (!nwsAlerts.length) { nwsPill.textContent = 'ALL CLEAR'; nwsPill.className = 'badge-pill ok'; nwsList.innerHTML = '<div class="empty-slogan">No active NWS weather alerts.</div>'; }
-      else { nwsPill.textContent = `${nwsAlerts.length} ACTIVE`; nwsPill.className = 'badge-pill warn'; nwsList.innerHTML = nwsAlerts.map(f => `<div class="event-card" style="border-left-color:var(--orange)"><div class="event-title">${f.properties.event}</div><div class="event-loc">${f.properties.headline || ''}</div></div>`).join(''); }
+      if (!nwsAlerts.length) { nwsPill.textContent = 'ALL CLEAR'; nwsPill.className = 'badge-pill ok'; nwsList.innerHTML = '<div class="mcb-badge"><div class="mcb-badge-head"><span>All Clear</span><span>NWS</span></div><div style="font-size:0.84rem;">No active NWS advisories, watches, or warnings.</div></div>'; }
+      else { nwsPill.textContent = `${nwsAlerts.length} ACTIVE`; nwsPill.className = 'badge-pill warn'; nwsList.innerHTML = nwsAlerts.map(f => `<div class="event-card" style="border-left-color:var(--orange)"><div class="event-title">${f.properties.event || 'Weather Alert'}</div><div class="event-loc">${f.properties.headline || f.properties.areaDesc || ''}</div></div>`).join(''); }
       document.getElementById('headlines-list').innerHTML = regionalHeadlines.length ? regionalHeadlines.map(h => `<div class="event-card"><div class="event-top"><span style="font-size:0.68rem;font-weight:800;color:var(--accent);">${h.source}</span><span style="font-size:0.68rem;color:var(--muted);">${h.time}</span></div><div class="event-title" style="font-size:0.83rem;">${h.title}</div></div>`).join('') : '<div class="empty-slogan">Live regional headlines standing by.</div>';
     }
 
     function renderWorkDaysInputs() {
-      const grid = document.getElementById('work-days-grid');
-      if (!grid) return;
+      const grid = document.getElementById('work-days-grid'); if (!grid) return;
       const sameAll = document.getElementById('cfg-same-hours').checked;
-      grid.innerHTML = DAY_NAMES.map((name, i) => {
-        const d = config.workSchedule[i] || { enabled: false, start: '07:00', end: '16:00' };
-        return `<div class="work-day-box"><label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="wd-en" data-day="${i}" ${d.enabled ? 'checked' : ''} /> ${name}</label><div class="work-day-times"><input type="text" class="wd-start" data-day="${i}" value="${d.start}" ${sameAll && i !== 1 ? 'disabled' : ''} /><span>-</span><input type="text" class="wd-end" data-day="${i}" value="${d.end}" ${sameAll && i !== 1 ? 'disabled' : ''} /></div></div>`;
-      }).join('');
-      grid.querySelectorAll('.wd-start, .wd-end').forEach(inp => {
-        inp.addEventListener('change', () => {
-          inp.value = normalizeTimeHHMM(inp.value, inp.classList.contains('wd-start') ? '07:00' : '16:00');
-          if (document.getElementById('cfg-same-hours').checked && inp.dataset.day === '1') {
-            grid.querySelectorAll(inp.classList.contains('wd-start') ? '.wd-start' : '.wd-end').forEach(other => { other.value = inp.value; });
-          }
-        });
-      });
+      grid.innerHTML = DAY_NAMES.map((name, i) => { const d = config.workSchedule[i] || { enabled: false, start: '07:00', end: '16:00' }; return `<div class="work-day-box"><label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="wd-en" data-day="${i}" ${d.enabled ? 'checked' : ''} /> ${name}</label><div class="work-day-times"><input type="text" class="wd-start" data-day="${i}" value="${d.start}" ${sameAll && i !== 1 ? 'disabled' : ''} /><span>-</span><input type="text" class="wd-end" data-day="${i}" value="${d.end}" ${sameAll && i !== 1 ? 'disabled' : ''} /></div></div>`; }).join('');
+      grid.querySelectorAll('.wd-start, .wd-end').forEach(inp => inp.addEventListener('change', () => { inp.value = normalizeTimeHHMM(inp.value, inp.classList.contains('wd-start') ? '07:00' : '16:00'); if (document.getElementById('cfg-same-hours').checked && inp.dataset.day === '1') grid.querySelectorAll(inp.classList.contains('wd-start') ? '.wd-start' : '.wd-end').forEach(o => { o.value = inp.value; }); }));
     }
 
     function renderCalendarSettingsRows() {
-      const box = document.getElementById('cfg-calendars-list');
-      if (!box) return;
+      const box = document.getElementById('cfg-calendars-list'); if (!box) return;
       box.innerHTML = config.calendars.map((c, idx) => {
-        const diag = calendarDiagnostics[c.id];
-        const statusText = diag ? (diag.ok ? `✓ ${diag.count} events` : '✕ FAILED') : 'NOT TESTED';
-        return `<div class="cal-cfg-row" data-cal-idx="${idx}"><div class="cal-order-btns"><button type="button" class="btn btn-move-up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn btn-move-down" data-idx="${idx}" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button></div><input type="text" class="cal-name" value="${c.name}" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" /><input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><label style="font-size:0.72rem;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cal-personal" ${c.isPersonal ? 'checked' : ''} /> Pers.</label><span class="badge-pill clickable-pill cal-status-pill ${diag ? (diag.ok ? 'ok' : 'err') : ''}" data-cal-id="${c.id}" style="text-align:center;">${statusText}</span><button type="button" class="btn btn-danger btn-del-cal" data-idx="${idx}" style="padding:5px 8px;">✕</button></div>`;
+        const diag = calendarDiagnostics[c.id], statusText = diag ? (diag.ok ? `✓ ${diag.count} events` : (diag.cachedCount ? `⚠ ${diag.cachedCount} cached` : '✕ FAILED')) : 'NOT TESTED';
+        const statusCls = diag ? (diag.ok ? 'ok' : (diag.cachedCount ? 'warn' : 'err')) : '';
+        return `<div class="cal-cfg-row" data-cal-idx="${idx}"><div class="cal-order-btns"><button type="button" class="btn btn-move-cal-up" data-cal-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn btn-move-cal-down" data-cal-idx="${idx}" ${idx === config.calendars.length - 1 ? 'disabled' : ''}>▼</button></div><input type="text" class="cal-name" value="${c.name}" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><input type="color" class="cal-color" value="${c.color}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;" /><input type="text" class="cal-url" value="${c.url}" placeholder="https://calendar.google.com/.../basic.ics" style="background:#070d1a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.8rem;" /><label style="font-size:0.72rem;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cal-personal" ${c.isPersonal ? 'checked' : ''} /> Pers.</label><span class="badge-pill clickable-pill cal-status-pill ${statusCls}" data-cal-id="${c.id}" style="text-align:center;">${statusText}</span><button type="button" class="btn btn-danger btn-del-cal" data-cal-idx="${idx}" style="padding:5px 8px;">✕</button></div>`;
       }).join('');
-      box.querySelectorAll('.btn-del-cal').forEach(btn => { btn.onclick = () => { readModalInputsIntoConfig(); config.calendars.splice(Number(btn.dataset.idx), 1); renderCalendarSettingsRows(); }; });
+      const swap = (i, j) => { readModalInputsIntoConfig(); const t = config.calendars[i]; config.calendars[i] = config.calendars[j]; config.calendars[j] = t; renderCalendarSettingsRows(); renderCalendarLegend(); };
+      box.querySelectorAll('.btn-move-cal-up').forEach(b => { b.onclick = () => { const i = +b.dataset.calIdx; if (i > 0) swap(i, i - 1); }; });
+      box.querySelectorAll('.btn-move-cal-down').forEach(b => { b.onclick = () => { const i = +b.dataset.calIdx; if (i < config.calendars.length - 1) swap(i, i + 1); }; });
+      box.querySelectorAll('.btn-del-cal').forEach(b => { b.onclick = () => { readModalInputsIntoConfig(); config.calendars.splice(+b.dataset.calIdx, 1); renderCalendarSettingsRows(); }; });
       box.querySelectorAll('.cal-status-pill').forEach(pill => { pill.onclick = async () => { readModalInputsIntoConfig(); saveConfig(); setPillBusy(pill); await syncSingleCalendar(pill.dataset.calId); renderCalendarSettingsRows(); updateAllConnectorPills(); }; });
     }
 
@@ -1836,8 +1364,7 @@
       document.getElementById('cfg-same-hours').checked = Boolean(config.sameHoursForAllDays);
       renderWorkDaysInputs(); renderCalendarSettingsRows(); updateAllConnectorPills();
       Object.keys(externalApiDiagnostics).forEach(updateExternalApiPill);
-      document.getElementById('settings-modal').classList.add('open');
-      clearTimeout(autoCycleTimer);
+      document.getElementById('settings-modal').classList.add('open'); clearTimeout(autoCycleTimer);
     }
 
     function readModalInputsIntoConfig() {
@@ -1859,32 +1386,24 @@
         const refS = normalizeTimeHHMM(grid.querySelector('.wd-start[data-day="1"]')?.value, '07:00'), refE = normalizeTimeHHMM(grid.querySelector('.wd-end[data-day="1"]')?.value, '16:00');
         config.workSchedule = DAY_NAMES.map((_, i) => ({ enabled: Boolean(grid.querySelector(`.wd-en[data-day="${i}"]`)?.checked), start: config.sameHoursForAllDays ? refS : normalizeTimeHHMM(grid.querySelector(`.wd-start[data-day="${i}"]`)?.value, '07:00'), end: config.sameHoursForAllDays ? refE : normalizeTimeHHMM(grid.querySelector(`.wd-end[data-day="${i}"]`)?.value, '16:00') }));
       }
-      document.querySelectorAll('.cal-cfg-row').forEach((row, idx) => {
-        if (!config.calendars[idx]) return;
-        config.calendars[idx].name = row.querySelector('.cal-name').value.trim() || `Calendar ${idx + 1}`;
-        config.calendars[idx].color = row.querySelector('.cal-color').value || '#38bdf8';
-        config.calendars[idx].url = row.querySelector('.cal-url').value.trim();
-        config.calendars[idx].isPersonal = row.querySelector('.cal-personal').checked;
-      });
+      document.querySelectorAll('.cal-cfg-row').forEach((row, idx) => { if (!config.calendars[idx]) return; config.calendars[idx].name = row.querySelector('.cal-name').value.trim() || `Calendar ${idx + 1}`; config.calendars[idx].color = row.querySelector('.cal-color').value || '#38bdf8'; config.calendars[idx].url = row.querySelector('.cal-url').value.trim(); config.calendars[idx].isPersonal = row.querySelector('.cal-personal').checked; });
     }
 
     async function testSingleConnector(type) {
       readModalInputsIntoConfig(); saveConfig();
       const map = { 'ics-relay': ['status-ics-relay', config.icsRelayUrl], tasks: ['status-tasks', config.tasksUrl], otg: ['status-otg', config.chineseOtgUrl], mcb: ['status-mcb', config.mcbConsultUrl] };
-      const [id, url] = map[type] || [];
-      const el = id ? document.getElementById(id) : null;
-      if (!el) return;
+      const [id, url] = map[type] || []; const el = id ? document.getElementById(id) : null; if (!el) return;
       if (!url) { el.className = 'badge-pill clickable-pill'; el.textContent = 'NOT SET'; return; }
       setPillBusy(el);
       if (type === 'ics-relay') { await syncAllCalendars(); renderCalendarSettingsRows(); const ok = Object.values(calendarDiagnostics).some(d => d && d.ok); el.className = `badge-pill clickable-pill ${ok ? 'ok' : 'err'}`; el.textContent = ok ? 'CONNECTED' : 'FAILED'; }
       else if (type === 'tasks') { await syncTasksData(); el.className = `badge-pill clickable-pill ${tasksLastError ? 'err' : 'ok'}`; el.textContent = tasksLastError ? 'FAILED' : 'CONNECTED'; }
       else if (type === 'otg') { await syncChineseOtgData(); el.className = `badge-pill clickable-pill ${chineseOtgError ? 'err' : 'ok'}`; el.textContent = chineseOtgError ? 'FAILED' : 'CONNECTED'; }
       else if (type === 'mcb') { await syncMcbConsultData(); el.className = `badge-pill clickable-pill ${mcbConsultError ? 'err' : 'ok'}`; el.textContent = mcbConsultError ? 'FAILED' : 'CONNECTED'; }
+      updateAllConnectorPills();
     }
 
     async function testSingleExternalApi(key) {
-      readModalInputsIntoConfig();
-      setPillBusy(document.getElementById(`status-api-${key}`));
+      readModalInputsIntoConfig(); setPillBusy(document.getElementById(`status-api-${key}`));
       if (key === 'weather') await syncWeather();
       else if (key === 'nws') { const t = await resolveWeatherTarget(); await syncNwsAlerts(t.lat, t.lon); }
       else if (key === 'geocode') await geocodeAddressCached((config.manualWeatherQuery || config.locationLabel || 'Washington, DC').trim());
@@ -1899,166 +1418,102 @@
     function parseIcsDate(rawVal, isAllDay) {
       const s = String(rawVal || '').trim();
       if (isAllDay || /^\d{8}$/.test(s)) return new Date(parseInt(s.slice(0, 4), 10), parseInt(s.slice(4, 6), 10) - 1, parseInt(s.slice(6, 8), 10), 0, 0, 0);
-      const m = s.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/);
-      if (!m) return null;
+      const m = s.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/); if (!m) return null;
       return m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
     }
+
+    function expandRruleDates(start, rruleStr, winStart, winEnd) {
+      const parts = {}; rruleStr.split(';').forEach(p => { const [k, v] = p.split('='); if (k && v) parts[k.toUpperCase()] = v.toUpperCase(); });
+      const freq = parts.FREQ || '', interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10) || 1), countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : 500;
+      let untilDate = winEnd;
+      if (parts.UNTIL) { const u = parseIcsDate(parts.UNTIL, false); if (u && !isNaN(u) && u < untilDate) untilDate = u; }
+      const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, byDays = parts.BYDAY ? parts.BYDAY.split(',').map(d => dayMap[d.slice(-2)]).filter(n => n !== undefined) : null;
+      const dates = [], durMs = start.getTime(); let cur = new Date(start.getTime()), generated = 0, guard = 0;
+      while (cur <= untilDate && generated < countLimit && guard < 2500) {
+        guard++;
+        if (freq === 'DAILY') { if (cur >= winStart && cur <= winEnd) dates.push(new Date(cur.getTime())); generated++; cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + interval, start.getHours(), start.getMinutes(), start.getSeconds()); }
+        else if (freq === 'WEEKLY') {
+          const wkStart = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - cur.getDay(), start.getHours(), start.getMinutes(), start.getSeconds());
+          for (const dIdx of (byDays && byDays.length ? byDays : [start.getDay()])) { const cand = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + dIdx, start.getHours(), start.getMinutes(), start.getSeconds()); if (cand >= start && cand <= untilDate && generated < countLimit) { if (cand >= winStart && cand <= winEnd) dates.push(cand); generated++; } }
+          cur = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + interval * 7, start.getHours(), start.getMinutes(), start.getSeconds());
+        } else if (freq === 'MONTHLY') { if (cur >= winStart && cur <= winEnd) dates.push(new Date(cur.getTime())); generated++; cur = new Date(cur.getFullYear(), cur.getMonth() + interval, cur.getDate(), start.getHours(), start.getMinutes(), start.getSeconds()); }
+        else if (freq === 'YEARLY') { if (cur >= winStart && cur <= winEnd) dates.push(new Date(cur.getTime())); generated++; cur = new Date(cur.getFullYear() + interval, cur.getMonth(), cur.getDate(), start.getHours(), start.getMinutes(), start.getSeconds()); }
+        else break;
+      }
+      return dates;
+    }
+
     function parseIcsEvents(icsText, cal) {
-      const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const windowStart = new Date(todayStart.getTime() - 30 * 86400000);
-      const windowEnd = new Date(todayStart.getTime() + 120 * 86400000);
-      const dayCodeMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-      const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const blocks = String(icsText || '').replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1);
-      const overriddenByUid = new Map();
-      const parsedBlocks = [];
+      const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, ''), blocks = unfolded.split('BEGIN:VEVENT').slice(1);
+      const now = new Date(), winStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30), winEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 120, 23, 59, 59);
+      const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const cancelledByUidDate = new Set(), overridesByUidDate = new Map(), parsedMasters = [];
 
       blocks.forEach(blk => {
         const body = blk.split('END:VEVENT')[0] || '';
         const getField = n => ((body.match(new RegExp(`^${n}(?:;[^:]*)?:(.*)$`, 'mi')) || [])[1] || '').trim();
-        const uid = getField('UID');
-        const status = getField('STATUS').toUpperCase();
-        const recIdMatch = body.match(/^RECURRENCE-ID([^:]*):(.*)$/mi);
-        const recIdAllDay = recIdMatch ? (/VALUE=DATE/i.test(recIdMatch[1] || '') || /^\d{8}$/.test(recIdMatch[2].trim())) : false;
-        const recIdDate = recIdMatch && recIdMatch[2] ? parseIcsDate(recIdMatch[2], recIdAllDay) : null;
-        if (uid && recIdDate && !isNaN(recIdDate)) {
-          if (!overriddenByUid.has(uid)) overriddenByUid.set(uid, new Set());
-          overriddenByUid.get(uid).add(dateKey(recIdDate));
+        const uid = getField('UID'), status = getField('STATUS').toUpperCase(), recIdLine = body.match(/^RECURRENCE-ID([^:]*):(.*)$/mi) || [];
+        const rs = body.match(/^DTSTART([^:]*):(.*)$/mi) || [], re = body.match(/^DTEND([^:]*):(.*)$/mi) || []; if (!rs[2]) return;
+        const allDay = /VALUE=DATE/i.test(rs[1] || '') || /^\d{8}$/.test(rs[2].trim()), start = parseIcsDate(rs[2], allDay); if (!start || isNaN(start)) return;
+        let end = re[2] ? parseIcsDate(re[2], allDay) : new Date(start.getTime() + (allDay ? 86400000 : 3600000)); if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (allDay ? 86400000 : 3600000));
+        const durMs = Math.max(allDay ? 86400000 : 3600000, end.getTime() - start.getTime());
+        const item = { calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title: getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event', location: getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';'), start, end, allDay, rawStart: rs[2].trim(), rrule: getField('RRULE'), uid };
+        if (recIdLine[2]) {
+          const recDt = parseIcsDate(recIdLine[2], allDay || /^\d{8}$/.test(recIdLine[2].trim())), recKey = `${uid}|${recDt && !isNaN(recDt) ? dayKey(recDt) : dayKey(start)}`;
+          if (status === 'CANCELLED') cancelledByUidDate.add(recKey); else overridesByUidDate.set(recKey, item);
+          return;
         }
-        parsedBlocks.push({ body, uid, status, getField });
+        if (status === 'CANCELLED') { cancelledByUidDate.add(`${uid}|${dayKey(start)}`); return; }
+        parsedMasters.push({ item, body, durMs });
       });
 
       const out = [];
-      parsedBlocks.forEach(({ body, uid, status, getField }) => {
-        if (status === 'CANCELLED') return;
-        const rs = body.match(/^DTSTART([^:]*):(.*)$/mi) || [], re = body.match(/^DTEND([^:]*):(.*)$/mi) || [];
-        if (!rs[2]) return;
-        const allDay = /VALUE=DATE/i.test(rs[1] || '') || /^\d{8}$/.test(rs[2].trim()), start = parseIcsDate(rs[2], allDay);
-        if (!start || isNaN(start)) return;
-        let end = re[2] ? parseIcsDate(re[2], allDay) : new Date(start.getTime() + (allDay ? 86400000 : 3600000));
-        if (!end || isNaN(end) || end <= start) end = new Date(start.getTime() + (allDay ? 86400000 : 3600000));
-        const durationMs = end.getTime() - start.getTime();
-        const title = getField('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';') || 'Untitled Event';
-        const location = getField('LOCATION').replace(/\\,/g, ',').replace(/\\;/g, ';');
-        const rruleRaw = getField('RRULE');
-
-        if (!rruleRaw) {
-          if (end >= windowStart && start <= windowEnd) {
-            out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start, end, allDay });
-          }
-          return;
-        }
-
-        const excludedKeys = new Set(overriddenByUid.get(uid) || []);
-        const exdateLines = body.match(/^EXDATE(?:;[^:]*)?:.*$/gmi) || [];
-        exdateLines.forEach(line => {
-          const valPart = line.slice(line.indexOf(':') + 1).trim();
-          valPart.split(',').forEach(tok => {
-            const exAllDay = /VALUE=DATE/i.test(line) || /^\d{8}$/.test(tok.trim());
-            const exDate = parseIcsDate(tok.trim(), exAllDay);
-            if (exDate && !isNaN(exDate)) excludedKeys.add(dateKey(exDate));
-          });
+      parsedMasters.forEach(({ item, body, durMs }) => {
+        const exdates = new Set();
+        body.split(/\r?\n/).forEach(line => { if (/^EXDATE/i.test(line)) { const val = (line.split(':')[1] || '').trim(); val.split(',').forEach(tok => { const d = parseIcsDate(tok.trim(), item.allDay || /^\d{8}$/.test(tok.trim())); if (d && !isNaN(d)) exdates.add(dayKey(d)); }); } });
+        const occStarts = item.rrule ? expandRruleDates(item.start, item.rrule, winStart, winEnd) : [item.start];
+        occStarts.forEach(occStart => {
+          const k = dayKey(occStart), uidKey = `${item.uid}|${k}`;
+          if (exdates.has(k) || cancelledByUidDate.has(uidKey)) return;
+          if (overridesByUidDate.has(uidKey)) { const ov = overridesByUidDate.get(uidKey); if (ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: Boolean(item.rrule) }); return; }
+          const occEnd = new Date(occStart.getTime() + durMs);
+          if (occEnd >= winStart && occStart <= winEnd) out.push({ ...item, start: occStart, end: occEnd, fromRrule: Boolean(item.rrule) });
         });
-
-        const parts = {};
-        rruleRaw.split(';').forEach(seg => { const [k, v] = seg.split('='); if (k && v) parts[k.toUpperCase()] = v.toUpperCase(); });
-        const freq = parts.FREQ || '';
-        const interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10) || 1);
-        const countLimit = parts.COUNT ? parseInt(parts.COUNT, 10) : Infinity;
-        const untilDate = parts.UNTIL ? parseIcsDate(parts.UNTIL, parts.UNTIL.length === 8) : null;
-        const maxEnd = (untilDate && !isNaN(untilDate) && untilDate < windowEnd) ? untilDate : windowEnd;
-        const byDays = parts.BYDAY ? parts.BYDAY.split(',').map(d => dayCodeMap[d.slice(-2)]).filter(n => n !== undefined) : null;
-
-        let generated = 0;
-        let cur = new Date(start.getTime());
-        let safety = 0;
-        while (cur <= maxEnd && generated < countLimit && safety++ < 1500) {
-          if (freq === 'WEEKLY' && byDays && byDays.length) {
-            for (const targetDow of byDays) {
-              const cand = new Date(cur.getTime());
-              cand.setDate(cand.getDate() + (targetDow - cand.getDay()));
-              if (cand < start || cand > maxEnd || generated >= countLimit) continue;
-              generated++;
-              if (excludedKeys.has(dateKey(cand))) continue;
-              const candEnd = new Date(cand.getTime() + durationMs);
-              if (candEnd >= windowStart && cand <= windowEnd) {
-                out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start: cand, end: candEnd, allDay, fromRrule: true });
-              }
-            }
-            cur.setDate(cur.getDate() + 7 * interval);
-          } else {
-            generated++;
-            if (!excludedKeys.has(dateKey(cur))) {
-              const candEnd = new Date(cur.getTime() + durationMs);
-              if (candEnd >= windowStart && cur <= windowEnd) {
-                out.push({ calId: cal.id, calName: cal.name, color: cal.color, isPersonal: Boolean(cal.isPersonal), title, location, start: new Date(cur.getTime()), end: candEnd, allDay, fromRrule: true });
-              }
-            }
-            if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
-            else if (freq === 'WEEKLY') cur.setDate(cur.getDate() + 7 * interval);
-            else if (freq === 'MONTHLY') cur.setMonth(cur.getMonth() + interval);
-            else if (freq === 'YEARLY') cur.setFullYear(cur.getFullYear() + interval);
-            else break;
-          }
-        }
       });
-      return out.sort((a, b) => a.start - b.start);
+      overridesByUidDate.forEach((ov, uidKey) => { if (!out.some(e => e.uid === ov.uid && dayKey(e.start) === uidKey.split('|')[1]) && ov.end >= winStart && ov.start <= winEnd) out.push({ ...ov, fromRrule: true }); });
+      return out;
     }
 
     async function fetchIcsText(url) {
-      if (config.icsRelayUrl) {
-        const res = await fetch(`${config.icsRelayUrl}${config.icsRelayUrl.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}`);
-        if (res.ok) { const t = await res.text(); if (t.includes('BEGIN:VCALENDAR')) return t; }
-      }
-      const resD = await fetch(url);
-      if (resD.ok) { const t = await resD.text(); if (t.includes('BEGIN:VCALENDAR')) return t; }
+      if (config.icsRelayUrl) { const res = await fetch(`${config.icsRelayUrl}${config.icsRelayUrl.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}`); if (res.ok) { const t = await res.text(); if (t.includes('BEGIN:VCALENDAR')) return t; } }
+      const resD = await fetch(url); if (resD.ok) { const t = await resD.text(); if (t.includes('BEGIN:VCALENDAR')) return t; }
       throw new Error('Could not fetch ICS');
     }
+
     async function syncSingleCalendar(calId) {
-      const cal = config.calendars.find(c => c.id === calId);
-      if (!cal || !cal.url) return;
-      const prevDiag = calendarDiagnostics[cal.id] || {};
-      const hadEvents = allEvents.some(e => e.calId === cal.id);
+      const cal = config.calendars.find(c => c.id === calId); if (!cal || !cal.url) return;
+      const prevEvents = allEvents.filter(e => e.calId !== cal.id), prevDiag = calendarDiagnostics[cal.id] || {};
       try {
         const evs = parseIcsEvents(await fetchIcsText(cal.url), cal);
-        allEvents = allEvents.filter(e => e.calId !== cal.id).concat(evs);
-        calendarDiagnostics[cal.id] = { ok: true, count: evs.length, failStreak: 0, lastOkAt: Date.now() };
+        allEvents = prevEvents.concat(evs); calendarDiagnostics[cal.id] = { ok: true, count: evs.length, cachedCount: evs.length, failStreak: 0 };
       } catch (e) {
-        const nextStreak = (prevDiag.failStreak || 0) + 1;
-        const keepCached = hadEvents && nextStreak < 2;
-        calendarDiagnostics[cal.id] = {
-          ok: keepCached ? true : false,
-          count: keepCached ? (prevDiag.count ?? allEvents.filter(ev => ev.calId === cal.id).length) : 0,
-          failStreak: nextStreak,
-          stale: keepCached,
-          lastOkAt: prevDiag.lastOkAt || null,
-          error: e.message || 'Fetch failed'
-        };
+        const failStreak = (prevDiag.failStreak || 0) + 1;
+        if (prevEvents.length > 0 && failStreak < 2) { allEvents = prevEvents.concat(allEvents.filter(e => e.calId === cal.id && false)); calendarDiagnostics[cal.id] = { ok: true, count: prevEvents.length, cachedCount: prevEvents.length, failStreak, error: e.message || 'Transient error' }; }
+        else calendarDiagnostics[cal.id] = { ok: false, count: 0, cachedCount: prevEvents.length, failStreak, error: e.message || 'Fetch failed' };
       }
       renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); renderShiftTallyColumn(); renderCommutePage();
     }
+
     async function syncAllCalendars() {
       if (!config.calendars.length || calendarSyncInFlight) return;
       calendarSyncInFlight = true;
       try {
         for (let i = 0; i < config.calendars.length; i++) {
-          const cal = config.calendars[i];
-          if (!cal || !cal.url) continue;
-          await syncSingleCalendar(cal.id);
-          if (i < config.calendars.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 250));
-          }
+          await syncSingleCalendar(config.calendars[i].id);
+          if (i < config.calendars.length - 1) await new Promise(r => setTimeout(r, 250));
         }
         renderCalendarSettingsRows();
-      } finally {
-        calendarSyncInFlight = false;
-      }
-    }
-    async function syncAllCalendars() {
-      if (!config.calendars.length) return;
-      await Promise.all(config.calendars.map(c => syncSingleCalendar(c.id)));
-      renderCalendarSettingsRows();
+      } finally { calendarSyncInFlight = false; }
     }
 
     async function refreshAllFeeds(showMsg = false) {
@@ -2078,11 +1533,7 @@
     document.getElementById('btn-settings').onclick = openSettingsModal;
     document.getElementById('btn-close-modal').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
     document.getElementById('btn-cancel-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('open'); scheduleAutoCycle(); };
-    document.getElementById('btn-save-settings').onclick = () => {
-      readModalInputsIntoConfig(); saveConfig(); setBoardTheme(config.theme); applyFontScale(config.fontScale);
-      applyPageVisibilityDots(); applyNightDimming(); updateClockAndDate();
-      document.getElementById('settings-modal').classList.remove('open'); refreshAllFeeds(true); scheduleAutoCycle();
-    };
+    document.getElementById('btn-save-settings').onclick = () => { readModalInputsIntoConfig(); saveConfig(); setBoardTheme(config.theme); applyFontScale(config.fontScale); applyPageVisibilityDots(); applyNightDimming(); updateClockAndDate(); document.getElementById('settings-modal').classList.remove('open'); refreshAllFeeds(true); scheduleAutoCycle(); };
     document.getElementById('btn-test-refresh').onclick = async () => { readModalInputsIntoConfig(); saveConfig(); await refreshAllFeeds(true); renderCalendarSettingsRows(); };
     document.getElementById('btn-add-cal').onclick = () => { config.calendars.push({ id: `cal_${Date.now()}`, name: 'New Calendar', color: '#38bdf8', url: '', isPersonal: false }); renderCalendarSettingsRows(); };
     document.getElementById('cfg-same-hours').onchange = renderWorkDaysInputs;
@@ -2090,72 +1541,30 @@
     let manualGeoTimer = null, manualGeoSeq = 0;
     const manualGeoInput = document.getElementById('cfg-manual-weather-query'), manualGeoStatus = document.getElementById('cfg-zip-live-status'), manualGeoMatches = document.getElementById('cfg-zip-matches');
     function hideManualGeoMatches() { if (!manualGeoMatches) return; manualGeoMatches.classList.remove('open'); manualGeoMatches.innerHTML = ''; }
-    function applyManualGeoSelection(item) {
-      config.lat = item.lat; config.lon = item.lon; config.locationLabel = item.label;
-      const li = document.getElementById('cfg-location-label'); if (li) li.value = item.label;
-      if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--green)'; manualGeoStatus.title = item.label; manualGeoStatus.textContent = '✓'; }
-      hideManualGeoMatches();
-    }
+    function applyManualGeoSelection(item) { config.lat = item.lat; config.lon = item.lon; config.locationLabel = item.label; const li = document.getElementById('cfg-location-label'); if (li) li.value = item.label; if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--green)'; manualGeoStatus.title = item.label; manualGeoStatus.textContent = '✓'; } hideManualGeoMatches(); }
     async function runLiveManualGeocode() {
-      const q = (manualGeoInput?.value || '').trim();
-      if (!q || q.length < 2) { if (manualGeoStatus) manualGeoStatus.textContent = ''; hideManualGeoMatches(); return; }
-      const seq = ++manualGeoSeq;
-      if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--gold)'; manualGeoStatus.textContent = '…'; }
+      const q = (manualGeoInput?.value || '').trim(); if (!q || q.length < 2) { if (manualGeoStatus) manualGeoStatus.textContent = ''; hideManualGeoMatches(); return; }
+      const seq = ++manualGeoSeq; if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--gold)'; manualGeoStatus.textContent = '…'; }
       const matches = [], zipMatch = q.match(/^(\d{5})(?:-\d{4})?$/);
-      if (zipMatch) {
-        try {
-          const zRes = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(zipMatch[1])}`);
-          if (zRes.ok) {
-            ((await zRes.json()).places || []).forEach(p => matches.push({ label: `${p['place name']}, ${p['state abbreviation']} ${zipMatch[1]}`, lat: parseFloat(p.latitude), lon: parseFloat(p.longitude) }));
-            externalApiDiagnostics.zip = matches.length ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'NO MATCH' };
-            updateExternalApiPill('zip');
-          }
-        } catch (e) {}
-      }
-      if (!matches.length) {
-        const hit = await geocodeAddressCached(q);
-        if (hit && isFinite(hit.lat) && isFinite(hit.lon)) matches.push({ label: hit.label, lat: hit.lat, lon: hit.lon });
-      }
+      if (zipMatch) { try { const zRes = await fetch(`https://api.zippopotam.us/us/${encodeURIComponent(zipMatch[1])}`); if (zRes.ok) { ((await zRes.json()).places || []).forEach(p => matches.push({ label: `${p['place name']}, ${p['state abbreviation']} ${zipMatch[1]}`, lat: parseFloat(p.latitude), lon: parseFloat(p.longitude) })); externalApiDiagnostics.zip = matches.length ? { ok: true, msg: 'CONNECTED' } : { ok: false, msg: 'NO MATCH' }; updateExternalApiPill('zip'); } } catch (e) {} }
+      if (!matches.length) { const hit = await geocodeAddressCached(q); if (hit && isFinite(hit.lat) && isFinite(hit.lon)) matches.push({ label: hit.label, lat: hit.lat, lon: hit.lon }); }
       if (seq !== manualGeoSeq) return;
       if (!matches.length) { hideManualGeoMatches(); if (manualGeoStatus) { manualGeoStatus.style.color = 'var(--red)'; manualGeoStatus.textContent = '✕'; } return; }
-      if (manualGeoMatches) {
-        manualGeoMatches.innerHTML = matches.map((m, i) => `<button type="button" class="zip-match-item" data-idx="${i}">${m.label}</button>`).join('');
-        manualGeoMatches.querySelectorAll('.zip-match-item').forEach(btn => { btn.onclick = () => applyManualGeoSelection(matches[Number(btn.dataset.idx)]); });
-        manualGeoMatches.classList.add('open');
-      }
-      if (zipMatch && matches.length === 1) applyManualGeoSelection(matches[0]);
-      else if (manualGeoStatus) manualGeoStatus.textContent = '';
+      if (manualGeoMatches) { manualGeoMatches.innerHTML = matches.map((m, i) => `<button type="button" class="zip-match-item" data-idx="${i}">${m.label}</button>`).join(''); manualGeoMatches.querySelectorAll('.zip-match-item').forEach(btn => { btn.onclick = () => applyManualGeoSelection(matches[Number(btn.dataset.idx)]); }); manualGeoMatches.classList.add('open'); }
+      if (zipMatch && matches.length === 1) applyManualGeoSelection(matches[0]); else if (manualGeoStatus) manualGeoStatus.textContent = '';
     }
-    if (manualGeoInput) {
-      manualGeoInput.addEventListener('input', () => { clearTimeout(manualGeoTimer); manualGeoTimer = setTimeout(runLiveManualGeocode, 350); });
-      manualGeoInput.addEventListener('change', runLiveManualGeocode);
-    }
+    if (manualGeoInput) { manualGeoInput.addEventListener('input', () => { clearTimeout(manualGeoTimer); manualGeoTimer = setTimeout(runLiveManualGeocode, 350); }); manualGeoInput.addEventListener('change', runLiveManualGeocode); }
     document.addEventListener('click', e => { if (!e.target.closest('.zip-wrap')) hideManualGeoMatches(); });
 
-    ['weather', 'nws', 'geocode', 'zip', 'headlines', 'ipgeo', 'osrm', 'radar', 'sports'].forEach(k => {
-      const el = document.getElementById(`status-api-${k}`);
-      if (el) el.onclick = () => testSingleExternalApi(k);
-    });
+    ['weather', 'nws', 'geocode', 'zip', 'headlines', 'ipgeo', 'osrm', 'radar', 'sports'].forEach(k => { const el = document.getElementById(`status-api-${k}`); if (el) el.onclick = () => testSingleExternalApi(k); });
     document.getElementById('btn-restore-defaults').onclick = () => { config = normalizeConfigObject(BUILTIN_DEFAULTS); saveConfig(); openSettingsModal(); showToast('Defaults restored'); };
-    document.getElementById('btn-export-json').onclick = () => {
-      readModalInputsIntoConfig();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }));
-      a.download = 'command_dashboard_config.json'; a.click();
-    };
+    document.getElementById('btn-export-json').onclick = () => { readModalInputsIntoConfig(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })); a.download = 'command_dashboard_config.json'; a.click(); };
     document.getElementById('btn-import-json').onclick = () => document.getElementById('import-json-input').click();
-    document.getElementById('import-json-input').onchange = e => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { try { config = normalizeConfigObject(JSON.parse(r.result)); saveConfig(); openSettingsModal(); refreshAllFeeds(true); } catch (err) { showToast('Invalid JSON file'); } };
-      r.readAsText(f);
-    };
+    document.getElementById('import-json-input').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { config = normalizeConfigObject(JSON.parse(r.result)); saveConfig(); openSettingsModal(); refreshAllFeeds(true); } catch (err) { showToast('Invalid JSON file'); } }; r.readAsText(f); };
     document.getElementById('btn-paste-json').onclick = () => document.getElementById('paste-json-modal').classList.add('open');
     document.getElementById('btn-close-paste-json').onclick = () => document.getElementById('paste-json-modal').classList.remove('open');
     document.getElementById('btn-cancel-paste-json').onclick = () => document.getElementById('paste-json-modal').classList.remove('open');
-    document.getElementById('btn-apply-paste-json').onclick = () => {
-      try { config = normalizeConfigObject(JSON.parse(document.getElementById('paste-json-textarea').value)); saveConfig(); document.getElementById('paste-json-modal').classList.remove('open'); openSettingsModal(); refreshAllFeeds(true); } catch (err) { showToast('Invalid JSON text'); }
-    };
+    document.getElementById('btn-apply-paste-json').onclick = () => { try { config = normalizeConfigObject(JSON.parse(document.getElementById('paste-json-textarea').value)); saveConfig(); document.getElementById('paste-json-modal').classList.remove('open'); openSettingsModal(); refreshAllFeeds(true); } catch (err) { showToast('Invalid JSON text'); } };
     document.querySelectorAll('[data-toggle-pw]').forEach(btn => { btn.onclick = () => { const inp = document.getElementById(btn.dataset.togglePw); if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; }; });
     document.getElementById('btn-toggle-personal').onclick = () => { config.showPersonalCalendars = !config.showPersonalCalendars; saveConfig(); renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); };
     document.getElementById('btn-toggle-allday').onclick = () => { config.showAllDayEvents = !config.showAllDayEvents; saveConfig(); renderCalendarLegend(); renderSchedulePages(); renderExtendedHorizonPage(); };
