@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Command Dashboard v1.60</title>
+  <title>Command Dashboard v1.61</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1314,11 +1314,6 @@
       color: var(--muted);
       line-height: 1.3;
     }
-
-    @media (max-width: 1100px) {
-      .cfg-cols-6 { grid-template-columns: repeat(3, 1fr); }
-      .work-days-grid { grid-template-columns: repeat(4, 1fr); }
-    }
   </style>
 </head>
 <body class="theme-modern">
@@ -1326,10 +1321,10 @@
     <!-- Top Header -->
     <header class="dash-header">
       <div class="clock-group">
-        <div class="clock-time" id="clock-time">12:00 <span class="clock-ampm" id="clock-ampm">PM</span></div>
+        <div class="clock-time" id="clock-time">--:-- <span class="clock-ampm" id="clock-ampm">--</span></div>
         <div class="date-stack">
-          <div class="date-main" id="date-main">Wednesday, December 16, 2026</div>
-          <div class="date-sub" id="date-sub">Week 51 • Julian 350 • Day 84%</div>
+          <div class="date-main" id="date-main">Loading date...</div>
+          <div class="date-sub" id="date-sub">Week -- • Julian -- • Day --%</div>
         </div>
       </div>
 
@@ -1337,7 +1332,7 @@
         <div class="countdown-pill" id="next-event-pill">
           <div class="countdown-row">
             <span class="countdown-dot"></span>
-            <span id="next-event-text">ALL CLEAR FOR TODAY</span>
+            <span id="next-event-text">SYNCING SCHEDULE...</span>
           </div>
           <div class="countdown-progress-bg"><div class="countdown-progress-fill" id="next-event-progress"></div></div>
         </div>
@@ -1345,30 +1340,19 @@
 
       <div class="header-right">
         <div class="wx-chip">
-          <div id="hdr-wx-icon" style="font-size:1.5rem;">🌤</div>
+          <span id="hdr-wx-icon" style="font-size:1.55rem;">🌤</span>
           <div>
             <div class="wx-temp" id="hdr-wx-temp">--°F</div>
-            <div class="wx-meta" id="hdr-wx-loc">Washington, DC</div>
+            <div class="wx-meta" id="hdr-wx-loc">Loading...</div>
           </div>
         </div>
+
         <div class="corner-controls">
-          <a class="icon-btn" href="https://the-merg.github.io/project-menu/" title="Home Menu" aria-label="Home Menu">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 10.5L12 3l9 7.5"></path>
-              <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
-            </svg>
-          </a>
-          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds (Recheck Calendars, Weather & Connectors)">↻</button>
-          <button class="icon-btn" id="btn-reload" title="Reload Page (Fetch Latest App Version)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 2v6h-6"></path>
-              <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
-              <path d="M3 22v-6h6"></path>
-              <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
-            </svg>
-          </button>
+          <a class="icon-btn" href="https://the-merg.github.io/project-menu/" target="_blank" rel="noopener" title="Project Menu">⌂</a>
+          <button class="icon-btn" id="btn-refresh" title="Refresh Feeds">↻</button>
+          <button class="icon-btn" id="btn-reload" title="Reload Dashboard">⟳</button>
           <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
-          <span class="corner-version" id="hdr-version">v1.60</span>
+          <span class="corner-version">v1.61</span>
         </div>
       </div>
     </header>
@@ -1384,13 +1368,13 @@
       </div>
     </div>
 
-    <!-- 4-Channel Stage -->
+    <!-- 6-Channel Stage -->
     <main class="stage">
       <!-- CH 01: Tactical Schedule & On-Call -->
       <section class="page page-ch1 active" id="page-0">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">⚡ Today &amp; Tomorrow</div>
+            <div class="panel-title">📅 Today &amp; Tomorrow</div>
             <span class="badge-pill" id="ch1-focus-count">0 items</span>
           </div>
           <div class="scroll-area" id="today-tomorrow-list"></div>
@@ -1398,8 +1382,8 @@
 
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">📅 Upcoming Schedule</div>
-            <span class="badge-pill" id="ch1-upcoming-count">Days 3–14</span>
+            <div class="panel-title">🗓 Upcoming (Days 3–14)</div>
+            <span class="badge-pill" id="ch1-upcoming-count">0 Upcoming</span>
           </div>
           <div class="scroll-area" id="upcoming-list"></div>
         </div>
@@ -1407,8 +1391,8 @@
         <div class="right-col-stack">
           <div class="panel">
             <div class="panel-header">
-              <div class="panel-title">📟 On-Call</div>
-              <span class="badge-pill warn" id="oncall-status-badge">Monitoring</span>
+              <div class="panel-title">🚨 On-Call Rotation</div>
+              <span class="badge-pill warn" id="oncall-status-badge">0 rotation(s)</span>
             </div>
             <div class="scroll-area" id="oncall-list"></div>
           </div>
@@ -1416,19 +1400,19 @@
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">☁ 5-Day Outlook</div>
-              <span class="badge-pill" id="wx-outlook-loc" style="display:none;"></span>
+              <span class="badge-pill" id="wx-outlook-loc"></span>
             </div>
             <div class="wx-day-row" id="wx-5day-row"></div>
           </div>
         </div>
       </section>
 
-      <!-- CH 02: Extended Horizon, 30-Day Look-Ahead & Tasks -->
+      <!-- CH 02: Extended Horizon & Tasks -->
       <section class="page page-ch2" id="page-1">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">🔭 Extended Horizon</div>
-            <span class="badge-pill">Days 15–30</span>
+            <div class="panel-title">🔭 Horizon (Days 15–30)</div>
+            <span class="badge-pill">Extended</span>
           </div>
           <div class="scroll-area" id="horizon-list"></div>
         </div>
@@ -1444,13 +1428,13 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-title">☑ Tasks</div>
-            <span class="badge-pill ok" id="tasks-open-badge">0 Open</span>
+            <span class="badge-pill" id="tasks-open-badge">Not Set</span>
           </div>
           <div class="scroll-area" id="tasks-list"></div>
         </div>
       </section>
 
-      <!-- CH 03: Chinese OTG, MCB-CID Consult & Hourly Weather -->
+      <!-- CH 03: Operations & Telemetry -->
       <section class="page page-ch3" id="page-2">
         <div class="panel">
           <div class="panel-header">
@@ -1462,7 +1446,7 @@
 
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">📁 MCB-CID Consult</div>
+            <div class="panel-title">📁 MCB-CID Call-Out Log</div>
             <span class="badge-pill" id="mcb-status-pill">No URL Set</span>
           </div>
           <div class="scroll-area" id="mcb-body"></div>
@@ -1470,8 +1454,8 @@
 
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">🗓 Shift, OT &amp; Leave Tally</div>
-            <span class="badge-pill ok" id="ch3-tally-badge">30 Days</span>
+            <div class="panel-title">🛡 Duty Status</div>
+            <span class="badge-pill ok" id="ch3-tally-badge">OFF-DUTY</span>
           </div>
           <div class="scroll-area" id="ch3-tally-body"></div>
         </div>
@@ -1593,7 +1577,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-head">
-        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.60</div>
+        <div style="font-size:1rem;font-weight:800;letter-spacing:0.06em;">⚙ COMMAND DASHBOARD SETTINGS — v1.61</div>
         <button class="icon-btn" id="btn-close-modal" title="Close">✕</button>
       </div>
 
@@ -1898,7 +1882,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.60';
+    const APP_VERSION = 'v1.61';
     const STORAGE_KEY = 'cmd_dash_config_v1';
     const PAGE_TITLES = [
       'CH 01 / 06 • TACTICAL SCHEDULE',
@@ -3565,27 +3549,120 @@
 
     function renderShiftTallyColumn() {
       const body = document.getElementById('ch3-tally-body');
+      const badge = document.getElementById('ch3-tally-badge');
       if (!body) return;
+
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const day30 = new Date(todayStart.getTime() + 30 * 86400000);
-      const next30 = allEvents.filter(ev => {
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      // 1. Live Duty State from workSchedule
+      const sched = (config.workSchedule && config.workSchedule[now.getDay()]) || { enabled: false, start: '07:00', end: '16:00' };
+      const sMin = timeToMinutes(sched.start);
+      const eMin = timeToMinutes(sched.end);
+      const onDuty = Boolean(sched.enabled && nowMin >= sMin && nowMin < eMin);
+
+      let dutySub = 'Off-duty today';
+      let shiftPct = 0;
+      if (onDuty) {
+        const total = Math.max(1, eMin - sMin);
+        shiftPct = Math.min(100, Math.round(((nowMin - sMin) / total) * 100));
+        const rem = Math.max(0, eMin - nowMin);
+        dutySub = `${Math.floor(rem / 60)}h ${rem % 60}m left in shift (${sched.start}–${sched.end})`;
+      } else if (sched.enabled && nowMin < sMin) {
+        const wait = sMin - nowMin;
+        dutySub = `Shift starts at ${sched.start} (in ${Math.floor(wait / 60)}h ${wait % 60}m)`;
+      } else {
+        // Find next enabled work day
+        for (let offset = 1; offset <= 7; offset++) {
+          const dIdx = (now.getDay() + offset) % 7;
+          const dSched = config.workSchedule && config.workSchedule[dIdx];
+          if (dSched && dSched.enabled) {
+            dutySub = `Next shift: ${DAY_NAMES[dIdx]} ${dSched.start}–${dSched.end}`;
+            break;
+          }
+        }
+      }
+
+      if (badge) {
+        badge.textContent = onDuty ? 'ON-DUTY' : 'OFF-DUTY';
+        badge.className = `badge-pill ${onDuty ? 'ok' : ''}`;
+      }
+
+      // 2. On-Call Readiness
+      const onCallBase = allEvents.filter(ev => {
         if (hiddenCalIds.has(ev.calId)) return false;
         if (!config.showPersonalCalendars && ev.isPersonal) return false;
-        return ev.end >= todayStart && ev.start <= day30;
+        return /on[\s-]*call/i.test(ev.title || '');
       });
-      const workShifts = next30.filter(e => /\bwork\b/i.test(e.title || '') || /^work$/i.test(e.calName || '')).length;
-      const suppShifts = next30.filter(e => /supplemental|\bot\b|overtime/i.test(`${e.calName} ${e.title}`)).length;
-      const leaveDays = next30.filter(e => /leave|comp|annual|sick|pto/i.test(e.title || '')).length;
-      const onCallDays = next30.filter(e => /on[\s-]*call/i.test(e.title || '')).length;
+      const onCallSpans = buildMergedOnCallSpans(onCallBase).filter(s => s.effectiveEnd >= now);
+      const activeSpan = onCallSpans.find(s => now >= s.firstDay && now <= s.effectiveEnd);
+      const nextSpan = !activeSpan ? onCallSpans[0] : null;
+      let onCallHeadline = 'None Scheduled';
+      let onCallSub = 'No upcoming on-call rotations';
+      let onCallColor = 'var(--muted)';
+      if (activeSpan) {
+        onCallHeadline = 'ACTIVE NOW';
+        onCallColor = 'var(--red)';
+        onCallSub = `Through ${activeSpan.lastDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      } else if (nextSpan) {
+        const daysAway = Math.max(0, Math.ceil((nextSpan.firstDay - todayStart) / 86400000));
+        onCallHeadline = daysAway === 0 ? 'TODAY' : `IN ${daysAway}d`;
+        onCallColor = 'var(--gold)';
+        onCallSub = `${nextSpan.firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${nextSpan.lastDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      }
+
+      // 3. Biweekly Pay Period Day & Next Payday
+      const anchor = new Date(2026, 0, 2); // Friday payday anchor
+      const diffDays = Math.floor((todayStart - anchor) / 86400000);
+      const ppDay = ((diffDays % 14) + 14) % 14 + 1;
+      const daysToPayday = (14 - ppDay) % 14;
+      const paydayStr = daysToPayday === 0 ? 'TODAY' : `IN ${daysToPayday}d`;
+
+      // 4. Upcoming Supplemental / OT Shifts
+      const suppShifts = allEvents
+        .filter(ev => {
+          if (hiddenCalIds.has(ev.calId)) return false;
+          return ev.start >= todayStart && /supplemental|\bot\b|overtime/i.test(`${ev.calName || ''} ${ev.title || ''}`);
+        })
+        .sort((a, b) => a.start - b.start)
+        .slice(0, 3);
+
       body.innerHTML = `
-        <div class="kpi-grid-2">
-          <div class="kpi-card"><span class="kpi-label">Work Shifts</span><span class="kpi-val" style="color:var(--accent)">${workShifts}</span></div>
-          <div class="kpi-card"><span class="kpi-label">OT / Supp.</span><span class="kpi-val" style="color:var(--gold)">${suppShifts}</span></div>
-          <div class="kpi-card"><span class="kpi-label">Leave Days</span><span class="kpi-val" style="color:var(--orange)">${leaveDays}</span></div>
-          <div class="kpi-card"><span class="kpi-label">On-Call Days</span><span class="kpi-val" style="color:var(--green)">${onCallDays}</span></div>
+        <div class="mcb-badge" style="border-left:4px solid ${onDuty ? 'var(--green)' : 'var(--muted)'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.78rem;font-weight:800;color:${onDuty ? 'var(--green)' : 'var(--text)'};">${onDuty ? '● ON-DUTY' : '○ OFF-DUTY'}</span>
+            ${onDuty ? `<span style="font-size:0.74rem;font-weight:800;color:var(--accent);">${shiftPct}%</span>` : ''}
+          </div>
+          ${onDuty ? `<div class="oncall-bar-bg"><div class="oncall-bar-fill" style="width:${shiftPct}%;background:linear-gradient(90deg,var(--green),var(--accent));"></div></div>` : ''}
+          <div style="font-size:0.78rem;color:var(--muted);">${dutySub}</div>
         </div>
-        <div class="empty-slogan" style="margin-top:8px;">Automatically tallied from your active calendars across the next 30 days.</div>
+
+        <div class="kpi-grid-2">
+          <div class="kpi-card">
+            <span class="kpi-label">On-Call</span>
+            <span class="kpi-val" style="font-size:1.15rem;color:${onCallColor};">${onCallHeadline}</span>
+            <span style="font-size:0.68rem;color:var(--muted);">${onCallSub}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pay Period</span>
+            <span class="kpi-val" style="font-size:1.15rem;color:var(--accent);">Day ${ppDay}/14</span>
+            <span style="font-size:0.68rem;color:var(--muted);">Payday: ${paydayStr}</span>
+          </div>
+        </div>
+
+        <div class="day-heading">Upcoming Supplemental / OT</div>
+        ${suppShifts.length ? suppShifts.map(ev => {
+          const dStr = ev.start.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+          const tStr = ev.allDay ? 'ALL DAY' : ev.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          return `<div class="event-card" style="border-left-color:${ev.color || 'var(--gold)'};">
+            <div class="event-top">
+              <div class="event-title">${ev.title}</div>
+              <div class="event-time">${dStr}</div>
+            </div>
+            <div class="event-loc">${tStr}${ev.location ? ` • ${formatEventLocation(ev.location)}` : ''}</div>
+          </div>`;
+        }).join('') : '<div class="empty-slogan">No upcoming supplemental or OT shifts scheduled.</div>'}
       `;
     }
 
@@ -4187,6 +4264,28 @@
       return null;
     }
 
+    async function reverseGeocodeCoords(lat, lon) {
+      const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+      if (reverseGeocodeCache[key]) return reverseGeocodeCache[key];
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const a = data && data.address ? data.address : {};
+          const city = a.town || a.city || a.village || a.hamlet || a.suburb || a.county || '';
+          const state = a.state || '';
+          const stateAbbr = state.length === 2 ? state.toUpperCase() : (state.toLowerCase() === 'virginia' ? 'VA' : (state.toLowerCase() === 'maryland' ? 'MD' : state));
+          const zip = a.postcode ? ` ${a.postcode}` : '';
+          const label = city ? `${city}${stateAbbr ? `, ${stateAbbr}` : ''}${zip}` : '';
+          if (label) {
+            reverseGeocodeCache[key] = label;
+            return label;
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+
     async function testIpGeolocation() {
       try {
         const res = await fetch('https://ipwho.is/');
@@ -4209,11 +4308,14 @@
           navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 6000 });
         });
         if (pos && pos.coords) {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const revLabel = await reverseGeocodeCoords(lat, lon);
           deviceGeoState = {
             ok: true,
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-            label: config.locationLabel || 'Device GPS',
+            lat,
+            lon,
+            label: revLabel || 'Device GPS',
             source: 'GPS',
             error: ''
           };
